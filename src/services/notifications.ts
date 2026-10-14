@@ -237,3 +237,7 @@ export function pushNotification(input: PushNotificationInput): void {
 
   void persistPushed().catch(() => undefined);
 }
+
+// Load persisted read state and pushed items on startup.
+// Remove this line if you already call hydrate() elsewhere.
+void hydrate();
