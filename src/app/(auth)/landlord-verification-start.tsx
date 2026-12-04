@@ -37,8 +37,8 @@ export default function LandlordVerificationStartScreen() {
             Confirm your email first
           </Text>
           <Text style={[acct.headerSubtitle, { textAlign: 'center', marginTop: 10 }]}>
-            We created your landlord account. Open the confirmation link in your email, then sign
-            in to submit your landlord verification documents.
+            Your landlord account is pending email confirmation. Open the confirmation link in your
+            email, then sign in to submit your landlord verification documents.
           </Text>
 
           <View style={[acct.infoCard, { marginTop: 24 }]}>

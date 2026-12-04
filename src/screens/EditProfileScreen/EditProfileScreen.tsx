@@ -9,6 +9,7 @@ import { useAuthSession } from '@/services/auth';
 import { saveRenterContact, useRenterContact } from '@/services/profile';
 import { colors } from '@/theme';
 import { styles } from './EditProfileScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 /** Edits the renter's contact details. Name and email stay account-managed. */
 export default function EditProfileScreen() {
@@ -23,7 +24,7 @@ export default function EditProfileScreen() {
     setSaving(true);
     try {
       await saveRenterContact({ mobile: mobile.trim(), emergencyContact: emergency.trim() });
-      router.back();
+      goBackOr(routes.renterProfile);
     } finally {
       setSaving(false);
     }
@@ -34,7 +35,7 @@ export default function EditProfileScreen() {
       <PageHeader
         title="Edit profile"
         subtitle="Update your contact details"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterProfile)}
       />
 
       <View style={styles.form}>

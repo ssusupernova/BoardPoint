@@ -7,6 +7,7 @@ import { ROOM_CATEGORY_ORDER, renterMockRooms, type RoomCategory } from '@/data/
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import { styles } from './RoomsScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 function isCategory(value: unknown): value is RoomCategory {
   return typeof value === 'string' && (ROOM_CATEGORY_ORDER as string[]).includes(value);
@@ -29,7 +30,7 @@ export default function RoomsScreen() {
       <PageHeader
         title={activeCategory ?? 'Explore rooms'}
         subtitle="Matches closest to your checklist"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       <ScrollView

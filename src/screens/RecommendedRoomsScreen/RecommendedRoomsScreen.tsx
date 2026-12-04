@@ -19,6 +19,7 @@ import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import { averageMatch, groupByCategory, recommendRooms } from '@/services/recommendations';
 import { colors } from '@/theme';
 import { styles } from './RecommendedRoomsScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 /**
  * Recommended Rooms: the marketplace ranked against the renter's saved
@@ -62,7 +63,7 @@ export default function RecommendedRoomsScreen() {
       <PageHeader
         title="Recommended rooms"
         subtitle="Ranked against your search preferences"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       {loading ? (

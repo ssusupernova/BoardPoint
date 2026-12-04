@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
@@ -12,9 +11,10 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate } from '@/utils/date';
 import { statusVariant } from '@/utils/status';
 import { styles } from './BillsScreen.styles';
+import { goBackOr } from '@/utils/navigation';
+import { routes } from '@/routes';
 
 export default function BillsScreen() {
-  const router = useRouter();
   const overview = renterPaymentOverview;
 
   return (
@@ -22,7 +22,7 @@ export default function BillsScreen() {
       <PageHeader
         title="Bills & payment"
         subtitle={`Billing period · ${overview.period}`}
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       <View style={styles.billCard}>

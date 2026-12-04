@@ -7,6 +7,7 @@ import { MaintenanceCard } from '@/components/renter/dashboard/MaintenanceCard/M
 import { routes } from '@/routes';
 import { useMaintenanceTickets } from '@/services/maintenance';
 import { styles } from './MaintenanceScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 export default function MaintenanceScreen() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function MaintenanceScreen() {
       <PageHeader
         title="Maintenance"
         subtitle="Your reported issues"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       <View style={styles.list}>

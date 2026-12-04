@@ -34,6 +34,8 @@ export const colors = {
   selectedBorder: '#A85F3C',
   successBg: '#E8F0E4',
   successText: '#647C59',
+  successBorder: '#D3E2CB',
+  focusRing: 'rgba(168, 95, 60, 0.18)',
   warningBg: '#FCEBD8',
   warningText: '#A85F3C',
 } as const;

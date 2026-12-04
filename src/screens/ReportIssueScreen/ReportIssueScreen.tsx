@@ -3,18 +3,18 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
 import { submitMaintenanceTicket } from '@/services/maintenance';
 import { colors } from '@/theme';
 import { styles } from './ReportIssueScreen.styles';
+import { goBackOr } from '@/utils/navigation';
+import { routes } from '@/routes';
 
 const CATEGORIES = ['Plumbing', 'Electrical', 'Appliance', 'Pest', 'Other'] as const;
 
 export default function ReportIssueScreen() {
-  const router = useRouter();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [detail, setDetail] = useState('');
@@ -53,7 +53,7 @@ export default function ReportIssueScreen() {
     setSaving(true);
     try {
       await submitMaintenanceTicket({ title, category, detail, photoUri: photoUri ?? undefined });
-      router.back();
+      goBackOr(routes.renterMaintenance);
     } finally {
       setSaving(false);
     }
@@ -64,7 +64,7 @@ export default function ReportIssueScreen() {
       <PageHeader
         title="Report an issue"
         subtitle="Tell your landlord what needs fixing"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterMaintenance)}
       />
 
       <View style={styles.form}>

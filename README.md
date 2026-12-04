@@ -68,8 +68,11 @@ Username login and username-based password recovery use the `username-auth` Edge
 ```bash
 supabase db push
 supabase secrets set USERNAME_LOGIN_RATE_LIMIT_SECRET="<random secret>"
-supabase functions deploy username-auth
+supabase secrets set ALLOWED_ORIGINS="http://localhost:8081,https://your-production-origin.example"
+supabase functions deploy username-auth --no-verify-jwt
 ```
+
+`ALLOWED_ORIGINS` is a comma-separated allowlist. Local Expo Web defaults to `http://localhost:8081` and `http://127.0.0.1:8081`; add the deployed web origin before shipping. Do not use `*` when the endpoint is configured to send credentials.
 
 Supabase provides the function's `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` values. Never add the service-role key to the app's `.env`.
 

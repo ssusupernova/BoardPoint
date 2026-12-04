@@ -18,6 +18,7 @@ import {
 import { colors } from '@/theme';
 import { toErrorMessage } from '@/utils/errors';
 import { styles } from './MyRequestsScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 /**
  * The renter's rental requests and confirmed registrations. An empty list means
@@ -65,7 +66,7 @@ export default function MyRequestsScreen() {
       <PageHeader
         title="My requests"
         subtitle="Rooms you've asked to reserve"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       {!ready ? (

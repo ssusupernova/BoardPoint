@@ -1,10 +1,5 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { getCorsHeaders, optionsResponse } from '../_shared/cors.ts';
 
 const invalidCredentials = 'Invalid username or password.';
 const encoder = new TextEncoder();
@@ -16,17 +11,28 @@ interface RequestBody {
   password?: string;
 }
 
-function respond(status: number, body: Record<string, unknown>): Response {
+function respond(
+  request: Request,
+  status: number,
+  body: Record<string, unknown>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: {
+      ...getCorsHeaders(request),
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
   });
 }
 
-function requiredEnv(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`Missing Edge Function secret: ${name}`);
-  return value;
+function requiredEnv(...names: string[]): string {
+  for (const name of names) {
+    const value = Deno.env.get(name);
+    if (value) return value;
+  }
+
+  throw new Error(`Missing Edge Function secret: ${names.join(' or ')}`);
 }
 
 async function hmac(value: string, secret: string): Promise<string> {
@@ -71,20 +77,22 @@ async function resolveEmail(
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
-  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (request.method !== 'POST') return respond(405, { error: 'Method not allowed.' });
+  if (request.method === 'OPTIONS') return optionsResponse(request);
+  if (request.method !== 'POST') {
+    return respond(request, 405, { error: 'Method not allowed.' });
+  }
 
   let parsedBody: unknown;
   try {
     parsedBody = await request.json();
   } catch {
-    return respond(400, { error: 'Invalid request.' });
+    return respond(request, 400, { error: 'Invalid request.' });
   }
   if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
-    return respond(400, { error: 'Invalid request.' });
+    return respond(request, 400, { error: 'Invalid request.' });
   }
   if (encoder.encode(JSON.stringify(parsedBody)).length > 4096) {
-    return respond(413, { error: 'Request is too large.' });
+    return respond(request, 413, { error: 'Request is too large.' });
   }
 
   const body = parsedBody as RequestBody;
@@ -101,13 +109,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
     || (action === 'sign_in'
       && (typeof password !== 'string' || !password || password.length > 1024))
   ) {
-    return respond(400, { error: 'Invalid request.' });
+    return respond(request, 400, { error: 'Invalid request.' });
   }
 
   try {
     const url = requiredEnv('SUPABASE_URL');
-    const anonKey = requiredEnv('SUPABASE_ANON_KEY');
-    const serviceKey = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
+    const anonKey = requiredEnv('SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY');
+    const serviceKey = requiredEnv('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY');
     const hmacSecret = requiredEnv('USERNAME_LOGIN_RATE_LIMIT_SECRET');
     if (hmacSecret.length < 32) {
       throw new Error('USERNAME_LOGIN_RATE_LIMIT_SECRET must contain at least 32 characters.');
@@ -131,7 +139,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       { p_subject_hash: subjectHash, p_source_hash: sourceHash },
     );
     if (rateLimitError) throw rateLimitError;
-    if (!allowed) return respond(429, { error: invalidCredentials });
+    if (!allowed) return respond(request, 429, { error: invalidCredentials });
 
     const account = await resolveEmail(identifier, admin);
     if (action === 'request_password_reset') {
@@ -139,7 +147,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         const { error } = await auth.auth.resetPasswordForEmail(account.email);
         if (error) throw error;
       }
-      return respond(200, { ok: true });
+      return respond(request, 200, { ok: true });
     }
 
     if (!account?.active) {
@@ -148,7 +156,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         password,
       });
       if (error?.status && error.status >= 500) throw error;
-      return respond(401, { error: invalidCredentials });
+      return respond(request, 401, { error: invalidCredentials });
     }
 
     const { data, error } = await auth.auth.signInWithPassword({
@@ -156,16 +164,21 @@ Deno.serve(async (request: Request): Promise<Response> => {
       password,
     });
     if (error?.status && error.status >= 500) throw error;
-    if (error || !data.session) return respond(401, { error: invalidCredentials });
+    if (error || !data.session) {
+      return respond(request, 401, { error: invalidCredentials });
+    }
 
-    return respond(200, {
+    return respond(request, 200, {
       session: {
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token,
       },
     });
   } catch (error) {
-    console.error('Username authentication failed:', error);
-    return respond(500, { error: 'Authentication service is temporarily unavailable.' });
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Username authentication failed:', message);
+    return respond(request, 500, {
+      error: 'Authentication service is temporarily unavailable.',
+    });
   }
 });

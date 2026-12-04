@@ -6,6 +6,7 @@ import { TransactionRow } from '@/components/renter/payments/TransactionRow/Tran
 import { renterTransactions } from '@/data/mock';
 import { routes } from '@/routes';
 import { styles } from './HistoryScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 /** Full payment history with a receipt link on every settled transaction. */
 export default function HistoryScreen() {
@@ -16,7 +17,7 @@ export default function HistoryScreen() {
       <PageHeader
         title="Payment history"
         subtitle="Every settled payment on your account"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       <Text style={styles.summary}>

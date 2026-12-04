@@ -9,6 +9,7 @@ import { routes } from '@/routes';
 import { storageGet, storageSet } from '@/services/storage';
 import { colors } from '@/theme';
 import { styles } from './SettingsDetailScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 type Prefs = {
   rentReminders: boolean;
@@ -91,7 +92,7 @@ export default function SettingsDetailScreen() {
 
   return (
     <ScreenContainer>
-      <PageHeader title={meta.title} subtitle={meta.subtitle} onBack={() => router.back()} />
+      <PageHeader title={meta.title} subtitle={meta.subtitle} onBack={() => goBackOr(routes.renterProfile)} />
 
       {section === 'password' ? (
         <>
