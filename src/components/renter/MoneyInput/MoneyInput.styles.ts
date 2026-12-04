@@ -1,6 +1,17 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { colors, spacing, radii, fonts } from '@/theme';
 
+
+/** Web-only: remove browser default focus outline; keep container styling. */
+const webInputReset =
+  Platform.OS === 'web'
+    ? ({
+        outlineStyle: 'solid',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+        boxShadow: 'none',
+      } as unknown as TextStyle)
+    : {};
 export const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
@@ -35,6 +46,7 @@ export const styles = StyleSheet.create({
     color: colors.textPrimary,
     paddingVertical: 0,
     marginRight: 8,
+    ...webInputReset,
   },
   error: {
     fontFamily: fonts.regular,

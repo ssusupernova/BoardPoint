@@ -11,6 +11,28 @@ if (!configuredSupabaseUrl || !supabaseKey) {
   );
 }
 
+function getJwtRole(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const decode = (globalThis as { atob?: (data: string) => string }).atob;
+  if (typeof decode !== 'function') return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(decode(padded)) as { role?: unknown };
+    return typeof payload.role === 'string' ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
+const clientKeyRole = getJwtRole(supabaseKey);
+if (supabaseKey.startsWith('sb_secret_') || clientKeyRole === 'service_role') {
+  throw new Error(
+    'EXPO_PUBLIC_SUPABASE_ANON_KEY is a secret/service-role key. Browser and mobile clients must use the anon or publishable key. Replace it with the publishable key from Supabase, then restart Expo with `npx expo start -c`.',
+  );
+}
+
 let parsedSupabaseUrl: URL;
 try {
   parsedSupabaseUrl = new URL(configuredSupabaseUrl);

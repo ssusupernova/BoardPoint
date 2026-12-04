@@ -30,6 +30,7 @@ import {
   formatTravelDuration,
 } from '@/utils/distance';
 import { styles } from './RoomDetailScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 export default function RoomDetailScreen() {
   const router = useRouter();
@@ -77,7 +78,7 @@ export default function RoomDetailScreen() {
   if (!room) {
     return (
       <ScreenContainer>
-        <PageHeader title="Room details" onBack={() => router.back()} />
+        <PageHeader title="Room details" onBack={() => goBackOr(routes.renterRooms)} />
         <Text style={styles.missing}>
           This room is no longer available.
         </Text>
@@ -160,7 +161,7 @@ export default function RoomDetailScreen() {
     <ScreenContainer>
       <PageHeader
         title="Room details"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterRooms)}
       />
 
       <View style={styles.media}>

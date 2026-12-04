@@ -9,6 +9,7 @@ import {
 } from "@/services/landlordVerification";
 import { accountStyles as acct } from "@/styles/landlord/account.styles";
 import { LANDLORD_THEME, styles } from "@/styles/landlord/styles";
+import { goBackOr } from "@/utils/navigation";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -109,12 +110,15 @@ function Field({
   icon,
   editable = true,
 }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={acct.formGroup}>
       <Text style={acct.fieldLabel}>{label}</Text>
       <View
         style={[
           acct.field,
+          focused ? acct.fieldFocused : null,
           error ? acct.fieldError : null,
           !editable && { opacity: 0.7 },
         ]}
@@ -122,7 +126,7 @@ function Field({
         <Ionicons
           name={icon}
           size={17}
-          color={LANDLORD_THEME.textMuted}
+          color={focused ? LANDLORD_THEME.primaryDark : LANDLORD_THEME.textMuted}
           style={acct.fieldIcon}
         />
         <TextInput
@@ -135,6 +139,8 @@ function Field({
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
           editable={editable}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={label}
         />
       </View>
@@ -286,7 +292,7 @@ export default function LandlordVerificationScreen() {
           {/* Header */}
           <View style={acct.headerRow}>
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => goBackOr(routes.landlordDashboard)}
               disabled={submitting}
               style={({ pressed }) => [
                 acct.headerBackBtn,

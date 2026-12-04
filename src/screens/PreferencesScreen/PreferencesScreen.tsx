@@ -41,10 +41,12 @@ import {
   Pressable,
   ScrollView,
   Text,
-  View
+  View,
+  type ScrollViewInstance
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from './PreferencesScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 type SectionKey = 'location' | 'essentials';
 
@@ -61,7 +63,7 @@ export default function PreferencesScreen() {
   const [saving, setSaving] = useState(false);
   const [savedVisible, setSavedVisible] = useState(false);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const innerTopRef = useRef(0);
   const sectionTopRef = useRef<Record<SectionKey, number>>({ location: 0, essentials: 0 });
 
@@ -166,7 +168,7 @@ export default function PreferencesScreen() {
             }}
           >
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => goBackOr(routes.renterDashboard)}
               accessibilityRole="button"
               accessibilityLabel="Go back"
               style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}

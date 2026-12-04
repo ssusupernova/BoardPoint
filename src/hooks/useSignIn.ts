@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import { authService, useAuthSession } from '@/services/auth';
@@ -24,6 +24,8 @@ export function useSignIn() {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const googleSubmittingRef = useRef(false);
 
   const canSubmit = useMemo(
     () =>
@@ -35,6 +37,8 @@ export function useSignIn() {
   );
 
   const runLogin = useCallback(async () => {
+    if (submittingRef.current || googleLoading) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorMessage(null);
     try {
@@ -63,13 +67,15 @@ export function useSignIn() {
       }
       router.replace(homeForRole(session.user.role));
     } catch (err) {
-      Alert.alert('Unable to sign in', toErrorMessage(err));
+      setErrorMessage(toErrorMessage(err));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [identifier, password, rememberMe]);
+  }, [identifier, password, rememberMe, googleLoading]);
 
   const handleLogin = useCallback(() => {
+    if (submittingRef.current) return;
     if (!identifier.trim()) {
       setErrorMessage('Please enter your email or username.');
       return;
@@ -82,6 +88,8 @@ export function useSignIn() {
   }, [identifier, password, runLogin]);
 
   const handleGoogleLogin = useCallback(async () => {
+    if (googleSubmittingRef.current || submittingRef.current) return;
+    googleSubmittingRef.current = true;
     setGoogleLoading(true);
     setErrorMessage(null);
     try {
@@ -91,6 +99,7 @@ export function useSignIn() {
     } catch (err) {
       Alert.alert('Unable to continue with Google', toErrorMessage(err));
     } finally {
+      googleSubmittingRef.current = false;
       setGoogleLoading(false);
     }
   }, []);

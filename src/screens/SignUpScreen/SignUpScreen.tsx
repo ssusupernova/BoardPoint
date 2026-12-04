@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { AuthForm } from '@/components/auth/AuthForm/AuthForm';
 import { BrandHeader } from '@/components/auth/BrandHeader/BrandHeader';
 import { WelcomeHeader } from '@/components/auth/WelcomeHeader/WelcomeHeader';
 import { LoginInput } from '@/components/auth/LoginInput/LoginInput';
@@ -35,9 +36,25 @@ export default function SignUpScreen() {
     setConfirmPassword,
     submitting,
     googleLoading,
+    cooldownRemaining,
     errorMessage,
     handleCreateAccount,
     handleGoogleSignUp,
+    markTouched,
+    fullNameError,
+    fullNameValid,
+    usernameError,
+    usernameValid,
+    usernameHelper,
+    emailError,
+    emailValid,
+    passwordError,
+    passwordValid,
+    passwordHelper,
+    passwordSuccess,
+    confirmPasswordError,
+    confirmPasswordSuccess,
+    confirmPasswordValid,
   } = useSignUp(role);
 
   const handleBackToLogin = () => {
@@ -106,80 +123,102 @@ export default function SignUpScreen() {
               />
             </View>
 
-            <View style={styles.fields}>
-              <LoginInput
-                label="Full name"
-                placeholder="Enter your full name"
-                icon="person-outline"
-                value={fullName}
-                onChangeText={setFullName}
-                textContentType="name"
-                autoComplete="name"
-                returnKeyType="next"
-              />
+            <AuthForm onSubmit={() => void handleCreateAccount()}>
+              <View style={styles.fields}>
+                <LoginInput
+                  label="Full name"
+                  placeholder="Enter your full name"
+                  icon="person-outline"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  onBlur={() => markTouched('fullName')}
+                  error={fullNameError}
+                  valid={fullNameValid}
+                  textContentType="name"
+                  autoComplete="name"
+                  returnKeyType="next"
+                />
 
-              <LoginInput
-                label="Username"
-                placeholder="Choose a username"
-                icon="at-outline"
-                value={username}
-                onChangeText={setUsername}
-                autoCapitalize="none"
-                autoComplete="username"
-                returnKeyType="next"
-              />
+                <LoginInput
+                  label="Username"
+                  placeholder="Choose a username"
+                  icon="at-outline"
+                  value={username}
+                  onChangeText={setUsername}
+                  onBlur={() => markTouched('username')}
+                  error={usernameError}
+                  valid={usernameValid}
+                  helperText={usernameHelper}
+                  autoCapitalize="none"
+                  autoComplete="username"
+                  returnKeyType="next"
+                />
 
-              <LoginInput
-                label="Email address"
-                placeholder="Enter your email address"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                textContentType="emailAddress"
-                autoComplete="email"
-                autoCapitalize="none"
-                returnKeyType="next"
-              />
+                <LoginInput
+                  label="Email address"
+                  placeholder="Enter your email address"
+                  icon="mail-outline"
+                  value={email}
+                  onChangeText={setEmail}
+                  onBlur={() => markTouched('email')}
+                  error={emailError}
+                  valid={emailValid}
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  returnKeyType="next"
+                />
 
-              <PasswordInput
-                label="Password"
-                placeholder="Create a password"
-                value={password}
-                onChangeText={setPassword}
-                textContentType="newPassword"
-                autoComplete="new-password"
-                returnKeyType="next"
-              />
+                <PasswordInput
+                  label="Password"
+                  placeholder="Create a password"
+                  value={password}
+                  onChangeText={setPassword}
+                  onBlur={() => markTouched('password')}
+                  error={passwordError}
+                  valid={passwordValid}
+                  helperText={passwordHelper}
+                  successText={passwordSuccess}
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  returnKeyType="next"
+                />
 
-              <PasswordInput
-                label="Confirm password"
-                placeholder="Re-enter your password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                textContentType="newPassword"
-                autoComplete="new-password"
-                returnKeyType="done"
-                onSubmitEditing={() => void handleCreateAccount()}
-              />
-            </View>
+                <PasswordInput
+                  label="Confirm password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  onBlur={() => markTouched('confirmPassword')}
+                  error={confirmPasswordError}
+                  valid={confirmPasswordValid}
+                  successText={confirmPasswordSuccess}
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  returnKeyType="done"
+                  onSubmitEditing={() => void handleCreateAccount()}
+                />
+              </View>
 
-            {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
+              {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
 
-            <View style={styles.actions}>
-              <LoginButton
-                label="Register Account"
-                accessibilityLabel="Register your BoardPoint account"
-                onPress={() => void handleCreateAccount()}
-                loading={submitting}
-                disabled={googleLoading || submitting}
-              />
-              <SocialDivider />
-              <GoogleLoginButton
-                onPress={() => void handleGoogleSignUp()}
-                loading={googleLoading}
-                disabled={submitting}
-              />
-            </View>
+              <View style={styles.actions}>
+                <LoginButton
+                  label="Create Account"
+                  accessibilityLabel="Register your BoardPoint account"
+                  onPress={() => void handleCreateAccount()}
+                  loading={submitting}
+                  disabled={googleLoading || submitting || cooldownRemaining > 0}
+                />
+                <SocialDivider />
+                <GoogleLoginButton
+                  onPress={() => void handleGoogleSignUp()}
+                  loading={googleLoading}
+                  disabled={submitting || cooldownRemaining > 0}
+                />
+              </View>
+            </AuthForm>
 
             <View style={styles.spacer} />
 

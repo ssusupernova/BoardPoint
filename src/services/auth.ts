@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import type { Session as SupabaseSession } from '@supabase/supabase-js';
+import {
+  FunctionsFetchError,
+  FunctionsHttpError,
+  FunctionsRelayError,
+  type Session as SupabaseSession,
+} from '@supabase/supabase-js';
 import { setAuthPersistence, supabase } from '@/backend/config/supabase';
 
 export type UserRole = 'user' | 'renter' | 'landlord' | 'super_admin';
@@ -45,6 +50,7 @@ export interface AuthService {
   signIn(credentials: SignInCredentials): Promise<AuthSession>;
   signInWithGoogle(): Promise<AuthSession>;
   signUp(credentials: SignUpCredentials): Promise<AuthSession | null>;
+  resendConfirmationEmail(email: string): Promise<void>;
   resetPassword(identifier: string): Promise<void>;
   signOut(): Promise<void>;
   updateProfile(updates: { fullName?: string }): Promise<void>;
@@ -89,15 +95,58 @@ export function useAuthSession(): AuthState {
   return useSyncExternalStore(subscribeAuth, getAuthState, getAuthState);
 }
 
-async function toBoardPointSession(session: SupabaseSession): Promise<AuthSession> {
+const PROFILE_COLUMNS = 'role, full_name, username, account_status';
+const profileRequests = new Map<string, Promise<AuthSession>>();
+
+async function fetchProfileRow(userId: string): Promise<ProfileRow | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('role, full_name, username, account_status')
-    .eq('id', session.user.id)
-    .single<ProfileRow>();
+    .select(PROFILE_COLUMNS)
+    .eq('id', userId)
+    .maybeSingle<ProfileRow>();
 
-  if (error) throw new Error(`Couldn't load your BoardPoint profile: ${error.message}`);
-  if (!data) throw new Error("Couldn't load your BoardPoint profile.");
+  if (error) {
+    console.error('Unable to read the BoardPoint profile:', error);
+    throw new Error(
+      'We couldn’t load your BoardPoint profile right now. Please try again in a moment.',
+    );
+  }
+
+  return data ?? null;
+}
+
+/**
+ * Recreates the signed-in user's profile if (and only if) it is missing.
+ *
+ * The `ensure_my_profile` database function is SECURITY DEFINER but derives the
+ * user id from `auth.uid()` and never overwrites an existing row, so it cannot
+ * be used to create profiles for other accounts or to elevate a role. This
+ * covers accounts created before the profile trigger existed, and signups whose
+ * trigger insert failed.
+ */
+async function ensureProfileExists(): Promise<void> {
+  const { error } = await supabase.rpc('ensure_my_profile');
+  if (error) {
+    console.error('Unable to create the missing BoardPoint profile:', error);
+    throw new Error(
+      'We couldn’t find a BoardPoint profile for this account. Please contact BoardPoint support so we can restore it.',
+    );
+  }
+}
+
+async function toBoardPointSession(session: SupabaseSession): Promise<AuthSession> {
+  let data = await fetchProfileRow(session.user.id);
+
+  if (!data) {
+    await ensureProfileExists();
+    data = await fetchProfileRow(session.user.id);
+  }
+
+  if (!data) {
+    throw new Error(
+      'We couldn’t find a BoardPoint profile for this account. Please contact BoardPoint support so we can restore it.',
+    );
+  }
   if (data.account_status !== 'active') {
     throw new Error('This account is not active. Contact BoardPoint support.');
   }
@@ -116,6 +165,23 @@ async function toBoardPointSession(session: SupabaseSession): Promise<AuthSessio
   };
 }
 
+/**
+ * Deduplicates concurrent profile loads for the same user. The auth listener
+ * and the sign-in/sign-up flows can both request the profile for the same
+ * session at the same time; they now share a single query instead of racing.
+ */
+function loadBoardPointSession(session: SupabaseSession): Promise<AuthSession> {
+  const userId = session.user.id;
+  const pending = profileRequests.get(userId);
+  if (pending) return pending;
+
+  const request = toBoardPointSession(session).finally(() => {
+    if (profileRequests.get(userId) === request) profileRequests.delete(userId);
+  });
+  profileRequests.set(userId, request);
+  return request;
+}
+
 async function syncAuthState(session: SupabaseSession | null): Promise<void> {
   const revision = ++authRevision;
   if (!session) {
@@ -124,7 +190,7 @@ async function syncAuthState(session: SupabaseSession | null): Promise<void> {
   }
 
   try {
-    const boardPointSession = await toBoardPointSession(session);
+    const boardPointSession = await loadBoardPointSession(session);
     if (revision === authRevision) {
       setAuthState({ session: boardPointSession, hydrated: true, error: null });
     }
@@ -155,17 +221,131 @@ void supabase.auth
     });
   });
 
+function functionErrorStatus(error: FunctionsHttpError): number {
+  const status = error.context?.status;
+  return typeof status === 'number' ? status : 0;
+}
+
+function toUsernameSignInError(error: unknown): Error {
+  if (error instanceof FunctionsFetchError) {
+    return new Error(
+      'We couldn’t reach the username sign-in service. Check your connection, or sign in with your email instead.',
+    );
+  }
+  if (error instanceof FunctionsRelayError) {
+    return new Error('The sign-in service is temporarily unavailable. Please try again.');
+  }
+  if (error instanceof FunctionsHttpError) {
+    const status = functionErrorStatus(error);
+    if (status === 401) return new Error('Invalid username or password.');
+    if (status === 429) {
+      return new Error('Too many sign-in attempts. Please wait a few minutes and try again.');
+    }
+    if (status === 404) {
+      return new Error(
+        'Username sign-in is not available right now. Sign in with your email or try again later.',
+      );
+    }
+    if (status >= 500) {
+      return new Error('The sign-in service is temporarily unavailable. Please try again.');
+    }
+    return new Error('Enter a valid username and password.');
+  }
+
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  if (message.includes('failed to fetch') || message.includes('network')) {
+    return new Error(
+      'We couldn’t reach the sign-in service. Check your connection and try again.',
+    );
+  }
+  return new Error('We couldn’t sign you in right now. Please try again.');
+}
+
+function toPasswordResetError(error: unknown): Error {
+  if (error instanceof FunctionsFetchError) {
+    return new Error(
+      'We couldn’t reach the password recovery service. Check your connection and try again.',
+    );
+  }
+  if (error instanceof FunctionsRelayError) {
+    return new Error('The password recovery service is temporarily unavailable.');
+  }
+  if (error instanceof FunctionsHttpError) {
+    const status = functionErrorStatus(error);
+    if (status === 429) {
+      return new Error('Too many attempts. Please wait a few minutes and try again.');
+    }
+    if (status === 404) {
+      return new Error('Password recovery is not available right now. Please try again later.');
+    }
+    if (status >= 500) {
+      return new Error('The password recovery service is temporarily unavailable.');
+    }
+  }
+  return new Error('We couldn’t send the password reset email right now. Please try again.');
+}
+
+function toConfirmationResendError(error: {
+  message?: string;
+  status?: number;
+  code?: string;
+}): Error {
+  const message = error.message?.toLowerCase() ?? '';
+  if (error.status === 429 || message.includes('rate limit')) {
+    return new Error(
+      'Too many confirmation emails were requested recently. Please wait a few minutes and try again.',
+    );
+  }
+  if (message.includes('already confirmed') || message.includes('already been confirmed')) {
+    return new Error('This email is already confirmed. Please sign in instead.');
+  }
+  if (message.includes('user not found') || error.code === 'user_not_found') {
+    return new Error(
+      'We couldn’t find an unconfirmed account for that email. Double-check the address, sign in, or create an account.',
+    );
+  }
+  return new Error(
+    error.message || 'We couldn’t resend the confirmation email right now. Please try again.',
+  );
+}
+
+function toEmailSignInError(error: {
+  message?: string;
+  status?: number;
+  code?: string;
+}): Error {
+  const message = error.message?.toLowerCase() ?? '';
+  const code = error.code?.toLowerCase() ?? '';
+  if (code === 'email_not_confirmed' || message.includes('email not confirmed')) {
+    return new Error(
+      'Confirm your email address before signing in. Check your inbox for the confirmation link, or request a new one from the sign-up page.',
+    );
+  }
+  if (code === 'invalid_credentials' || message.includes('invalid login credentials')) {
+    return new Error(
+      'Invalid email or password. If you just registered, make sure you confirmed the email we sent before signing in.',
+    );
+  }
+  if (error.status === 429 || message.includes('too many')) {
+    return new Error('Too many sign-in attempts. Please wait a few minutes and try again.');
+  }
+  return new Error(error.message || 'We couldn’t sign you in right now. Please try again.');
+}
+
 async function signInWithUsername(username: string, password: string): Promise<void> {
   const { data, error } = await supabase.functions.invoke<UsernameAuthResponse>(
     'username-auth',
     { body: { action: 'sign_in', username, password } },
   );
-  if (error || !data?.session) {
-    throw new Error('Invalid username or password.');
+  if (error) throw toUsernameSignInError(error);
+  if (!data?.session) {
+    throw new Error('Sign-in did not establish a session. Please try again.');
   }
 
   const { error: sessionError } = await supabase.auth.setSession(data.session);
-  if (sessionError) throw sessionError;
+  if (sessionError) {
+    throw new Error('We couldn’t save your session. Please try again.');
+  }
 }
 
 export const authService: AuthService = {
@@ -182,7 +362,7 @@ export const authService: AuthService = {
         email: normalizedIdentifier.toLowerCase(),
         password,
       });
-      if (error) throw error;
+      if (error) throw toEmailSignInError(error);
     } else {
       await signInWithUsername(normalizedIdentifier, password);
     }
@@ -191,7 +371,7 @@ export const authService: AuthService = {
     if (error) throw error;
     if (!data.session) throw new Error('Sign-in did not establish a session.');
 
-    const session = await toBoardPointSession(data.session);
+    const session = await loadBoardPointSession(data.session);
     setAuthState({ session, hydrated: true, error: null });
     return session;
   },
@@ -201,10 +381,24 @@ export const authService: AuthService = {
   },
 
   async signUp({ fullName, username, email, password, role = 'renter' }) {
+    const normalizedFullName = fullName.trim();
     const normalizedUsername = username.trim().toLowerCase();
     const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedFullName) throw new Error('Please enter your full name.');
     if (!/^[a-z0-9._-]{3,30}$/.test(normalizedUsername)) {
       throw new Error('Username must be 3-30 characters using letters, numbers, dots, underscores, or hyphens.');
+    }
+    if (!normalizedEmail) throw new Error('Please enter your email address.');
+
+    // Ask the database whether the username is free before creating the auth
+    // user. If the helper is not deployed yet, continue and let the defensive
+    // profile trigger handle collisions.
+    const { data: usernameAvailable, error: availabilityError } = await supabase.rpc(
+      'username_available',
+      { p_username: normalizedUsername },
+    );
+    if (!availabilityError && usernameAvailable === false) {
+      throw new Error('That username is already taken. Please choose another one.');
     }
 
     setAuthPersistence(true);
@@ -213,18 +407,47 @@ export const authService: AuthService = {
       password,
       options: {
         data: {
-          full_name: fullName.trim(),
+          full_name: normalizedFullName,
           username: normalizedUsername,
           role,
         },
       },
     });
     if (error) throw error;
+
+    // Never report success unless Supabase actually returned an auth user.
+    // A null user here means the account was not created (for example, the
+    // confirmation email was rate-limited), so login would fail later.
+    if (!data.user) {
+      throw new Error(
+        'We couldn’t create your account. No account was registered — please try again.',
+      );
+    }
+
+    // When email confirmation is enabled, Supabase returns the user but no
+    // session. An empty identities array means the email is already registered
+    // (Supabase intentionally obfuscates this response).
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error(
+        'An account with this email already exists. Sign in instead, or reset your password if you’ve forgotten it.',
+      );
+    }
+
     if (!data.session) return null;
 
-    const session = await toBoardPointSession(data.session);
+    const session = await loadBoardPointSession(data.session);
     setAuthState({ session, hydrated: true, error: null });
     return session;
+  },
+
+  async resendConfirmationEmail(email) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) throw new Error('Please enter your email address.');
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: normalizedEmail,
+    });
+    if (error) throw toConfirmationResendError(error);
   },
 
   async resetPassword(identifier) {
@@ -232,7 +455,7 @@ export const authService: AuthService = {
       'username-auth',
       { body: { action: 'request_password_reset', identifier: identifier.trim() } },
     );
-    if (error) throw error;
+    if (error) throw toPasswordResetError(error);
   },
 
   async signOut() {

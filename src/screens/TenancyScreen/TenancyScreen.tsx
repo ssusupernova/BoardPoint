@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
@@ -8,9 +7,10 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate } from '@/utils/date';
 import { statusVariant } from '@/utils/status';
 import { styles } from './TenancyScreen.styles';
+import { goBackOr } from '@/utils/navigation';
+import { routes } from '@/routes';
 
 export default function TenancyScreen() {
-  const router = useRouter();
   const tenancy = useActiveTenancy();
 
   if (!tenancy) {
@@ -19,7 +19,7 @@ export default function TenancyScreen() {
         <PageHeader
           title="Tenancy"
           subtitle="Your current rental agreement"
-          onBack={() => router.back()}
+          onBack={() => goBackOr(routes.renterDashboard)}
         />
         <View style={styles.card}>
           <Text style={styles.rowValue}>
@@ -45,7 +45,7 @@ export default function TenancyScreen() {
       <PageHeader
         title="Tenancy"
         subtitle="Your current rental agreement"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       <View style={styles.card}>
