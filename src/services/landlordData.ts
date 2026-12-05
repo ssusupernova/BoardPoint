@@ -27,6 +27,15 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { getAuthState, useAuthSession } from '@/services/auth';
 import { supabase } from '@/backend/config/supabase';
 import { assertLandlordWriteAccess } from '@/services/landlordVerification';
+import {
+  createPropertyRecord,
+  createRoomRecord,
+  deleteRoomRecord,
+  listLandlordProperties,
+  setListingStatusRecord,
+  updatePropertyRecord,
+  updateRoomRecord,
+} from '@/services/landlordProperties';
 
 const STORAGE_KEY = 'landlord.data';
 
@@ -180,6 +189,8 @@ export interface LandlordRoom {
   description: string;
   furnishings: string[];
   photos: string[];
+  /** Display privacy derived from the room type; mirrors the hosted schema. */
+  privacy?: 'Private' | 'Shared';
   /** Primary tenant link (legacy); full occupant list derives from tenants. */
   tenantId?: string;
 }
@@ -985,6 +996,15 @@ function cloneLandlordData(data: LandlordData): LandlordData {
   return JSON.parse(JSON.stringify(data)) as LandlordData;
 }
 
+/**
+ * Listings are stored relationally, so the JSON workspace snapshot no longer
+ * carries them. Property and room photos are object paths in the database, not
+ * local device URIs, so the snapshot must never persist property state.
+ */
+function snapshotPayload(data: LandlordData): LandlordData {
+  return { ...data, properties: [] };
+}
+
 function landlordWorkspaceError(error: unknown): Error {
   return error instanceof Error ? error : new Error('Unable to sync landlord data with Supabase.');
 }
@@ -1084,9 +1104,22 @@ async function hydrateLandlordData(
         })),
       });
       if (verification?.status === 'approved') {
-        remoteRevision = await saveRemoteWorkspace(workspaceKey, loadedData, 0);
+        remoteRevision = await saveRemoteWorkspace(workspaceKey, snapshotPayload(loadedData), 0);
         if (legacyData) await storageSet(STORAGE_KEY, null);
       }
+    }
+
+    // Listings are authoritative in the relational tables. The JSON snapshot
+    // only backfills tenants and bills, so replace any legacy property blobs.
+    // A listings failure must not discard the loaded tenants/bills workspace.
+    try {
+      loadedData = {
+        ...loadedData,
+        properties: await listLandlordProperties(workspaceKey),
+      };
+    } catch (error) {
+      dataError = landlordWorkspaceError(error).message;
+      console.error('Unable to load relational listings:', error);
     }
 
     if (revision !== hydrationRevision) return;
@@ -1120,10 +1153,14 @@ function persist(): Promise<void> {
 
   const save = remoteWriteQueue.then(async () => {
     await storageSet(workspaceStorageKey(userId), serialized);
-    const payload = JSON.parse(serialized) as LandlordData;
-    const nextRevision = await saveRemoteWorkspace(userId, payload, remoteRevision);
+    const fullPayload = JSON.parse(serialized) as LandlordData;
+    const nextRevision = await saveRemoteWorkspace(
+      userId,
+      snapshotPayload(fullPayload),
+      remoteRevision,
+    );
     remoteRevision = nextRevision;
-    lastPersistedState = cloneLandlordData(payload);
+    lastPersistedState = cloneLandlordData(fullPayload);
     dataError = null;
     emit();
   });
@@ -1139,6 +1176,30 @@ function persist(): Promise<void> {
     emit();
     throw error;
   });
+}
+
+/**
+ * Property/room rows are authoritative in the database, so a failed workspace
+ * snapshot save must not fail the user's action. The snapshot only carries
+ * tenants and bills now; log the problem and let the next save retry.
+ */
+function persistQuietly(): void {
+  void Promise.resolve()
+    .then(() => persist())
+    .catch((error: unknown) => {
+      console.warn('Unable to update the landlord workspace snapshot:', error);
+    });
+}
+
+/**
+ * Applies a change that the database already accepted. The relational write is
+ * the source of truth, so a later snapshot-save failure must not roll the
+ * in-memory listing back to an older shape.
+ */
+function commitRelationalState(next: LandlordData): void {
+  setState(next);
+  lastPersistedState = cloneLandlordData(next);
+  persistQuietly();
 }
 
 export function useLandlordData(): LandlordData {
@@ -1551,6 +1612,11 @@ function assertAuthorized(property: LandlordProperty, landlordId?: string): void
   }
 }
 
+/** Landlord sessions read and write listings in the relational tables. */
+function usesRelationalListings(landlordId?: string): landlordId is string {
+  return Boolean(landlordId) && getAuthState().session?.user.role === 'landlord';
+}
+
 function withCover(photos: string[]): { photos: string[]; imageUri?: string } {
   return { photos, imageUri: photos[0] };
 }
@@ -1562,6 +1628,20 @@ export async function createProperty(
   listingStatus: ListingStatus = 'Draft',
   initialRooms: RoomFormInput[] = []
 ): Promise<string> {
+  if (usesRelationalListings(landlordId)) {
+    const created = await createPropertyRecord(
+      landlordId,
+      input,
+      listingStatus,
+      initialRooms,
+    );
+    commitRelationalState({
+      ...state,
+      properties: [created, ...state.properties.filter((item) => item.id !== created.id)],
+    });
+    return created.id;
+  }
+
   const rooms: LandlordRoom[] = initialRooms.map((room) =>
     normalizeRoom({
       id: Crypto.randomUUID(),
@@ -1599,6 +1679,17 @@ export async function updateProperty(
   if (!property) return;
   assertAuthorized(property, landlordId);
 
+  if (usesRelationalListings(landlordId)) {
+    const updated = await updatePropertyRecord(landlordId, propertyId, patch);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId ? updated : item
+      ),
+    });
+    return;
+  }
+
   const photos = patch.photos ?? property.photos;
   setState({
     ...state,
@@ -1623,6 +1714,27 @@ export async function setListingStatus(
   const property = state.properties.find((item) => item.id === propertyId);
   if (!property || property.listingStatus === status) return;
   assertAuthorized(property, landlordId);
+
+  if (usesRelationalListings(landlordId)) {
+    const updated = await setListingStatusRecord(landlordId, propertyId, status);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId ? updated : item
+      ),
+      notifications: notifyLandlord(
+        {
+          kind: 'listing',
+          title: `Listing ${status.toLowerCase()}`,
+          detail: updated.name,
+          link: { kind: 'property', propertyId },
+        },
+        state.notifications
+      ),
+    });
+    return;
+  }
+
   setState({
     ...state,
     properties: state.properties.map((item) =>
@@ -1731,6 +1843,17 @@ export async function addRoom(
   if (!property) return;
   assertAuthorized(property, landlordId);
 
+  if (usesRelationalListings(landlordId)) {
+    const created = await createRoomRecord(landlordId, propertyId, input);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId ? { ...item, rooms: [...item.rooms, created] } : item
+      ),
+    });
+    return;
+  }
+
   const availability = resolveAvailability(input, 'Available');
   const maxCapacity = Math.max(1, input.maxCapacity ?? 1);
   const room: LandlordRoom = {
@@ -1798,6 +1921,35 @@ export async function updateRoom(
   }
   const availabilityChanged = availability !== roomAvailability(room);
 
+  if (usesRelationalListings(landlordId)) {
+    const updated = await updateRoomRecord(landlordId, propertyId, roomId, patch);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId
+          ? {
+            ...item,
+            rooms: item.rooms.map((existing) =>
+              existing.id === roomId ? updated : existing
+            ),
+          }
+          : item
+      ),
+      notifications: availabilityChanged
+        ? notifyLandlord(
+          {
+            kind: 'availability',
+            title: `Room availability · ${updated.label}`,
+            detail: [property.name, updated.availability ?? availability].join(' · '),
+            link: { kind: 'room', roomId },
+          },
+          state.notifications
+        )
+        : state.notifications,
+    });
+    return;
+  }
+
   setState({
     ...state,
     properties: state.properties.map((item) =>
@@ -1858,6 +2010,19 @@ export async function removeRoom(
     state.tenants.some((tenant) => tenant.roomId === roomId) ||
     state.bills.some((bill) => bill.roomId === roomId);
   if (hasTenantRecords) throw new RoomInUseError();
+
+  if (usesRelationalListings(landlordId)) {
+    await deleteRoomRecord(landlordId, propertyId, roomId);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId
+          ? { ...item, rooms: item.rooms.filter((roomItem) => roomItem.id !== roomId) }
+          : item
+      ),
+    });
+    return;
+  }
 
   setState({
     ...state,
