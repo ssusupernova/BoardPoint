@@ -37,7 +37,7 @@ export default function VerificationPendingScreen() {
     : needsResubmission
       ? verification.reviewerNotes
         ?? 'The admin team needs an updated application. Review your information and submit again.'
-      : 'You can view your landlord account while the admin team reviews your documents. Property and account changes are disabled until approval.';
+      : 'Your application is with the admin team. The landlord dashboard and property management unlock after approval.';
 
   return (
     <View style={styles.root}>
@@ -159,17 +159,7 @@ export default function VerificationPendingScreen() {
                 <Text style={acct.primaryButtonText}>Refresh status</Text>
               </Pressable>
             )}
-            {!approved && !verification.error ? (
-              <Pressable
-                onPress={() => router.replace(routes.landlordDashboard)}
-                style={({ pressed }) => [acct.secondaryButton, pressed && acct.secondaryButtonPressed]}
-                accessibilityRole="button"
-                accessibilityLabel="View landlord overview"
-              >
-                <Ionicons name="home-outline" size={17} color={LANDLORD_THEME.primaryDark} />
-                <Text style={acct.secondaryButtonText}>View Overview</Text>
-              </Pressable>
-            ) : null}
+
           </View>
         </View>
       </ScrollView>

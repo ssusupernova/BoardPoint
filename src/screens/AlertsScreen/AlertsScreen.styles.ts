@@ -61,4 +61,12 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
   },
+  state: {
+    marginTop: spacing.xl,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  stateAction: {
+    marginTop: spacing.sm,
+  },
 });

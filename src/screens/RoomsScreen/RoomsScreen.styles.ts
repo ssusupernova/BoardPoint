@@ -38,4 +38,25 @@ export const styles = StyleSheet.create({
     marginTop: spacing.lg,
     gap: spacing.lg,
   },
+  state: {
+    marginTop: spacing.xl,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  stateTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  stateText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  stateAction: {
+    marginTop: spacing.sm,
+  },
 });

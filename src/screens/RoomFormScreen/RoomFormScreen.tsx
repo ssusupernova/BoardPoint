@@ -31,6 +31,7 @@ import {
   type RoomType,
 } from '@/services/landlordData';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { registerPickedListingPhoto, forgetPickedListingPhoto } from '@/services/propertyMedia';
 import { AmenityPicker } from '@/components/landlord/property/AmenityPicker';
 import { PropertyPhotoGrid } from '@/components/landlord/property/PropertyPhotoGrid';
 import { SelectField } from '@/components/renter/SelectField/SelectField';
@@ -113,11 +114,19 @@ export default function RoomFormScreen() {
       allowsMultipleSelection: true,
       selectionLimit: 6,
       quality: 0.7,
+      base64: true,
     });
     if (result.canceled) return;
-    const uris = result.assets
-      .map((asset) => asset.uri)
-      .filter((uri): uri is string => Boolean(uri));
+    const uris: string[] = [];
+    for (const asset of result.assets) {
+      if (!asset.uri || !asset.base64) continue;
+      registerPickedListingPhoto(asset.uri, {
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+      });
+      uris.push(asset.uri);
+    }
     if (uris.length === 0) return;
     setPhotos((prev) => [...prev, ...uris.filter((uri) => !prev.includes(uri))]);
     setErrors((prev) => (prev.photos ? { ...prev, photos: undefined } : prev));
@@ -439,7 +448,10 @@ export default function RoomFormScreen() {
                   <PropertyPhotoGrid
                     photos={photos}
                     onAdd={() => void pickPhotos()}
-                    onRemove={(uri) => setPhotos((prev) => prev.filter((item) => item !== uri))}
+                    onRemove={(uri) => {
+                      forgetPickedListingPhoto(uri);
+                      setPhotos((prev) => prev.filter((item) => item !== uri));
+                    }}
                     error={errors.photos}
                   />
                 </View>

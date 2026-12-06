@@ -72,8 +72,10 @@ export function scoreListing(
     score -= 6;
   }
 
-  const withinRadius = listing.distanceKm <= checklist.radiusKm;
-  if (!withinRadius) {
+  const withinRadius = listing.distanceKnown === false
+    ? false
+    : listing.distanceKm <= checklist.radiusKm;
+  if (listing.distanceKnown !== false && !withinRadius) {
     const overage = listing.distanceKm - checklist.radiusKm;
     score -= Math.min(25, 8 + overage * 5);
   }
@@ -121,7 +123,9 @@ function buildHighlights(
   const highlights: string[] = [];
 
   if (withinBudget) highlights.push('Within budget');
-  if (withinRadius) highlights.push(`${listing.distanceKm} km from ${checklist.originLabel}`);
+  if (withinRadius && listing.distanceKnown !== false) {
+    highlights.push(`${listing.distanceKm} km from ${checklist.originLabel}`);
+  }
 
   for (const id of checklist.mustHave) {
     if (missingMust.includes(id)) continue;

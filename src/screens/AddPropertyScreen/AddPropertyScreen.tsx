@@ -32,6 +32,7 @@ import {
   type PropertyFormInput,
 } from '@/services/landlordData';
 import { DEFAULT_MAP_POINT, type GeoPoint } from '@/services/geocode';
+import { registerPickedListingPhoto, forgetPickedListingPhoto } from '@/services/propertyMedia';
 import { landlordPropertyDetails, routes } from '@/routes';
 import { toErrorMessage } from '@/utils/errors';
 import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
@@ -291,11 +292,19 @@ export default function AddPropertyScreen() {
       allowsMultipleSelection: true,
       selectionLimit: 6,
       quality: 0.7,
+      base64: true,
     });
     if (result.canceled) return;
-    const uris = result.assets
-      .map((asset) => asset.uri)
-      .filter((uri): uri is string => Boolean(uri));
+    const uris: string[] = [];
+    for (const asset of result.assets) {
+      if (!asset.uri || !asset.base64) continue;
+      registerPickedListingPhoto(asset.uri, {
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+      });
+      uris.push(asset.uri);
+    }
     if (uris.length === 0) return;
     setFormState((prev) => ({
       ...prev,
@@ -305,6 +314,7 @@ export default function AddPropertyScreen() {
   };
 
   const removePhoto = (uri: string) => {
+    forgetPickedListingPhoto(uri);
     setFormState((prev) => ({
       ...prev,
       photos: prev.photos.filter((item) => item !== uri),
@@ -327,14 +337,22 @@ export default function AddPropertyScreen() {
       return;
     }
     if (property) {
-      await updateProperty(property.id, formState, landlordId);
-      Alert.alert('Draft saved', 'Your changes have been saved.');
-      router.back();
+      try {
+        await updateProperty(property.id, formState, landlordId);
+        Alert.alert('Draft saved', 'Your changes have been saved.');
+        router.back();
+      } catch (error) {
+        Alert.alert('Could not save draft', toErrorMessage(error));
+      }
       return;
     }
-    const id = await createProperty(formState, landlordId, 'Draft', localRooms);
-    Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
-    router.replace(landlordPropertyDetails(id));
+    try {
+      const id = await createProperty(formState, landlordId, 'Draft', localRooms);
+      Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
+      router.replace(landlordPropertyDetails(id));
+    } catch (error) {
+      Alert.alert('Could not save draft', toErrorMessage(error));
+    }
   };
 
   const handlePublish = async () => {
@@ -348,15 +366,23 @@ export default function AddPropertyScreen() {
       return;
     }
     if (property) {
-      await updateProperty(property.id, formState, landlordId);
-      await setListingStatus(property.id, 'Published', landlordId);
-      Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-      router.replace(landlordPropertyDetails(property.id));
+      try {
+        await updateProperty(property.id, formState, landlordId);
+        await setListingStatus(property.id, 'Published', landlordId);
+        Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
+        router.replace(landlordPropertyDetails(property.id));
+      } catch (error) {
+        Alert.alert('Could not publish', toErrorMessage(error));
+      }
       return;
     }
-    const id = await createProperty(formState, landlordId, 'Published', localRooms);
-    Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-    router.replace(landlordPropertyDetails(id));
+    try {
+      const id = await createProperty(formState, landlordId, 'Published', localRooms);
+      Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
+      router.replace(landlordPropertyDetails(id));
+    } catch (error) {
+      Alert.alert('Could not publish', toErrorMessage(error));
+    }
   };
 
   const handleSaveChanges = async () => {
@@ -374,9 +400,13 @@ export default function AddPropertyScreen() {
       );
       return;
     }
-    await updateProperty(property.id, formState, landlordId);
-    Alert.alert('Changes saved', 'Property information has been updated.');
-    router.back();
+    try {
+      await updateProperty(property.id, formState, landlordId);
+      Alert.alert('Changes saved', 'Property information has been updated.');
+      router.back();
+    } catch (error) {
+      Alert.alert('Could not save changes', toErrorMessage(error));
+    }
   };
 
   const showPublishButton = !isEditing || property?.listingStatus === 'Draft';

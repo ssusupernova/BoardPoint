@@ -39,8 +39,7 @@ export async function listLiveVerificationApplications(): Promise<LiveVerificati
   const { data: applications, error } = await supabase
     .from('landlord_verification_applications')
     .select('id, full_name, email, phone, city, address, status, reviewer_notes, submitted_at')
-    .in('status', ['pending', 'under_review', 'more_information_requested'])
-    .order('submitted_at', { ascending: true });
+    .order('submitted_at', { ascending: false });
 
   if (error) throw new Error(`Could not load live verification applications: ${error.message}`);
   if (!applications?.length) return [];

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import {
   FunctionsFetchError,
   FunctionsHttpError,
@@ -202,8 +203,44 @@ async function syncAuthState(session: SupabaseSession | null): Promise<void> {
   }
 }
 
+let revalidatingAccount = false;
+
+async function revalidateAccountStatus(): Promise<void> {
+  const session = authState.session;
+  if (!session || revalidatingAccount) return;
+
+  revalidatingAccount = true;
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('account_status')
+      .eq('id', session.user.id)
+      .maybeSingle<Pick<ProfileRow, 'account_status'>>();
+    if (error) {
+      console.warn('Unable to revalidate the account status:', error);
+      return;
+    }
+    if (data && data.account_status !== 'active') {
+      await supabase.auth.signOut();
+      setAuthState({
+        session: null,
+        hydrated: true,
+        error: 'This account is not active. Contact BoardPoint support.',
+      });
+    }
+  } catch (error) {
+    console.warn('Unable to revalidate the account status:', error);
+  } finally {
+    revalidatingAccount = false;
+  }
+}
+
 supabase.auth.onAuthStateChange((_event, session) => {
   void Promise.resolve().then(() => syncAuthState(session));
+});
+
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') void revalidateAccountStatus();
 });
 
 void supabase.auth

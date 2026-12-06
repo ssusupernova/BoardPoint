@@ -6,30 +6,18 @@
  * and the Verified Renter badge stay in sync.
  *
  * Scope is PER ACCOUNT: state is persisted under `rentalRequests.<userId>`, so
- * a brand-new sign-up starts empty (a renter who still needs to find a room),
- * while accounts that already hold a room keep their records. The app's demo
- * profile account is seeded with one confirmed registration so the "has a room"
- * experience stays demoable — the same convention used by `renterTenancy`.
- *
- * Renter-only: for now a submitted request is auto-accepted after a short delay
- * by a mock landlord so the accepted-renter experience (notification, payments,
- * Active Renter badge) is demoable. Swap `AUTO_ACCEPT_MS`/`confirmRequest` for
- * the real landlord accept/decline action on the backend later.
+ * a brand-new sign-up starts empty (a renter who still needs to find a room).
+ * The database table `renter_rental_requests` is the source of truth; the local
+ * cache only avoids an empty flash while the first fetch is in flight.
  */
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
-import {
-  renterProfile,
-  renterSeedRentalRequests,
-  type RentalRequest,
-  type RentalRequestStatus,
-} from '@/data/renter';
-import type { Tenancy } from '@/data/mock';
+import type { RentalRequest, RentalRequestStatus } from '@/data/renter';
 import { useAuthSession } from '@/services/auth';
+import { pushNotification } from '@/services/notifications';
 import { storageGet, storageSet } from '@/services/storage';
 import { toISODate } from '@/utils/date';
-const LEASE_LENGTH_MONTHS = 6;
 
 let userId: string | null = null;
 let boundUserId: string | null = null;
@@ -55,15 +43,6 @@ function getSnapshot(): RentalRequest[] {
 /** The account the store is currently bound to (null before/after sign-in). */
 function getBoundUserId(): string | null {
   return boundUserId;
-}
-
-/** Demo accounts matching this profile are seeded with a confirmed room. */
-function isDemoAccount(email: string): boolean {
-  return email.trim().toLowerCase() === renterProfile.email.toLowerCase();
-}
-
-function seedFor(email: string): RentalRequest[] {
-  return isDemoAccount(email) ? renterSeedRentalRequests.map((request) => ({ ...request })) : [];
 }
 
 function storageKeyFor(id: string): string {
@@ -138,7 +117,7 @@ function setRequests(next: RentalRequest[]): void {
 }
 
 /** Bind the store to an account, resetting when the signed-in user changes. */
-async function bind(nextUserId: string | null, email: string): Promise<void> {
+async function bind(nextUserId: string | null): Promise<void> {
   if (nextUserId === null) {
     if (userId !== null) {
       userId = null;
@@ -154,8 +133,8 @@ async function bind(nextUserId: string | null, email: string): Promise<void> {
   boundUserId = nextUserId;
   hydratedFor = nextUserId;
 
-  // Seed synchronously so there is no "no room" flash while storage loads.
-  setRequests(seedFor(email));
+  // Start empty for a new account so no demo request is ever shown.
+  setRequests([]);
 
   const [raw, rawMirror] = await Promise.all([
     storageGet(storageKeyFor(nextUserId)),
@@ -163,13 +142,13 @@ async function bind(nextUserId: string | null, email: string): Promise<void> {
   ]);
   loadMirrorLedger(rawMirror);
 
-  let base = seedFor(email);
+  let base: RentalRequest[] = [];
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as RentalRequest[];
       if (Array.isArray(parsed)) base = parsed;
     } catch {
-      // Ignore malformed cache and keep the seeded requests.
+      // Ignore malformed cache; the database fetch below is authoritative.
     }
   }
   base = mergeLedger(base, nextUserId);
@@ -217,11 +196,9 @@ export function useRentalRequests(): RentalRequest[] {
   const { session } = useAuthSession();
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const id = session?.user.id ?? null;
-  const email = session?.user.email ?? '';
-
   useEffect(() => {
-    void bind(id, email).then(resumePending);
-  }, [id, email]);
+    void bind(id).then(resumePending);
+  }, [id]);
 
   return snapshot;
 }
@@ -236,11 +213,9 @@ export function useRentalRequestsState(): { requests: RentalRequest[]; ready: bo
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const bound = useSyncExternalStore(subscribe, getBoundUserId, getBoundUserId);
   const id = session?.user.id ?? null;
-  const email = session?.user.email ?? '';
-
   useEffect(() => {
-    void bind(id, email).then(resumePending);
-  }, [id, email]);
+    void bind(id).then(resumePending);
+  }, [id]);
 
   return { requests: snapshot, ready: id !== null && bound === id };
 }
@@ -301,43 +276,6 @@ export function activeRequests(list: RentalRequest[]): RentalRequest[] {
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
 
-/* ------------------------------------------------------------------- tenancy */
-
-function addMonths(iso: string, months: number): string {
-  const date = new Date(`${iso}T00:00:00`);
-  date.setMonth(date.getMonth() + months);
-  return toISODate(date);
-}
-
-/** Build the live tenancy for a confirmed request (mock lease terms). */
-export function tenancyFromRequest(request: RentalRequest): Tenancy {
-  const start = request.decidedAt ?? request.submittedAt;
-  return {
-    id: `tenancy-${request.id}`,
-    propertyName: request.propertyName,
-    unitLabel: request.roomTitle,
-    address: request.address,
-    monthlyRent: request.monthlyRent,
-    leaseStartedAt: start,
-    leaseEndsAt: addMonths(start, LEASE_LENGTH_MONTHS),
-    status: 'Active',
-    depositHeld: request.monthlyRent,
-    rentDueDay: 20,
-  };
-}
-
-/** The tenancy formed by the renter's confirmed registration, if any. */
-export function activeTenancy(list: RentalRequest[]): Tenancy | null {
-  const confirmed = list.find((request) => request.status === 'Confirmed');
-  return confirmed ? tenancyFromRequest(confirmed) : null;
-}
-
-/** Subscribe to the renter's current tenancy (null while still browsing). */
-export function useActiveTenancy(): Tenancy | null {
-  const list = useRentalRequests();
-  return activeTenancy(list);
-}
-
 /* ------------------------------------------------------------------ mutations */
 
 export interface RentalRequestInput {
@@ -394,6 +332,16 @@ export async function submitRentalRequest(
         updated_at: new Date().toISOString(),
       }, { onConflict: 'renter_id,id' });
     if (error) throw error;
+  }
+  try {
+    await pushNotification({
+      category: 'rent',
+      title: 'Rental request submitted',
+      description: `Your request for ${request.propertyName} · ${request.roomTitle} is pending review.`,
+      statusLabel: 'Pending',
+    });
+  } catch {
+    // Notifications are best-effort; the request itself was saved.
   }
   return request;
 }

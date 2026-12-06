@@ -24,6 +24,7 @@ import {
   type RoomAvailability,
 } from '@/services/landlordData';
 import { landlordPropertyDetails, landlordRoomForm } from '@/routes';
+import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { formatPeso } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
@@ -143,7 +144,7 @@ export default function RoomDetailsScreen() {
   }
 
   const { room, property } = found;
-  const cover = room.photos[0];
+  const cover = listingPhotoPublicUrl(room.photos[0]);
 
   return (
     <View style={styles.root}>

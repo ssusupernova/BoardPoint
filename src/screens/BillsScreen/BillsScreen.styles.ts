@@ -49,4 +49,49 @@ export const styles = StyleSheet.create({
   list: {
     gap: spacing.sm,
   },
+  loading: {
+    marginTop: spacing.xxl,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  loadingText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  errorAction: {
+    marginTop: spacing.md,
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    ...cardToken,
+  },
+  lineCopy: {
+    flex: 1,
+  },
+  lineLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  lineMeta: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  lineAmount: {
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  emptyText: {
+    marginTop: spacing.sm,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
 });

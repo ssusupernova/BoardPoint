@@ -1,5 +1,6 @@
-import { Stack } from 'expo-router';
+import { Redirect, Stack, usePathname } from 'expo-router';
 import { colors } from '@/theme';
+import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
 import { useLandlordVerification } from '@/services/landlordVerification';
 import { retryLandlordWorkspace, useLandlordDataError } from '@/services/landlordData';
@@ -12,6 +13,7 @@ import { LANDLORD_THEME } from '@/styles/landlord/styles';
  * lives here so the root layout's landlord guard protects the whole subtree.
  */
 export default function LandlordLayout() {
+  const pathname = usePathname();
   const { session } = useAuthSession();
   const verification = useLandlordVerification(session?.user.id);
   const approved = verification.status === 'approved';
@@ -41,6 +43,24 @@ export default function LandlordLayout() {
         </Pressable>
       </View>
     );
+  }
+
+  if (!approved) {
+    const needsApplication =
+      verification.status === null ||
+      verification.status === 'rejected' ||
+      verification.status === 'more_information_requested';
+    const verificationPath = needsApplication
+      ? routes.landlordVerification
+      : routes.landlordVerificationPending;
+    const currentPath = pathname.replace(/\/+$/, '');
+    const allowedPath = needsApplication
+      ? '/landlord/verification'
+      : '/landlord/verification/pending';
+
+    if (currentPath !== allowedPath) {
+      return <Redirect href={verificationPath} />;
+    }
   }
 
   return (

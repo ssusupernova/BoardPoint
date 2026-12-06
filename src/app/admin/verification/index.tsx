@@ -16,22 +16,21 @@ import {
   SearchField,
   StatusPill,
 } from '@/components/admin/primitives';
-import { adminRoutes, href, routes } from '@/routes';
+import { routes } from '@/routes';
 import { relativeTime, formatDate, isWithinRange } from '@/services/admin/format';
 import {
-  documentCompleteness,
-  matchesQuery,
-  retryAdminStore,
-  useAdminStore,
   listLiveVerificationApplications,
+  matchesQuery,
   subscribeToLiveVerificationUpdates,
-  type LiveVerificationApplication,
   type DateRange,
+  type LiveVerificationApplication,
+  type LiveVerificationStatus,
 } from '@/services/admin';
 import { adminColors, adminRadii, adminType } from '@/theme/admin';
-import type { VerificationApplication, VerificationStatus } from '@/services/admin/types';
 
 type StatusFilter = 'all' | 'pending' | 'needs_action' | 'completed';
+
+const REQUIRED_DOCUMENTS = ['id_front', 'id_back', 'selfie', 'proof_of_address'];
 
 const RANGE_OPTIONS = [
   { value: '7d', label: '7 days' },
@@ -47,27 +46,33 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'completed', label: 'Completed' },
 ];
 
-function statusTone(status: VerificationStatus): 'success' | 'danger' | 'warning' | 'info' | 'primary' {
+function statusLabel(status: LiveVerificationStatus): string {
+  return status.replace(/_/g, ' ');
+}
+
+function statusTone(
+  status: LiveVerificationStatus,
+): 'success' | 'danger' | 'warning' | 'info' | 'primary' {
   switch (status) {
     case 'approved':
       return 'success';
     case 'rejected':
       return 'danger';
-    case 'info_requested':
+    case 'more_information_requested':
       return 'warning';
-    case 'resubmitted':
+    case 'under_review':
       return 'info';
     default:
       return 'primary';
   }
 }
 
-function matchesFilter(status: VerificationStatus, filter: StatusFilter): boolean {
+function matchesFilter(status: LiveVerificationStatus, filter: StatusFilter): boolean {
   switch (filter) {
     case 'pending':
-      return status === 'pending';
+      return status === 'pending' || status === 'under_review';
     case 'needs_action':
-      return status === 'info_requested' || status === 'resubmitted';
+      return status === 'more_information_requested';
     case 'completed':
       return status === 'approved' || status === 'rejected';
     default:
@@ -75,8 +80,25 @@ function matchesFilter(status: VerificationStatus, filter: StatusFilter): boolea
   }
 }
 
+function statusRank(status: LiveVerificationStatus): number {
+  return status === 'approved' || status === 'rejected' ? 1 : 0;
+}
+
+function documentCompleteness(application: LiveVerificationApplication) {
+  const uploaded = new Set(application.documents.map((document) => document.document_kind));
+  const missing = REQUIRED_DOCUMENTS.filter((kind) => !uploaded.has(kind));
+  const percent = Math.round(
+    ((REQUIRED_DOCUMENTS.length - missing.length) / REQUIRED_DOCUMENTS.length) * 100,
+  );
+  return {
+    required: REQUIRED_DOCUMENTS.length,
+    uploaded: REQUIRED_DOCUMENTS.length - missing.length,
+    missing,
+    percent,
+  };
+}
+
 export default function VerificationQueueScreen() {
-  const { status, db, error } = useAdminStore();
   const [query, setQuery] = useState('');
   const [range, setRange] = useState<DateRange>('all');
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -106,39 +128,40 @@ export default function VerificationQueueScreen() {
     [refreshLiveApplications],
   );
 
-  const rows = useMemo(() => {
-    if (!db) return [];
-    return db.applications
-      .filter((application) => {
-        const landlord = db.landlords.find((entry) => entry.id === application.landlordId);
-        const haystack = `${application.reference} ${landlord?.fullName ?? ''} ${landlord?.email ?? ''} ${landlord?.phone ?? ''}`;
-        if (!matchesQuery(haystack, query)) return false;
-        if (filter !== 'all' && !matchesFilter(application.status, filter)) return false;
-        if (!isWithinRange(application.resubmittedAt ?? application.submittedAt, range)) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        const rank = (application: VerificationApplication) =>
-          application.status === 'approved' || application.status === 'rejected' ? 1 : 0;
-        if (rank(a) !== rank(b)) return rank(a) - rank(b);
-        return b.submittedAt.localeCompare(a.submittedAt);
-      });
-  }, [db, query, filter, range]);
+  const rows = useMemo(
+    () =>
+      liveApplications
+        .filter((application) => {
+          const haystack = `${application.full_name} ${application.email} ${application.phone} ${application.city}`;
+          if (!matchesQuery(haystack, query)) return false;
+          if (filter !== 'all' && !matchesFilter(application.status, filter)) return false;
+          return isWithinRange(application.submitted_at, range);
+        })
+        .sort((a, b) => {
+          if (statusRank(a.status) !== statusRank(b.status)) {
+            return statusRank(a.status) - statusRank(b.status);
+          }
+          return b.submitted_at.localeCompare(a.submitted_at);
+        }),
+    [liveApplications, query, filter, range],
+  );
 
-  const counts = useMemo(() => {
-    if (!db) return { pending: 0, needs_action: 0, completed: 0 };
-    return {
-      pending: db.applications.filter((app) => app.status === 'pending').length,
-      needs_action: db.applications.filter(
-        (app) => app.status === 'info_requested' || app.status === 'resubmitted'
+  const counts = useMemo(
+    () => ({
+      pending: liveApplications.filter(
+        (application) => application.status === 'pending' || application.status === 'under_review',
       ).length,
-      completed: db.applications.filter(
-        (app) => app.status === 'approved' || app.status === 'rejected'
+      needs_action: liveApplications.filter(
+        (application) => application.status === 'more_information_requested',
       ).length,
-    };
-  }, [db]);
+      completed: liveApplications.filter(
+        (application) => application.status === 'approved' || application.status === 'rejected',
+      ).length,
+    }),
+    [liveApplications],
+  );
 
-  if (status === 'loading' || (status === 'idle' && !db)) {
+  if (liveLoading && liveApplications.length === 0) {
     return (
       <Screen>
         <LoadingState label="Loading verification applications…" />
@@ -146,12 +169,12 @@ export default function VerificationQueueScreen() {
     );
   }
 
-  if (status === 'error' || !db) {
+  if (liveError && liveApplications.length === 0) {
     return (
       <Screen>
         <ErrorState
-          message={error ?? 'The verification queue could not be loaded.'}
-          onRetry={() => void retryAdminStore()}
+          message={liveError}
+          onRetry={() => void refreshLiveApplications()}
         />
       </Screen>
     );
@@ -162,59 +185,24 @@ export default function VerificationQueueScreen() {
       <View style={styles.intro}>
         <Text style={styles.introTitle}>Landlord verification</Text>
         <Text style={styles.introText}>
-          Review identity documents before a landlord can publish listings. Approvals, rejections and
-          information requests are confirmed, stored and audited.
+          Review identity documents before a landlord can publish listings. Decisions here update
+          the real landlord account and are recorded in the admin audit log.
         </Text>
       </View>
 
-      <SectionCard title="Live applications" padded>
-        <Text style={styles.liveIntro}>
-          Applications and private documents submitted through the landlord app.
-        </Text>
-        {liveLoading ? (
-          <Text style={styles.liveMessage}>Loading live applications…</Text>
-        ) : liveError ? (
-          <View>
-            <Text style={styles.liveError}>{liveError}</Text>
-            <Pressable onPress={() => void refreshLiveApplications()} style={styles.liveRefresh}>
-              <Text style={styles.liveRefreshText}>Retry</Text>
-            </Pressable>
-          </View>
-        ) : liveApplications.length === 0 ? (
-          <Text style={styles.liveMessage}>There are no live applications awaiting review.</Text>
-        ) : (
-          liveApplications.map((application) => (
-            <Pressable
-              key={application.id}
-              onPress={() => router.push(href(routes.adminVerificationReview(application.id)))}
-              style={({ pressed }) => [styles.liveRow, pressed && styles.liveRowPressed]}
-              accessibilityRole="button"
-              accessibilityLabel={`Review ${application.full_name}'s live verification application`}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.liveName}>{application.full_name}</Text>
-                <Text style={styles.liveMeta}>
-                  {application.email} · {application.documents.length} documents
-                </Text>
-              </View>
-              <StatusPill label={application.status.replace(/_/g, ' ')} tone={statusTone(
-                application.status === 'more_information_requested' ? 'info_requested' : 'pending'
-              )} />
-              <Ionicons name="chevron-forward" size={16} color={adminColors.primary} />
-            </Pressable>
-          ))
-        )}
-        {!liveLoading && !liveError ? (
+      {liveError ? (
+        <SectionCard tone="cream" padded>
+          <Text style={styles.liveError}>{liveError}</Text>
           <Pressable onPress={() => void refreshLiveApplications()} style={styles.liveRefresh}>
-            <Text style={styles.liveRefreshText}>Refresh live applications</Text>
+            <Text style={styles.liveRefreshText}>Retry</Text>
           </Pressable>
-        ) : null}
-      </SectionCard>
+        </SectionCard>
+      ) : null}
 
       <SearchField
         value={query}
         onChangeText={setQuery}
-        placeholder="Search name, email, phone or reference…"
+        placeholder="Search name, email, phone or city…"
         accessibilityLabel="Search verification applications"
       />
 
@@ -231,7 +219,7 @@ export default function VerificationQueueScreen() {
             ...option,
             count:
               option.value === 'all'
-                ? db.applications.length
+                ? liveApplications.length
                 : option.value === 'pending'
                   ? counts.pending
                   : option.value === 'needs_action'
@@ -243,9 +231,20 @@ export default function VerificationQueueScreen() {
         />
       </SectionCard>
 
-      <Text style={styles.resultCount}>
-        {rows.length} {rows.length === 1 ? 'application' : 'applications'} shown
-      </Text>
+      <View style={styles.resultHeader}>
+        <Text style={styles.resultCount}>
+          {rows.length} {rows.length === 1 ? 'application' : 'applications'} shown
+        </Text>
+        <Pressable
+          onPress={() => void refreshLiveApplications()}
+          disabled={liveLoading}
+          style={styles.liveRefresh}
+        >
+          <Text style={styles.liveRefreshText}>
+            {liveLoading ? 'Refreshing…' : 'Refresh'}
+          </Text>
+        </Pressable>
+      </View>
 
       {rows.length === 0 ? (
         <SectionCard>
@@ -263,15 +262,7 @@ export default function VerificationQueueScreen() {
         </SectionCard>
       ) : (
         rows.map((application) => (
-          <ApplicationRow
-            key={application.id}
-            application={application}
-            landlordName={
-              db.landlords.find((entry) => entry.id === application.landlordId)?.fullName ??
-              'Unknown landlord'
-            }
-            onPress={() => router.push(href(adminRoutes.application(application.id)))}
-          />
+          <LiveApplicationRow key={application.id} application={application} />
         ))
       )}
 
@@ -288,36 +279,27 @@ export default function VerificationQueueScreen() {
   );
 }
 
-function ApplicationRow({
-  application,
-  landlordName,
-  onPress,
-}: {
-  application: VerificationApplication;
-  landlordName: string;
-  onPress: () => void;
-}) {
+function LiveApplicationRow({ application }: { application: LiveVerificationApplication }) {
   const completeness = documentCompleteness(application);
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => router.push(routes.adminVerificationReview(application.id))}
       accessibilityRole="button"
-      accessibilityLabel={`Review ${application.reference} from ${landlordName}. Status ${application.status.replace('_', ' ')}. ${completeness.uploaded} of ${completeness.required} required documents uploaded.`}
+      accessibilityLabel={`Review ${application.full_name}'s verification application. Status ${statusLabel(application.status)}. ${completeness.uploaded} of ${completeness.required} required documents uploaded.`}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.rowTop}>
-        <Avatar name={landlordName} size={42} />
+        <Avatar name={application.full_name} size={42} />
         <View style={styles.rowCopy}>
           <Text style={styles.rowTitle} numberOfLines={1}>
-            {landlordName}
+            {application.full_name}
           </Text>
           <Text style={styles.rowMeta} numberOfLines={2}>
-            {application.reference} · submitted {formatDate(application.submittedAt)}
-            {application.assignedToName ? ` · reviewer ${application.assignedToName}` : ''}
+            {application.email} · submitted {formatDate(application.submitted_at)}
           </Text>
         </View>
-        <StatusPill label={application.status.replace('_', ' ')} tone={statusTone(application.status)} />
+        <StatusPill label={statusLabel(application.status)} tone={statusTone(application.status)} />
       </View>
 
       <View style={styles.rowProgress}>
@@ -331,15 +313,17 @@ function ApplicationRow({
             {completeness.uploaded}/{completeness.required} required documents
           </Text>
           <Text style={styles.rowProgressText}>
-            {application.resubmittedAt
-              ? `resubmitted ${relativeTime(application.resubmittedAt)}`
-              : `updated ${relativeTime(application.updatedAt)}`}
+            updated {relativeTime(application.submitted_at)}
           </Text>
         </View>
       </View>
 
       <View style={styles.rowAction}>
-        <Text style={styles.rowActionLabel}>Review application</Text>
+        <Text style={styles.rowActionLabel}>
+          {application.status === 'approved' || application.status === 'rejected'
+            ? 'View application'
+            : 'Review application'}
+        </Text>
         <Ionicons name="arrow-forward" size={15} color={adminColors.primary} />
       </View>
     </Pressable>
@@ -366,17 +350,6 @@ const styles = StyleSheet.create({
     color: adminColors.textSecondary,
     lineHeight: 18,
   },
-  liveIntro: {
-    color: adminColors.textSecondary,
-    fontSize: adminType.small,
-    lineHeight: 18,
-    marginBottom: 8,
-  },
-  liveMessage: {
-    color: adminColors.textMuted,
-    fontSize: adminType.small,
-    paddingVertical: 8,
-  },
   liveError: {
     color: adminColors.danger,
     fontSize: adminType.small,
@@ -391,26 +364,11 @@ const styles = StyleSheet.create({
     fontSize: adminType.small,
     fontWeight: '700',
   },
-  liveRow: {
+  resultHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: adminColors.border,
-  },
-  liveRowPressed: {
-    opacity: 0.72,
-  },
-  liveName: {
-    color: adminColors.textPrimary,
-    fontSize: adminType.body,
-    fontWeight: '700',
-  },
-  liveMeta: {
-    color: adminColors.textSecondary,
-    fontSize: adminType.tiny,
-    marginTop: 3,
+    justifyContent: 'space-between',
+    gap: 12,
   },
   resultCount: {
     fontSize: adminType.tiny,
