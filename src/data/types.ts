@@ -15,6 +15,8 @@ export interface RenterRoom {
   /** Monthly rent in PHP. Matches the linked landlord room's rent. */
   price: number;
   distanceKm: number;
+  /** True when the distance was computed from a saved origin + property pin. */
+  distanceKnown?: boolean;
   /** 0-100 match against the renter's checklist. */
   matchPercent: number;
   /** Short unit label, e.g. "Room 5". */
@@ -63,7 +65,7 @@ export interface LandlordListing {
 }
 
 /** Shared status vocabulary for tenancy, payments, reminders and tickets. */
-export type TenantStatus = 'Active' | 'Unpaid' | 'Scheduled' | 'Completed';
+export type TenantStatus = 'Active' | 'Unpaid' | 'Scheduled' | 'Completed' | 'In progress' | 'Rejected';
 
 export interface Tenancy {
   id: string;

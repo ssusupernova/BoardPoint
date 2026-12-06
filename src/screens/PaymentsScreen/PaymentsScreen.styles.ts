@@ -189,4 +189,31 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
   },
+  state: {
+    marginTop: spacing.xl,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  stateTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  stateText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  stateAction: {
+    marginTop: spacing.sm,
+  },
+  submitError: {
+    marginTop: spacing.md,
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    color: colors.warningText,
+  },
 });

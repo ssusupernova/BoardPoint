@@ -31,6 +31,11 @@ import {
   type PublishField,
 } from '@/services/landlordData';
 import { DEFAULT_MAP_POINT, type GeoPoint } from '@/services/geocode';
+import {
+  forgetPickedListingPhoto,
+  listingPhotoPublicUrl,
+  registerPickedListingPhoto,
+} from '@/services/propertyMedia';
 import { landlordPropertyForm, landlordRoomList, routes } from '@/routes';
 import { formatPeso } from '@/utils/currency';
 import { toErrorMessage } from '@/utils/errors';
@@ -137,16 +142,32 @@ export default function PropertyDetailsScreen() {
       allowsMultipleSelection: true,
       selectionLimit: 6,
       quality: 0.7,
+      base64: true,
     });
     if (result.canceled) return;
-    for (const asset of result.assets) {
-      if (asset.uri) await addPropertyPhoto(property.id, asset.uri, landlordId);
+    try {
+      for (const asset of result.assets) {
+        if (!asset.uri || !asset.base64) continue;
+        registerPickedListingPhoto(asset.uri, {
+          base64: asset.base64,
+          mimeType: asset.mimeType,
+          fileName: asset.fileName,
+        });
+        await addPropertyPhoto(property.id, asset.uri, landlordId);
+      }
+    } catch (error) {
+      Alert.alert('Could not add photos', toErrorMessage(error));
     }
   };
 
   const removePhoto = async (uri: string) => {
     if (!property) return;
-    await removePropertyPhoto(property.id, uri, landlordId);
+    try {
+      await removePropertyPhoto(property.id, uri, landlordId);
+      forgetPickedListingPhoto(uri);
+    } catch (error) {
+      Alert.alert('Could not remove photo', toErrorMessage(error));
+    }
   };
 
   const onLocationAddressChange = (text: string) => {
@@ -162,28 +183,36 @@ export default function PropertyDetailsScreen() {
   const saveLocation = async (point: GeoPoint) => {
     if (!property) return;
     const trimmedAddress = locationAddress.trim();
-    await updateProperty(
-      property.id,
-      {
-        latitude: point.latitude,
-        longitude: point.longitude,
-        mapLocationSet: true,
-        ...(trimmedAddress ? { address: trimmedAddress } : {}),
-      },
-      landlordId
-    );
-    setLocationConfirmed(true);
-    Alert.alert(
-      'Location saved',
-      `Confirmed at ${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}.`
-    );
+    try {
+      await updateProperty(
+        property.id,
+        {
+          latitude: point.latitude,
+          longitude: point.longitude,
+          mapLocationSet: true,
+          ...(trimmedAddress ? { address: trimmedAddress } : {}),
+        },
+        landlordId
+      );
+      setLocationConfirmed(true);
+      Alert.alert(
+        'Location saved',
+        `Confirmed at ${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}.`
+      );
+    } catch (error) {
+      Alert.alert('Could not save location', toErrorMessage(error));
+    }
   };
 
   const saveRules = async () => {
     if (!property) return;
-    await updateProperty(property.id, { houseRules: rulesDraft }, landlordId);
-    setEditingRules(false);
-    Alert.alert('House rules saved');
+    try {
+      await updateProperty(property.id, { houseRules: rulesDraft }, landlordId);
+      setEditingRules(false);
+      Alert.alert('House rules saved');
+    } catch (error) {
+      Alert.alert('Could not save house rules', toErrorMessage(error));
+    }
   };
 
   const handlePublish = async () => {
@@ -197,8 +226,12 @@ export default function PropertyDetailsScreen() {
       );
       return;
     }
-    await setListingStatus(property.id, 'Published', landlordId);
-    Alert.alert('Listing published', `${property.name} is now visible to renters.`);
+    try {
+      await setListingStatus(property.id, 'Published', landlordId);
+      Alert.alert('Listing published', `${property.name} is now visible to renters.`);
+    } catch (error) {
+      Alert.alert('Could not publish', toErrorMessage(error));
+    }
   };
 
   const handleDeactivate = () => {
@@ -211,9 +244,13 @@ export default function PropertyDetailsScreen() {
         {
           text: 'Deactivate',
           onPress: () => {
-            void setListingStatus(property.id, 'Inactive', landlordId).then(() =>
-              Alert.alert('Listing deactivated', 'You can republish it anytime.')
-            );
+            void setListingStatus(property.id, 'Inactive', landlordId)
+              .then(() =>
+                Alert.alert('Listing deactivated', 'You can republish it anytime.')
+              )
+              .catch((error: unknown) =>
+                Alert.alert('Could not deactivate listing', toErrorMessage(error))
+              );
           },
         },
       ]
@@ -231,12 +268,16 @@ export default function PropertyDetailsScreen() {
           text: 'Archive',
           style: 'destructive',
           onPress: () => {
-            void setListingStatus(property.id, 'Archived', landlordId).then(() =>
-              Alert.alert(
-                'Property archived',
-                'You can restore it to a draft from Listing Settings.'
+            void setListingStatus(property.id, 'Archived', landlordId)
+              .then(() =>
+                Alert.alert(
+                  'Property archived',
+                  'You can restore it to a draft from Listing Settings.'
+                )
               )
-            );
+              .catch((error: unknown) =>
+                Alert.alert('Could not archive property', toErrorMessage(error))
+              );
           },
         },
       ]
@@ -250,7 +291,9 @@ export default function PropertyDetailsScreen() {
       {
         text: 'Restore',
         onPress: () => {
-          void setListingStatus(property.id, 'Draft', landlordId);
+          void setListingStatus(property.id, 'Draft', landlordId).catch((error: unknown) =>
+            Alert.alert('Could not restore draft', toErrorMessage(error))
+          );
         },
       },
     ]);
@@ -287,7 +330,7 @@ export default function PropertyDetailsScreen() {
     );
   }
 
-  const cover = property.photos[0] ?? property.imageUri;
+  const cover = listingPhotoPublicUrl(property.photos[0] ?? property.imageUri);
   const validation = publishValidationErrors(property);
   const isComplete = Object.keys(validation).length === 0;
   const rateLabel =

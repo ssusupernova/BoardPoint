@@ -16,6 +16,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Crypto from 'expo-crypto';
 import { useAuthSession } from '@/services/auth';
+import { useLandlordVerification } from '@/services/landlordVerification';
 import {
   addRoom,
   canViewProperty,
@@ -31,6 +32,7 @@ import {
   type PropertyFormInput,
 } from '@/services/landlordData';
 import { DEFAULT_MAP_POINT, type GeoPoint } from '@/services/geocode';
+import { registerPickedListingPhoto, forgetPickedListingPhoto } from '@/services/propertyMedia';
 import { landlordPropertyDetails, routes } from '@/routes';
 import { toErrorMessage } from '@/utils/errors';
 import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
@@ -136,6 +138,7 @@ export default function AddPropertyScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
   const landlordId = session?.user?.id;
+  const verification = useLandlordVerification(landlordId);
   const params = useLocalSearchParams<{ propertyId?: string }>();
   const propertyId = Array.isArray(params.propertyId)
     ? params.propertyId[0]
@@ -289,11 +292,19 @@ export default function AddPropertyScreen() {
       allowsMultipleSelection: true,
       selectionLimit: 6,
       quality: 0.7,
+      base64: true,
     });
     if (result.canceled) return;
-    const uris = result.assets
-      .map((asset) => asset.uri)
-      .filter((uri): uri is string => Boolean(uri));
+    const uris: string[] = [];
+    for (const asset of result.assets) {
+      if (!asset.uri || !asset.base64) continue;
+      registerPickedListingPhoto(asset.uri, {
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+      });
+      uris.push(asset.uri);
+    }
     if (uris.length === 0) return;
     setFormState((prev) => ({
       ...prev,
@@ -303,6 +314,7 @@ export default function AddPropertyScreen() {
   };
 
   const removePhoto = (uri: string) => {
+    forgetPickedListingPhoto(uri);
     setFormState((prev) => ({
       ...prev,
       photos: prev.photos.filter((item) => item !== uri),
@@ -325,14 +337,22 @@ export default function AddPropertyScreen() {
       return;
     }
     if (property) {
-      await updateProperty(property.id, formState, landlordId);
-      Alert.alert('Draft saved', 'Your changes have been saved.');
-      router.back();
+      try {
+        await updateProperty(property.id, formState, landlordId);
+        Alert.alert('Draft saved', 'Your changes have been saved.');
+        router.back();
+      } catch (error) {
+        Alert.alert('Could not save draft', toErrorMessage(error));
+      }
       return;
     }
-    const id = await createProperty(formState, landlordId, 'Draft', localRooms);
-    Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
-    router.replace(landlordPropertyDetails(id));
+    try {
+      const id = await createProperty(formState, landlordId, 'Draft', localRooms);
+      Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
+      router.replace(landlordPropertyDetails(id));
+    } catch (error) {
+      Alert.alert('Could not save draft', toErrorMessage(error));
+    }
   };
 
   const handlePublish = async () => {
@@ -346,15 +366,23 @@ export default function AddPropertyScreen() {
       return;
     }
     if (property) {
-      await updateProperty(property.id, formState, landlordId);
-      await setListingStatus(property.id, 'Published', landlordId);
-      Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-      router.replace(landlordPropertyDetails(property.id));
+      try {
+        await updateProperty(property.id, formState, landlordId);
+        await setListingStatus(property.id, 'Published', landlordId);
+        Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
+        router.replace(landlordPropertyDetails(property.id));
+      } catch (error) {
+        Alert.alert('Could not publish', toErrorMessage(error));
+      }
       return;
     }
-    const id = await createProperty(formState, landlordId, 'Published', localRooms);
-    Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-    router.replace(landlordPropertyDetails(id));
+    try {
+      const id = await createProperty(formState, landlordId, 'Published', localRooms);
+      Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
+      router.replace(landlordPropertyDetails(id));
+    } catch (error) {
+      Alert.alert('Could not publish', toErrorMessage(error));
+    }
   };
 
   const handleSaveChanges = async () => {
@@ -372,14 +400,72 @@ export default function AddPropertyScreen() {
       );
       return;
     }
-    await updateProperty(property.id, formState, landlordId);
-    Alert.alert('Changes saved', 'Property information has been updated.');
-    router.back();
+    try {
+      await updateProperty(property.id, formState, landlordId);
+      Alert.alert('Changes saved', 'Property information has been updated.');
+      router.back();
+    } catch (error) {
+      Alert.alert('Could not save changes', toErrorMessage(error));
+    }
   };
 
   const showPublishButton = !isEditing || property?.listingStatus === 'Draft';
   const showSaveDraft = !isEditing || property?.listingStatus === 'Draft';
   const showSaveChanges = isEditing && !showPublishButton;
+
+  if (verification.loading) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Text style={st.centeredTitle}>Checking verification status…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (verification.error) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Ionicons name="alert-circle-outline" size={28} color={LANDLORD_THEME.primaryDark} />
+          <Text style={st.centeredTitle}>Could not check verification</Text>
+          <Text style={st.centeredBody}>{verification.error}</Text>
+          <Pressable
+            onPress={() => void verification.refresh()}
+            style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={form.primaryButtonText}>Try again</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  if (verification.status !== 'approved') {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Ionicons name="lock-closed-outline" size={28} color={LANDLORD_THEME.primaryDark} />
+          <Text style={st.centeredTitle}>Property changes are locked</Text>
+          <Text style={st.centeredBody}>
+            Your account is in view-only mode until an administrator approves your landlord
+            verification.
+          </Text>
+          <Pressable
+            onPress={() => router.replace(routes.landlordVerificationPending)}
+            style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={form.primaryButtonText}>View verification status</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (property && !isAuthorized) {
     return (

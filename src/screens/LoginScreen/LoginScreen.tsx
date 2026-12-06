@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AuthForm } from '@/components/auth/AuthForm/AuthForm';
 import { BrandHeader } from '@/components/auth/BrandHeader/BrandHeader';
 import { WelcomeHeader } from '@/components/auth/WelcomeHeader/WelcomeHeader';
 import { LoginInput } from '@/components/auth/LoginInput/LoginInput';
@@ -58,49 +59,51 @@ export default function LoginScreen() {
               <WelcomeHeader />
             </View>
 
-            <View style={styles.fields}>
-              <LoginInput
-                label="Email or username"
-                placeholder="Enter your email or username"
-                value={identifier}
-                onChangeText={setIdentifier}
-                textContentType="username"
-                autoComplete="username"
-                returnKeyType="next"
-              />
+            <AuthForm onSubmit={handleLogin}>
+              <View style={styles.fields}>
+                <LoginInput
+                  label="Email or username"
+                  placeholder="Enter your email or username"
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  textContentType="username"
+                  autoComplete="username"
+                  returnKeyType="next"
+                />
 
-              <PasswordInput
-                label="Password"
-                placeholder="Enter your password"
-                value={password}
-                onChangeText={setPassword}
-                returnKeyType="done"
-                textContentType="password"
-                onSubmitEditing={handleLogin}
-              />
+                <PasswordInput
+                  label="Password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChangeText={setPassword}
+                  returnKeyType="done"
+                  textContentType="password"
+                  onSubmitEditing={handleLogin}
+                />
 
-              <RememberForgotRow
-                rememberMe={rememberMe}
-                onToggleRemember={toggleRememberMe}
-                onForgotPassword={handleForgotPassword}
-              />
-            </View>
+                <RememberForgotRow
+                  rememberMe={rememberMe}
+                  onToggleRemember={toggleRememberMe}
+                  onForgotPassword={handleForgotPassword}
+                />
+              </View>
 
-            {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
+              {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
 
-            <View style={styles.actions}>
-              <LoginButton
-                onPress={handleLogin}
-                loading={submitting}
-                disabled={googleLoading || !canSubmit}
-              />
-              <SocialDivider />
-              <GoogleLoginButton
-                onPress={() => void handleGoogleLogin()}
-                loading={googleLoading}
-                disabled={submitting}
-              />
-            </View>
+              <View style={styles.actions}>
+                <LoginButton
+                  onPress={handleLogin}
+                  loading={submitting}
+                  disabled={googleLoading || !canSubmit}
+                />
+                <SocialDivider />
+                <GoogleLoginButton
+                  onPress={() => void handleGoogleLogin()}
+                  loading={googleLoading}
+                  disabled={submitting}
+                />
+              </View>
+            </AuthForm>
 
             <View style={styles.spacer} />
 

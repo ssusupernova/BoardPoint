@@ -23,6 +23,7 @@ import {
   type RoomType,
 } from '@/services/landlordData';
 import { landlordRoomDetails, landlordRoomForm } from '@/routes';
+import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { formatPeso } from '@/utils/currency';
 import { RoomAvailabilityBadge } from '@/components/landlord/property/RoomAvailabilityBadge';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
@@ -112,7 +113,7 @@ export default function RoomListScreen() {
     const availability = roomAvailability(room);
     const occupants =
       data.tenants.filter((t) => t.roomId === room.id && t.status === 'Active').length;
-    const cover = room.photos[0];
+    const cover = listingPhotoPublicUrl(room.photos[0]);
     return (
       <Pressable
         key={room.id}

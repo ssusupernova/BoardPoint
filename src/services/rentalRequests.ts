@@ -6,45 +6,24 @@
  * and the Verified Renter badge stay in sync.
  *
  * Scope is PER ACCOUNT: state is persisted under `rentalRequests.<userId>`, so
- * a brand-new sign-up starts empty (a renter who still needs to find a room),
- * while accounts that already hold a room keep their records. The app's demo
- * profile account is seeded with one confirmed registration so the "has a room"
- * experience stays demoable — the same convention used by `renterTenancy`.
- *
- * Renter-only: for now a submitted request is auto-accepted after a short delay
- * by a mock landlord so the accepted-renter experience (notification, payments,
- * Active Renter badge) is demoable. Swap `AUTO_ACCEPT_MS`/`confirmRequest` for
- * the real landlord accept/decline action on the backend later.
+ * a brand-new sign-up starts empty (a renter who still needs to find a room).
+ * The database table `renter_rental_requests` is the source of truth; the local
+ * cache only avoids an empty flash while the first fetch is in flight.
  */
 
 import { useEffect, useSyncExternalStore } from 'react';
-import {
-  renterProfile,
-  renterSeedRentalRequests,
-  type RentalRequest,
-  type RentalRequestStatus,
-} from '@/data/renter';
-import type { AppNotification, Tenancy } from '@/data/mock';
+import { supabase } from '@/backend/config/supabase';
+import type { RentalRequest, RentalRequestStatus } from '@/data/renter';
 import { useAuthSession } from '@/services/auth';
-import { addNotification } from '@/services/notifications';
+import { pushNotification } from '@/services/notifications';
 import { storageGet, storageSet } from '@/services/storage';
-import { MONTH_ABBRS, toISODate } from '@/utils/date';
-
-/**
- * How long a submitted request stays pending before the mock "landlord"
- * auto-accepts it. Mirrors the real approval flow so the notification, payments
- * and Active Renter badge can be demonstrated end-to-end. Replace with a real
- * landlord accept/decline action on the backend later.
- */
-const AUTO_ACCEPT_MS = 15_000;
-const LEASE_LENGTH_MONTHS = 6;
+import { toISODate } from '@/utils/date';
 
 let userId: string | null = null;
 let boundUserId: string | null = null;
 let requests: RentalRequest[] = [];
 let hydratedFor: string | null = null;
 const listeners = new Set<() => void>();
-const confirmTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function emit(): void {
   for (const listener of listeners) listener();
@@ -64,15 +43,6 @@ function getSnapshot(): RentalRequest[] {
 /** The account the store is currently bound to (null before/after sign-in). */
 function getBoundUserId(): string | null {
   return boundUserId;
-}
-
-/** Demo accounts matching this profile are seeded with a confirmed room. */
-function isDemoAccount(email: string): boolean {
-  return email.trim().toLowerCase() === renterProfile.email.toLowerCase();
-}
-
-function seedFor(email: string): RentalRequest[] {
-  return isDemoAccount(email) ? renterSeedRentalRequests.map((request) => ({ ...request })) : [];
 }
 
 function storageKeyFor(id: string): string {
@@ -147,7 +117,7 @@ function setRequests(next: RentalRequest[]): void {
 }
 
 /** Bind the store to an account, resetting when the signed-in user changes. */
-async function bind(nextUserId: string | null, email: string): Promise<void> {
+async function bind(nextUserId: string | null): Promise<void> {
   if (nextUserId === null) {
     if (userId !== null) {
       userId = null;
@@ -163,8 +133,8 @@ async function bind(nextUserId: string | null, email: string): Promise<void> {
   boundUserId = nextUserId;
   hydratedFor = nextUserId;
 
-  // Seed synchronously so there is no "no room" flash while storage loads.
-  setRequests(seedFor(email));
+  // Start empty for a new account so no demo request is ever shown.
+  setRequests([]);
 
   const [raw, rawMirror] = await Promise.all([
     storageGet(storageKeyFor(nextUserId)),
@@ -172,23 +142,50 @@ async function bind(nextUserId: string | null, email: string): Promise<void> {
   ]);
   loadMirrorLedger(rawMirror);
 
-  let base = seedFor(email);
+  let base: RentalRequest[] = [];
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as RentalRequest[];
       if (Array.isArray(parsed)) base = parsed;
     } catch {
-      // Ignore malformed cache and keep the seeded requests.
+      // Ignore malformed cache; the database fetch below is authoritative.
     }
   }
-  setRequests(mergeLedger(base, nextUserId));
+  base = mergeLedger(base, nextUserId);
+
+  const { data, error } = await supabase
+    .from('renter_rental_requests')
+    .select(
+      'id, room_id, room_title, property_name, address, monthly_rent, status, submitted_at, decided_at',
+    )
+    .eq('renter_id', nextUserId)
+    .order('submitted_at', { ascending: false });
+  if (!error && data) {
+    const remote = data.map((row) => ({
+      id: row.id,
+      roomId: row.room_id,
+      roomTitle: row.room_title,
+      propertyName: row.property_name,
+      address: row.address ?? '',
+      monthlyRent: Number(row.monthly_rent),
+      status:
+        row.status === 'confirmed'
+          ? ('Confirmed' as const)
+          : row.status === 'declined'
+            ? ('Declined' as const)
+            : ('Pending' as const),
+      submittedAt: row.submitted_at,
+      decidedAt: row.decided_at ?? undefined,
+    }));
+    setRequests(remote);
+  } else {
+    setRequests(base);
+  }
 }
 
 /** Re-arm the mock approval for any request still pending after a reload. */
 function resumePending(): void {
-  for (const request of requests) {
-    if (request.status === 'Pending') scheduleConfirm(request.id);
-  }
+  // Pending requests now wait for a real landlord decision in Supabase.
 }
 
 /**
@@ -199,11 +196,9 @@ export function useRentalRequests(): RentalRequest[] {
   const { session } = useAuthSession();
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const id = session?.user.id ?? null;
-  const email = session?.user.email ?? '';
-
   useEffect(() => {
-    void bind(id, email).then(resumePending);
-  }, [id, email]);
+    void bind(id).then(resumePending);
+  }, [id]);
 
   return snapshot;
 }
@@ -218,11 +213,9 @@ export function useRentalRequestsState(): { requests: RentalRequest[]; ready: bo
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const bound = useSyncExternalStore(subscribe, getBoundUserId, getBoundUserId);
   const id = session?.user.id ?? null;
-  const email = session?.user.email ?? '';
-
   useEffect(() => {
-    void bind(id, email).then(resumePending);
-  }, [id, email]);
+    void bind(id).then(resumePending);
+  }, [id]);
 
   return { requests: snapshot, ready: id !== null && bound === id };
 }
@@ -283,43 +276,6 @@ export function activeRequests(list: RentalRequest[]): RentalRequest[] {
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
 
-/* ------------------------------------------------------------------- tenancy */
-
-function addMonths(iso: string, months: number): string {
-  const date = new Date(`${iso}T00:00:00`);
-  date.setMonth(date.getMonth() + months);
-  return toISODate(date);
-}
-
-/** Build the live tenancy for a confirmed request (mock lease terms). */
-export function tenancyFromRequest(request: RentalRequest): Tenancy {
-  const start = request.decidedAt ?? request.submittedAt;
-  return {
-    id: `tenancy-${request.id}`,
-    propertyName: request.propertyName,
-    unitLabel: request.roomTitle,
-    address: request.address,
-    monthlyRent: request.monthlyRent,
-    leaseStartedAt: start,
-    leaseEndsAt: addMonths(start, LEASE_LENGTH_MONTHS),
-    status: 'Active',
-    depositHeld: request.monthlyRent,
-    rentDueDay: 20,
-  };
-}
-
-/** The tenancy formed by the renter's confirmed registration, if any. */
-export function activeTenancy(list: RentalRequest[]): Tenancy | null {
-  const confirmed = list.find((request) => request.status === 'Confirmed');
-  return confirmed ? tenancyFromRequest(confirmed) : null;
-}
-
-/** Subscribe to the renter's current tenancy (null while still browsing). */
-export function useActiveTenancy(): Tenancy | null {
-  const list = useRentalRequests();
-  return activeTenancy(list);
-}
-
 /* ------------------------------------------------------------------ mutations */
 
 export interface RentalRequestInput {
@@ -335,6 +291,7 @@ async function persist(): Promise<void> {
   await storageSet(storageKeyFor(userId), JSON.stringify(requests));
 }
 
+<<<<<<< HEAD
 function acceptanceTimestamp(date: Date): string {
   const hours = date.getHours();
   const minutes = date.getMinutes().toString().padStart(2, '0');
@@ -384,6 +341,8 @@ function scheduleConfirm(id: string): void {
   confirmTimers.set(id, timer);
 }
 
+=======
+>>>>>>> momay
 /**
  * Submit a rental request for a room. If the room already has an active
  * request (pending or confirmed) it is returned unchanged so the action is
@@ -408,7 +367,34 @@ export async function submitRentalRequest(
 
   setRequests([...requests.filter((entry) => entry.roomId !== input.roomId), request]);
   await persist();
-  scheduleConfirm(request.id);
+  if (userId) {
+    const { error } = await supabase
+      .from('renter_rental_requests')
+      .upsert({
+        id: request.id,
+        renter_id: userId,
+        room_id: request.roomId,
+        room_title: request.roomTitle,
+        property_name: request.propertyName,
+        address: request.address,
+        monthly_rent: request.monthlyRent,
+        status: 'pending',
+        submitted_at: request.submittedAt,
+        decided_at: null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'renter_id,id' });
+    if (error) throw error;
+  }
+  try {
+    await pushNotification({
+      category: 'rent',
+      title: 'Rental request submitted',
+      description: `Your request for ${request.propertyName} · ${request.roomTitle} is pending review.`,
+      statusLabel: 'Pending',
+    });
+  } catch {
+    // Notifications are best-effort; the request itself was saved.
+  }
   return request;
 }
 
@@ -420,7 +406,11 @@ export interface MirrorRentalRequestInput {
   roomId: string;
   roomTitle: string;
   propertyName: string;
+<<<<<<< HEAD
   address: string;
+=======
+  address?: string;
+>>>>>>> momay
   monthlyRent: number;
   status: RentalRequestStatus;
   /** Date-only (yyyy-mm-dd) the request was submitted. */
@@ -443,7 +433,11 @@ export async function mirrorRentalRequest(input: MirrorRentalRequestInput): Prom
     roomId: input.roomId,
     roomTitle: input.roomTitle,
     propertyName: input.propertyName,
+<<<<<<< HEAD
     address: input.address,
+=======
+    address: input.address ?? '',
+>>>>>>> momay
     monthlyRent: input.monthlyRent,
     status: input.status,
     submittedAt: input.submittedAt,
@@ -473,6 +467,28 @@ export async function mirrorRentalRequest(input: MirrorRentalRequestInput): Prom
   } catch {
     // Best-effort mirror; future binds re-merge whatever made it to storage.
   }
+  const status =
+    input.status === 'Confirmed'
+      ? 'confirmed'
+      : input.status === 'Declined'
+        ? 'declined'
+        : 'pending';
+  const { error } = await supabase
+    .from('renter_rental_requests')
+    .upsert({
+      id: input.requestId,
+      renter_id: input.renterId,
+      room_id: input.roomId,
+      room_title: input.roomTitle,
+      property_name: input.propertyName,
+      address: input.address ?? '',
+      monthly_rent: input.monthlyRent,
+      status,
+      submitted_at: input.submittedAt,
+      decided_at: input.decidedAt ?? null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'renter_id,id' });
+  if (error) throw error;
 }
 
 /** Withdraw a pending request. Confirmed registrations can't be withdrawn here. */
@@ -494,4 +510,12 @@ export async function cancelRentalRequest(id: string): Promise<void> {
     }
   }
   await persist();
+  if (boundUserId) {
+    const { error } = await supabase
+      .from('renter_rental_requests')
+      .delete()
+      .eq('renter_id', boundUserId)
+      .eq('id', id);
+    if (error) throw error;
+  }
 }

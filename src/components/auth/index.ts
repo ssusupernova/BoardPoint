@@ -1,5 +1,6 @@
 export * from './BrandHeader/BrandHeader';
 export * from './ErrorBanner/ErrorBanner';
+export * from './FieldFeedback/FieldFeedback';
 export * from './GoogleLoginButton/GoogleLoginButton';
 export * from './LoginButton/LoginButton';
 export * from './LoginInput/LoginInput';

@@ -8,6 +8,10 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
   },
+  loading: {
+    marginTop: spacing.xxl,
+    alignItems: 'center',
+  },
   card: {
     marginTop: spacing.lg,
     alignItems: 'center',

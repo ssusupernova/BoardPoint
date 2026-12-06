@@ -1,17 +1,34 @@
-import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
-import { useActiveTenancy } from '@/services/rentalRequests';
+import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
+import { useRenterBillingState } from '@/services/renterBilling';
+import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate } from '@/utils/date';
 import { statusVariant } from '@/utils/status';
 import { styles } from './TenancyScreen.styles';
+import { goBackOr } from '@/utils/navigation';
+import { routes } from '@/routes';
 
 export default function TenancyScreen() {
-  const router = useRouter();
-  const tenancy = useActiveTenancy();
+  const { tenancy, loading, error, reload } = useRenterBillingState();
+
+  if (loading) {
+    return (
+      <ScreenContainer>
+        <PageHeader
+          title="Tenancy"
+          subtitle="Your current rental agreement"
+          onBack={() => goBackOr(routes.renterDashboard)}
+        />
+        <View style={styles.card}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      </ScreenContainer>
+    );
+  }
 
   if (!tenancy) {
     return (
@@ -19,13 +36,19 @@ export default function TenancyScreen() {
         <PageHeader
           title="Tenancy"
           subtitle="Your current rental agreement"
-          onBack={() => router.back()}
+          onBack={() => goBackOr(routes.renterDashboard)}
         />
         <View style={styles.card}>
           <Text style={styles.rowValue}>
-            No active tenancy yet. Once a landlord confirms your rental request, your
-            agreement will appear here.
+            {error
+              ? error
+              : 'No active tenancy yet. Once a landlord confirms your rental request, your agreement will appear here.'}
           </Text>
+          {error ? (
+            <View style={styles.retry}>
+              <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
+            </View>
+          ) : null}
         </View>
       </ScreenContainer>
     );
@@ -37,15 +60,18 @@ export default function TenancyScreen() {
     { label: 'Address', value: tenancy.address },
     { label: 'Monthly rent', value: `${formatPeso(tenancy.monthlyRent)} / month` },
     { label: 'Lease started', value: formatDisplayDate(tenancy.leaseStartedAt) },
-    { label: 'Lease ends', value: formatDisplayDate(tenancy.leaseEndsAt) },
-  ];
+    {
+      label: 'Lease ends',
+      value: tenancy.leaseEndsAt ? formatDisplayDate(tenancy.leaseEndsAt) : 'Open-ended',
+    },
+  ].filter((row) => row.value);
 
   return (
     <ScreenContainer>
       <PageHeader
         title="Tenancy"
         subtitle="Your current rental agreement"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       <View style={styles.card}>

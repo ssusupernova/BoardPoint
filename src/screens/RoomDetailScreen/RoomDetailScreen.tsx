@@ -1,120 +1,230 @@
-import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
+import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
+<<<<<<< HEAD
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { renterMockRooms } from '@/data/mock';
+=======
+import type { RenterListing } from '@/data/renter';
+>>>>>>> momay
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
+import { loadChecklist, type RenterChecklist } from '@/services/checklist';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
+import type { GeoPoint } from '@/services/geocode';
+import { scoreListing } from '@/services/recommendations';
 import {
   submitRentalRequest,
   useIsVerifiedRenter,
-  useLandlordData,
   useRoomRequestState,
-} from '@/services/landlordData';
+} from '@/services/rentalRequests';
+import { fetchRoomListing, type ListingDistanceOrigin } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
+import { toErrorMessage } from '@/utils/errors';
+import {
+  estimateTravelMinutes,
+  formatDistanceKm,
+  formatTravelDuration,
+} from '@/utils/distance';
 import { styles } from './RoomDetailScreen.styles';
+import { goBackOr } from '@/utils/navigation';
+import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 
 export default function RoomDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuthSession();
   const renterId = session?.user.id ?? null;
-  const renterName = session?.user.fullName || session?.user.username || 'Renter';
 
   const favoriteIds = useFavoriteRoomIds();
-  const { properties } = useLandlordData();
-  const room = renterMockRooms.find((item) => item.id === id);
+  const requestState = useRoomRequestState(id ?? '');
+  const isVerified = useIsVerifiedRenter();
 
-  const requestState = useRoomRequestState(renterId, id ?? '');
-  const isVerified = useIsVerifiedRenter(renterId, room?.propertyId);
+  const [listingResult, setListingResult] = useState<{
+    key: string;
+    listing: RenterListing | null;
+    error: string | null;
+  }>({ key: '', listing: null, error: null });
+  const [checklist, setChecklist] = useState<RenterChecklist | null>(null);
+  const [retry, setRetry] = useState(0);
 
-  const [requesting, setRequesting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [originPoint, setOriginPoint] = useState<GeoPoint | null>(null);
+  const [originLabel, setOriginLabel] = useState('your saved area');
+  const { loading: locating, error: locationError, getLocation } = useCurrentLocation();
 
-  if (!room) {
+  const listingKey = `${id ?? ''}|${originPoint?.latitude ?? ''}|${
+    originPoint?.longitude ?? ''
+  }|${originLabel}|${retry}`;
+  const listingFresh = listingResult.key === listingKey;
+  const listing = listingFresh ? listingResult.listing : null;
+  const loading = Boolean(id) && !listingFresh;
+  const loadError = listingFresh ? listingResult.error : null;
+
+  useEffect(() => {
+    if (!renterId) return;
+    let active = true;
+    void loadChecklist(renterId)
+      .then((saved) => {
+        if (!active) return;
+        setChecklist(saved);
+        setOriginPoint(saved?.originPoint ?? null);
+        setOriginLabel(saved?.originLabel || 'your saved area');
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [renterId]);
+
+  useEffect(() => {
+    let active = true;
+    if (!id) {
+      return () => {
+        active = false;
+      };
+    }
+    const origin: ListingDistanceOrigin | null = originPoint
+      ? { point: originPoint, label: originLabel }
+      : null;
+    void fetchRoomListing(id, origin)
+      .then((room) => {
+        if (!active) return;
+        setListingResult({
+          key: listingKey,
+          listing: room,
+          error: room ? null : 'This room is no longer available.',
+        });
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setListingResult({ key: listingKey, listing: null, error: toErrorMessage(cause) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, originPoint, originLabel, listingKey]);
+
+  const handleUseCurrentLocation = async () => {
+    const point = await getLocation();
+    if (point) {
+      setOriginPoint(point);
+      setOriginLabel('your current location');
+    }
+  };
+
+  const requestClosedReason = !renterId
+    ? 'Sign in with a renter account to send a rental request.'
+    : listing && !listing.available
+      ? 'This room is no longer available, so requests are closed.'
+      : null;
+
+  const handleRequest = useCallback(async () => {
+    if (!listing || submitting || !renterId) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await submitRentalRequest({
+        roomId: listing.id,
+        roomTitle: listing.roomLabel ?? 'Room',
+        propertyName: listing.propertyName || listing.title,
+        address: listing.area,
+        monthlyRent: listing.price,
+      });
+    } catch (cause) {
+      setSubmitError(toErrorMessage(cause));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [listing, renterId, submitting]);
+
+  if (!id) {
     return (
       <ScreenContainer>
-        <PageHeader title="Room details" onBack={() => router.back()} />
-        <Text style={styles.missing}>This room is no longer available.</Text>
+        <PageHeader title="Room details" onBack={() => goBackOr(routes.renterRooms)} />
+        <View style={styles.state}>
+          <Text style={styles.stateText}>That room could not be found.</Text>
+        </View>
       </ScreenContainer>
     );
   }
 
-  const isFavorite = favoriteIds.includes(room.id);
-  const details = [room.roomLabel, room.privacy, room.occupancy].filter(Boolean).join(' · ');
-  const distance =
-    room.distanceFromLabel != null
-      ? `${room.distanceKm} km from ${room.distanceFromLabel}`
-      : `${room.distanceKm} km away`;
+  if (loading) {
+    return (
+      <ScreenContainer>
+        <PageHeader title="Room details" onBack={() => goBackOr(routes.renterRooms)} />
+        <View style={styles.state}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.stateText}>Loading room details…</Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
 
-  const property = properties.find((item) => item.id === room.propertyId);
-  const landlordRoom = property?.rooms.find((item) => item.id === room.landlordRoomId);
-  const stillAvailable = landlordRoom?.status === 'Available';
+  if (!listing) {
+    return (
+      <ScreenContainer>
+        <PageHeader title="Room details" onBack={() => goBackOr(routes.renterRooms)} />
+        <View style={styles.state}>
+          <Text style={styles.stateText}>{loadError ?? 'This room is no longer available.'}</Text>
+          <OutlineButton
+            label="Try again"
+            icon="refresh-outline"
+            onPress={() => setRetry((value) => value + 1)}
+          />
+        </View>
+      </ScreenContainer>
+    );
+  }
 
-  const requestLabel = (() => {
-    if (requestState === 'pending') return 'Request sent';
-    if (requestState === 'approved') return 'Approved · You are in';
-    if (requestState === 'declined') return 'Request this room';
-    return 'Request this room';
-  })();
+  const isFavorite = favoriteIds.includes(listing.id);
+  const stillAvailable = listing.available;
+  const scored = checklist ? scoreListing(listing, checklist) : null;
 
-  const handleRequest = async () => {
-    if (!renterId) {
-      router.replace(routes.signIn);
-      return;
-    }
-    setRequesting(true);
-    try {
-      await submitRentalRequest({
-        roomId: room.id,
-        roomTitle: room.title,
-        propertyName: room.propertyName,
-        address: room.area,
-        monthlyRent: room.price,
-      });
-      router.push(routes.renterApplications);
-      await submitRentalRequest({ renterId, renterName, roomRefId: room.id });
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Something went wrong sending your request.';
-      Alert.alert('Could not send request', message);
-    } finally {
-      setRequesting(false);
-    }
-  };
+  const details = [listing.roomLabel, listing.privacy, listing.occupancy]
+    .filter(Boolean)
+    .join(' · ');
+
+  const distance = listing.distanceKnown
+    ? `${formatDistanceKm(listing.distanceKm)} · about ${formatTravelDuration(
+        estimateTravelMinutes(listing.distanceKm, 'vehicle'),
+      )} by vehicle from ${listing.distanceFromLabel ?? originLabel}`
+    : `Located in ${listing.area}`;
 
   const requestDisabled =
-    requestState === 'pending' || requestState === 'approved' || !stillAvailable || requesting;
+    submitting || !renterId || !stillAvailable || requestState === 'pending' || requestState === 'confirmed';
 
   return (
     <ScreenContainer>
-      <PageHeader title="Room details" onBack={() => router.back()} />
+      <PageHeader title="Room details" onBack={() => goBackOr(routes.renterRooms)} />
 
       <View style={styles.media}>
-        {room.imageUri ? (
-          <Image source={{ uri: room.imageUri }} style={styles.image} contentFit="cover" />
+        {listing.imageUri ? (
+          <Image source={{ uri: listing.imageUri }} style={styles.image} contentFit="cover" />
         ) : (
           <View style={styles.placeholder}>
             <Ionicons name="bed-outline" size={46} color={colors.primary} />
           </View>
         )}
 
-        {room.availabilityLabel ? (
+        {listing.availabilityLabel ? (
           <View style={styles.availability}>
             <Ionicons name="calendar-outline" size={12} color={colors.primary} />
-            <Text style={styles.availabilityText}>{room.availabilityLabel}</Text>
+            <Text style={styles.availabilityText}>{listing.availabilityLabel}</Text>
           </View>
         ) : null}
 
         <Pressable
-          onPress={() => void toggleFavoriteRoom(room.id)}
+          onPress={() => void toggleFavoriteRoom(listing.id)}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityState={{ selected: isFavorite }}
@@ -130,17 +240,22 @@ export default function RoomDetailScreen() {
       </View>
 
       <View style={styles.head}>
-        <Text style={styles.title}>{room.title}</Text>
+        <Text style={styles.title}>{listing.title}</Text>
+
         {details ? <Text style={styles.details}>{details}</Text> : null}
-        {room.propertyName ? <Text style={styles.property}>{room.propertyName}</Text> : null}
+
+        {listing.propertyName ? (
+          <Text style={styles.property}>{listing.propertyName}</Text>
+        ) : null}
+
         <View style={styles.locationRow}>
           <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
-          <Text style={styles.location}>{room.area}</Text>
+          <Text style={styles.location}>{listing.area}</Text>
         </View>
       </View>
 
       <View style={styles.rentRow}>
-        <Text style={styles.rent}>{formatPeso(room.price)}</Text>
+        <Text style={styles.rent}>{formatPeso(listing.price)}</Text>
         <Text style={styles.perMonth}>/month</Text>
       </View>
 
@@ -150,20 +265,25 @@ export default function RoomDetailScreen() {
         </View>
       ) : null}
 
-      {room.featureBadges?.length ? (
+      {listing.featureBadges?.length ? (
         <View style={styles.badges}>
-          {room.featureBadges.map((badge) => (
+          {listing.featureBadges.map((badge) => (
             <StatusBadge key={badge} text={badge} variant="neutral" />
           ))}
         </View>
       ) : null}
 
-      {room.amenities?.length ? (
+      {listing.amenities?.length ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>What&apos;s included</Text>
-          {room.amenities.map((amenity) => (
+
+          {listing.amenities.map((amenity) => (
             <View key={amenity} style={styles.amenityRow}>
-              <Ionicons name="checkmark-circle-outline" size={16} color={colors.primary} />
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={16}
+                color={colors.primary}
+              />
               <Text style={styles.amenityText}>{amenity}</Text>
             </View>
           ))}
@@ -175,85 +295,129 @@ export default function RoomDetailScreen() {
           <Ionicons name="navigate-outline" size={15} color={colors.textSecondary} />
           <Text style={styles.metaText}>{distance}</Text>
         </View>
-        <View style={styles.metaRow}>
-          <Ionicons name="sparkles-outline" size={15} color={colors.textSecondary} />
-          <Text style={styles.metaText}>{room.matchPercent}% match with your checklist</Text>
-        </View>
+        <Pressable
+          onPress={() => void handleUseCurrentLocation()}
+          disabled={locating}
+          accessibilityRole="button"
+          accessibilityLabel="Calculate distance from my current location"
+          style={({ pressed }) => [
+            styles.requestButton,
+            pressed && !locating ? styles.requestButtonPressed : null,
+            locating ? styles.requestButtonDisabled : null,
+          ]}
+        >
+          <Ionicons name="locate-outline" size={16} color={colors.primary} />
+          <Text style={styles.requestButtonLabel}>
+            {locating ? 'Getting your location...' : 'Use my current location'}
+          </Text>
+        </Pressable>
+        {locationError ? <Text style={styles.submitError}>{locationError}</Text> : null}
+
+        {scored ? (
+          <View style={styles.metaRow}>
+            <Ionicons name="sparkles-outline" size={15} color={colors.textSecondary} />
+            <Text style={styles.metaText}>
+              {scored.matchPercent}% match with your checklist
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.action}>
+        {submitError ? (
+          <View style={styles.errorBox}>
+            <Ionicons name="alert-circle-outline" size={16} color={colors.error} />
+            <Text style={styles.errorText}>{submitError}</Text>
+          </View>
+        ) : null}
+
         {requestState === 'confirmed' ? (
           <View style={styles.statusCard}>
-            <StatusBadge text="Confirmed" variant="success" dot />
+            <StatusBadge text="Approved" variant="success" dot />
+
             <Text style={styles.statusText}>
-              You&apos;re an active renter — this room is confirmed for you.
+              Your rental request has been approved. Check your applications for the latest
+              details.
             </Text>
-            <OutlineButton
+
+            <PrimaryButton
               label="View my requests"
               icon="list-outline"
               onPress={() => router.push(routes.renterApplications)}
             />
           </View>
-        ) : requestState === 'pending' && request ? (
+        ) : requestState === 'pending' ? (
           <View style={styles.statusCard}>
             <StatusBadge text="Pending" variant="info" dot />
+
             <Text style={styles.statusText}>
-              Request sent {formatDisplayDate(request.submittedAt)}. Waiting for the landlord to
-              confirm.
+              Your request is awaiting the landlord&apos;s review.
             </Text>
-            <OutlineButton
+
+            <PrimaryButton
               label="View my requests"
               icon="list-outline"
               onPress={() => router.push(routes.renterApplications)}
-            />
-            <OutlineButton
-              label="Cancel request"
-              icon="close-outline"
-              onPress={() => void cancelRentalRequest(request.id)}
             />
           </View>
         ) : requestState === 'declined' ? (
           <View style={styles.statusCard}>
-            <StatusBadge text="Declined" />
+            <StatusBadge text="Declined" variant="neutral" />
+
             <Text style={styles.statusText}>
-              This request wasn&apos;t approved. You can send a new request.
+              Your previous request was not approved. You can try again if the room is still
+              available.
             </Text>
+
             <PrimaryButton
               label="Request again"
               icon="refresh-outline"
               onPress={() => void handleRequest()}
               loading={submitting}
+              disabled={!stillAvailable || !renterId || submitting}
             />
           </View>
         ) : (
-          <PrimaryButton
-            label="Send rental request"
-            icon="paper-plane-outline"
-            onPress={() => void handleRequest()}
-            loading={submitting}
-            accessibilityLabel={`Send a rental request for ${room.title}`}
-          />
+          <>
+            {requestClosedReason ? (
+              <View style={styles.closedReason}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={16}
+                  color={colors.textSecondary}
+                />
+                <Text style={styles.closedReasonText}>{requestClosedReason}</Text>
+              </View>
+            ) : null}
+
+            <PrimaryButton
+              label="Send rental request"
+              icon="paper-plane-outline"
+              onPress={() => void handleRequest()}
+              loading={submitting}
+              disabled={requestDisabled}
+              accessibilityLabel={`Send a rental request for ${listing.title}`}
+            />
+          </>
         )}
 
         <View style={styles.secondaryAction}>
-          <OutlineButton
+          <PrimaryButton
             label={isFavorite ? 'Saved to favorites' : 'Save this room'}
             icon="heart-outline"
-            onPress={() => void toggleFavoriteRoom(room.id)}
-            accessibilityLabel={isFavorite ? 'Remove from saved rooms' : 'Save this room'}
+            onPress={() => void toggleFavoriteRoom(listing.id)}
           />
         </View>
-        <PrimaryButton label={requestLabel} onPress={() => void handleRequest()} loading={requesting} disabled={requestDisabled} />
       </View>
 
       <Text style={styles.note}>
         {!stillAvailable
-          ? 'This room was just taken. Browse similar rooms in Recommended Rooms.'
+          ? 'This room may no longer be available. Browse similar rooms in Recommended Rooms.'
           : requestState === 'pending'
-            ? 'The landlord will review your request. You will be marked as a verified renter here once it is approved.'
-            : requestState === 'approved'
-              ? 'Welcome aboard! Your landlord has confirmed your registration.'
-              : 'Sending a request lets the landlord review your registration. Approval unlocks your Verified Renter badge at this property.'}
+            ? 'The landlord will review your request. You can check its status in your applications.'
+            : requestState === 'confirmed'
+              ? 'Your rental request has been approved. Check your applications for more information.'
+              : 'Sending a request lets the landlord review your rental application. Approval may unlock your Verified Renter badge.'}
       </Text>
     </ScreenContainer>
   );

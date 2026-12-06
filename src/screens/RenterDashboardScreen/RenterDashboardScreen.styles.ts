@@ -44,4 +44,11 @@ export const styles = StyleSheet.create({
   maintenanceAction: {
     marginTop: spacing.md,
   },
+  emptyText: {
+    marginTop: spacing.sm,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+  },
 });

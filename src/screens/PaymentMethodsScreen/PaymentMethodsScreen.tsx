@@ -1,17 +1,16 @@
 import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
-import { renterPaymentMethods } from '@/data/mock';
-import { selectPaymentMethod, useSelectedPaymentMethodId } from '@/services/paymentMethods';
+import { paymentMethodOptions, selectPaymentMethod, useSelectedPaymentMethodId } from '@/services/paymentMethods';
 import { colors } from '@/theme';
 import { styles } from './PaymentMethodsScreen.styles';
+import { goBackOr } from '@/utils/navigation';
+import { routes } from '@/routes';
 
 /** Selector for the renter's preferred payment method. */
 export default function PaymentMethodsScreen() {
-  const router = useRouter();
   const selectedId = useSelectedPaymentMethodId();
 
   return (
@@ -19,11 +18,11 @@ export default function PaymentMethodsScreen() {
       <PageHeader
         title="Payment methods"
         subtitle="Choose how you settle your bills"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterProfile)}
       />
 
       <View style={styles.list}>
-        {renterPaymentMethods.map((method) => {
+        {paymentMethodOptions.map((method) => {
           const selected = method.id === selectedId;
           return (
             <Pressable
@@ -59,7 +58,7 @@ export default function PaymentMethodsScreen() {
         })}
       </View>
 
-      <Text style={styles.note}>Your choice is saved on this device.</Text>
+      <Text style={styles.note}>Your choice is saved to your account.</Text>
     </ScreenContainer>
   );
 }

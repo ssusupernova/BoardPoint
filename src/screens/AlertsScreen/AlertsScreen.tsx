@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
 import { FilterTabs } from '@/components/renter/FilterTabs/FilterTabs';
 import { NotificationCard } from '@/components/renter/notifications/NotificationCard/NotificationCard';
-import type { AppNotification, NotificationAction } from '@/data/mock';
+import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
+import type { AppNotification, NotificationAction } from '@/data/types';
 import { routes } from '@/routes';
 import {
   markAllNotificationsRead,
   markNotificationRead,
-  useNotifications,
-  useUnreadCount,
+  useNotificationsState,
 } from '@/services/notifications';
+import { colors } from '@/theme';
 import { MONTH_NAMES } from '@/utils/date';
 import { styles } from './AlertsScreen.styles';
 
@@ -29,9 +30,9 @@ function matchesFilter(notification: AppNotification, filter: string): boolean {
 
 export default function AlertsScreen() {
   const router = useRouter();
-  const notifications = useNotifications();
-  const unread = useUnreadCount();
+  const { notifications, loading, error, reload } = useNotificationsState();
   const [filter, setFilter] = useState('all');
+  const unread = notifications.reduce((count, item) => (item.read ? count : count + 1), 0);
 
   const today = new Date();
   const todayLabel = `${today.getDate()} ${MONTH_NAMES[today.getMonth()].toUpperCase()}`;
@@ -68,8 +69,16 @@ export default function AlertsScreen() {
   };
 
   const handleOpen = (notification: AppNotification) => {
-    void markNotificationRead(notification.id);
+    void markNotificationRead(notification.id)
+      .catch(() => undefined)
+      .finally(reload);
     openNotification(notification.action);
+  };
+
+  const markAll = () => {
+    void markAllNotificationsRead()
+      .catch(() => undefined)
+      .finally(reload);
   };
 
   return (
@@ -86,7 +95,7 @@ export default function AlertsScreen() {
         </View>
         {unread > 0 ? (
           <Pressable
-            onPress={() => void markAllNotificationsRead()}
+            onPress={markAll}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Mark all notifications as read"
@@ -101,7 +110,19 @@ export default function AlertsScreen() {
         <FilterTabs options={FILTERS} active={filter} onChange={setFilter} />
       </View>
 
-      {total === 0 ? (
+      {loading ? (
+        <View style={styles.state}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.emptyText}>Loading your notifications…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.state}>
+          <Text style={styles.emptyText}>{error}</Text>
+          <View style={styles.stateAction}>
+            <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
+          </View>
+        </View>
+      ) : total === 0 ? (
         <Text style={styles.emptyText}>
           Nothing here yet. Updates about bills and maintenance will appear here.
         </Text>

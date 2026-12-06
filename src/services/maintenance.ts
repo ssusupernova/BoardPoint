@@ -1,82 +1,282 @@
 /**
  * BoardPoint maintenance service.
  *
- * Maintenance tickets are stored on-device (SecureStore / localStorage) and
- * exposed through a tiny observable store so any screen re-renders when a new
- * report is filed. Swap the persistence for a backend call later; the public
- * API (useMaintenanceTickets / submitMaintenanceTicket) stays the same.
+ * Reports are written to `public.maintenance_tickets` for the signed-in renter
+ * and their active tenancy. Photos are uploaded to the public
+ * `maintenance-media` bucket; only the object path is stored in the database.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import { renterMaintenance, type MaintenanceTicket } from '@/data/mock';
-import { storageGet, storageSet } from '@/services/storage';
+import { supabase } from '@/backend/config/supabase';
+import type { MaintenanceTicket, TenantStatus } from '@/data/types';
+import { useAuthSession } from '@/services/auth';
 import { toISODate } from '@/utils/date';
 
-const STORAGE_KEY = 'maintenance.tickets';
+export const MAINTENANCE_MEDIA_BUCKET = 'maintenance-media';
+export const MAX_MAINTENANCE_PHOTO_BYTES = 8 * 1024 * 1024;
+
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+export interface MaintenancePhoto {
+  base64: string;
+  mimeType?: string | null;
+  fileName?: string | null;
+}
 
 export interface MaintenanceInput {
   title: string;
   category: string;
   detail: string;
-  /** Optional photo attached to the report. */
-  photoUri?: string;
+  photo?: MaintenancePhoto;
 }
 
-let tickets: MaintenanceTicket[] = [...renterMaintenance];
-let hydrated = false;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
+interface DbMaintenanceRow {
+  id: string;
+  property_id: string;
+  room_id: string | null;
+  tenancy_id: string | null;
+  renter_id: string | null;
+  category: string;
+  details: string;
+  photo_paths: string[] | null;
+  status: string;
+  landlord_response: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-function setTickets(next: MaintenanceTicket[]): void {
-  tickets = next;
-  emit();
+interface ActiveTenancyRef {
+  id: string;
+  property_id: string;
+  room_id: string | null;
 }
 
-function subscribeMaintenance(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function getSnapshot(): MaintenanceTicket[] {
-  return tickets;
-}
-
-export function useMaintenanceTickets(): MaintenanceTicket[] {
-  return useSyncExternalStore(subscribeMaintenance, getSnapshot, getSnapshot);
-}
-
-async function hydrateMaintenance(): Promise<void> {
-  if (hydrated) return;
-  hydrated = true;
-  const raw = await storageGet(STORAGE_KEY);
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw) as MaintenanceTicket[];
-    if (Array.isArray(parsed)) setTickets(parsed);
-  } catch {
-    // Ignore malformed cache and keep the seeded tickets.
+function statusFromDb(status: string): TenantStatus {
+  switch (status) {
+    case 'completed':
+      return 'Completed';
+    case 'in_progress':
+      return 'In progress';
+    case 'rejected':
+      return 'Rejected';
+    default:
+      return 'Scheduled';
   }
 }
 
-void hydrateMaintenance();
+function splitTitle(details: string): { title: string; detail: string } {
+  const normalized = details.trim();
+  if (!normalized) return { title: 'Maintenance request', detail: '' };
+  const [first, ...rest] = normalized.split('\n');
+  if (rest.length === 0) {
+    return { title: first.trim().slice(0, 80) || 'Maintenance request', detail: normalized };
+  }
+  return { title: first.trim().slice(0, 80) || 'Maintenance request', detail: rest.join('\n').trim() };
+}
 
-export async function submitMaintenanceTicket(input: MaintenanceInput): Promise<MaintenanceTicket> {
-  const ticket: MaintenanceTicket = {
-    id: Crypto.randomUUID(),
-    title: input.title.trim(),
-    detail: input.detail.trim(),
-    category: input.category,
-    updatedAt: toISODate(new Date()),
-    status: 'Scheduled',
-    photoUri: input.photoUri,
+function photoUrl(path: string | null | undefined): string | undefined {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  const { data } = supabase.storage.from(MAINTENANCE_MEDIA_BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+function mapRow(row: DbMaintenanceRow): MaintenanceTicket {
+  const { title, detail } = splitTitle(row.details ?? '');
+  return {
+    id: row.id,
+    title: title || row.category || 'Maintenance request',
+    detail: detail || row.details || '',
+    category: row.category,
+    updatedAt: toISODate(new Date(row.updated_at)),
+    status: statusFromDb(row.status),
+    photoUri: photoUrl(Array.isArray(row.photo_paths) ? row.photo_paths[0] : undefined),
   };
-  setTickets([ticket, ...tickets]);
-  await storageSet(STORAGE_KEY, JSON.stringify(tickets));
-  return ticket;
+}
+
+async function loadTickets(renterId: string): Promise<MaintenanceTicket[]> {
+  const { data, error } = await supabase
+    .from('maintenance_tickets')
+    .select('*')
+    .eq('renter_id', renterId)
+    .order('updated_at', { ascending: false });
+  if (error) throw new Error(error.message || 'Could not load your maintenance reports.');
+  return ((data ?? []) as DbMaintenanceRow[]).map(mapRow);
+}
+
+/** Shared hook state so the screen and the dashboard stay in sync. */
+export function useMaintenanceState(): {
+  tickets: MaintenanceTicket[];
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+} {
+  const { session } = useAuthSession();
+  const renterId = session?.user.id ?? null;
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{
+    ownerId: string | null;
+    revision: number;
+    tickets: MaintenanceTicket[];
+    error: string | null;
+  }>({ ownerId: null, revision: -1, tickets: [], error: null });
+
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+  useEffect(() => {
+    let active = true;
+    if (!renterId) {
+      return () => {
+        active = false;
+      };
+    }
+    void loadTickets(renterId)
+      .then((rows) => {
+        if (!active) return;
+        setResult({ ownerId: renterId, revision, tickets: rows, error: null });
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setResult({
+          ownerId: renterId,
+          revision,
+          tickets: [],
+          error:
+            cause instanceof Error
+              ? cause.message
+              : 'Could not load your maintenance reports.',
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [renterId, revision]);
+
+  const fresh = result.ownerId === renterId && result.revision === revision;
+
+  return {
+    tickets: renterId ? result.tickets : [],
+    loading: renterId ? !fresh : false,
+    error: renterId && fresh ? result.error : null,
+    reload,
+  };
+}
+
+export function useMaintenanceTickets(): MaintenanceTicket[] {
+  return useMaintenanceState().tickets;
+}
+
+function decodeBase64(value: string): ArrayBuffer {
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+    throw new Error('The selected photo data is invalid.');
+  }
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0;
+  const output = new Uint8Array(Math.floor((value.length * 3) / 4) - padding);
+  let accumulator = 0;
+  let bits = 0;
+  let offset = 0;
+  for (const character of value) {
+    if (character === '=') break;
+    const digit = alphabet.indexOf(character);
+    if (digit < 0) throw new Error('The selected photo data is invalid.');
+    accumulator = (accumulator << 6) | digit;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      output[offset++] = (accumulator >> bits) & 0xff;
+    }
+  }
+  return output.buffer;
+}
+
+function normalizeMimeType(photo: MaintenancePhoto): string {
+  const declared = (photo.mimeType ?? '').trim().toLowerCase();
+  if (declared) return declared === 'image/jpg' ? 'image/jpeg' : declared;
+  const name = (photo.fileName ?? '').toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+function fileExtension(mimeType: string): string {
+  if (mimeType === 'image/png') return 'png';
+  if (mimeType === 'image/webp') return 'webp';
+  return 'jpg';
+}
+
+async function uploadPhoto(renterId: string, photo: MaintenancePhoto): Promise<string> {
+  const mimeType = normalizeMimeType(photo);
+  if (!ALLOWED_MIME_TYPES.has(mimeType)) {
+    throw new Error('Photos must be JPEG, PNG, or WebP images.');
+  }
+  const bytes = decodeBase64(photo.base64);
+  if (bytes.byteLength === 0) throw new Error('That photo is empty. Choose a different image.');
+  if (bytes.byteLength > MAX_MAINTENANCE_PHOTO_BYTES) {
+    throw new Error('Photos must be 8 MB or smaller.');
+  }
+  const path = `${renterId}/${Crypto.randomUUID()}.${fileExtension(mimeType)}`;
+  const { error } = await supabase.storage
+    .from(MAINTENANCE_MEDIA_BUCKET)
+    .upload(path, bytes, { contentType: mimeType, cacheControl: '3600', upsert: false });
+  if (error) throw new Error(`Could not upload the photo: ${error.message}`);
+  return path;
+}
+
+async function activeTenancyFor(renterId: string): Promise<ActiveTenancyRef> {
+  const { data, error } = await supabase
+    .from('tenancies')
+    .select('id, property_id, room_id')
+    .eq('renter_id', renterId)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle<ActiveTenancyRef>();
+  if (error) throw new Error(error.message || 'Could not load your tenancy.');
+  if (!data) {
+    throw new Error('You need an active tenancy before you can report a maintenance issue.');
+  }
+  return data;
+}
+
+export async function submitMaintenanceTicket(
+  input: MaintenanceInput,
+): Promise<MaintenanceTicket> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const renterId = session?.user.id;
+  if (!renterId) throw new Error('Sign in before reporting a maintenance issue.');
+
+  const title = input.title.trim();
+  const detail = input.detail.trim();
+  if (!title || !detail) throw new Error('Please add a title and a short description.');
+
+  const tenancy = await activeTenancyFor(renterId);
+  const photoPath = input.photo ? await uploadPhoto(renterId, input.photo) : null;
+  const details = `${title}\n${detail}`;
+
+  const { data, error } = await supabase
+    .from('maintenance_tickets')
+    .insert({
+      property_id: tenancy.property_id,
+      room_id: tenancy.room_id,
+      tenancy_id: tenancy.id,
+      renter_id: renterId,
+      category: input.category,
+      details,
+      photo_paths: photoPath ? [photoPath] : [],
+      status: 'submitted',
+    })
+    .select('*')
+    .single<DbMaintenanceRow>();
+
+  if (error) {
+    if (photoPath) {
+      await supabase.storage.from(MAINTENANCE_MEDIA_BUCKET).remove([photoPath]);
+    }
+    throw new Error(error.message || 'Could not submit your maintenance report.');
+  }
+
+  return mapRow(data);
 }

@@ -1,5 +1,24 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+
+/**
+ * Browsers paint their default focus outline on inputs. `TextInput` on
+ * react-native-web forwards the style to a real <input>, so reset the outline
+ * there instead of relying on a parent wrapper. The field wrapper keeps the
+ * design's subtle focus border and the input background stays transparent.
+ */
+const webInputReset =
+  Platform.OS === 'web'
+    ? ({
+        backgroundColor: 'transparent',
+        outlineStyle: 'solid',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+        boxShadow: 'none',
+        WebkitAppearance: 'none',
+        WebkitTapHighlightColor: 'transparent',
+      } as unknown as TextStyle)
+    : {};
 
 /** Shared styles for the landlord account, edit-profile, and settings screens. */
 export const accountStyles = StyleSheet.create({
@@ -258,6 +277,7 @@ export const accountStyles = StyleSheet.create({
     fontSize: 14.5,
     color: LANDLORD_THEME.textPrimary,
     paddingVertical: 0,
+    ...webInputReset,
   },
   eyeButton: {
     paddingLeft: 8,

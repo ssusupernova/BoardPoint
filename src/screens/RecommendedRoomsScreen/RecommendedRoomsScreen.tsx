@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -6,19 +6,13 @@ import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { RecommendationSection } from '@/components/renter/rooms/RecommendationSection/RecommendationSection';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import { renterMockRooms } from '@/data/mock';
 import { routes } from '@/routes';
-import { useAuthSession } from '@/services/auth';
-import {
-  createDefaultForm,
-  loadChecklist,
-  toChecklist,
-  type RenterChecklist,
-} from '@/services/checklist';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import { averageMatch, groupByCategory, recommendRooms } from '@/services/recommendations';
+import { useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { styles } from './RecommendedRoomsScreen.styles';
+import { goBackOr } from '@/utils/navigation';
 
 /**
  * Recommended Rooms: the marketplace ranked against the renter's saved
@@ -27,31 +21,13 @@ import { styles } from './RecommendedRoomsScreen.styles';
  */
 export default function RecommendedRoomsScreen() {
   const router = useRouter();
-  const { session } = useAuthSession();
   const favoriteIds = useFavoriteRoomIds();
-
-  const [checklist, setChecklist] = useState<RenterChecklist | null>(null);
-  const [hasSaved, setHasSaved] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const userId = session?.user.id;
-    if (!userId) return;
-    let active = true;
-    void loadChecklist(userId).then((saved) => {
-      if (!active) return;
-      setHasSaved(saved !== null);
-      setChecklist(saved ?? toChecklist(createDefaultForm()));
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [session?.user.id]);
+  const { listings, checklist, hasSavedPreferences, loading, error, reload } =
+    useRenterListingsState();
 
   const ranked = useMemo(
-    () => (checklist ? recommendRooms(renterMockRooms, checklist) : []),
-    [checklist]
+    () => (checklist ? recommendRooms(listings, checklist) : []),
+    [listings, checklist],
   );
   const groups = useMemo(() => groupByCategory(ranked), [ranked]);
 
@@ -62,13 +38,21 @@ export default function RecommendedRoomsScreen() {
       <PageHeader
         title="Recommended rooms"
         subtitle="Ranked against your search preferences"
-        onBack={() => router.back()}
+        onBack={() => goBackOr(routes.renterDashboard)}
       />
 
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} />
           <Text style={styles.loadingText}>Finding your best matches…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>Couldn&apos;t load matches</Text>
+          <Text style={styles.emptyText}>{error}</Text>
+          <View style={styles.emptyAction}>
+            <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
+          </View>
         </View>
       ) : ranked.length === 0 ? (
         <View style={styles.empty}>
@@ -90,7 +74,7 @@ export default function RecommendedRoomsScreen() {
             {ranked.length} matches · {averageMatch(ranked)}% average match
           </Text>
 
-          {!hasSaved ? (
+          {!hasSavedPreferences ? (
             <View style={styles.banner}>
               <View style={styles.bannerIcon}>
                 <Ionicons name="sparkles-outline" size={19} color={colors.primary} />

@@ -20,6 +20,7 @@ import {
   type PropertyView,
 } from '@/services/landlordData';
 import { landlordPropertyDetails, landlordPropertyForm, routes } from '@/routes';
+import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
@@ -84,7 +85,7 @@ export default function PropertyListScreen() {
   const totalRooms = properties.reduce((sum, p) => sum + p.totalRooms, 0);
 
   const renderCard = (property: PropertyView) => {
-    const cover = property.photos[0] ?? property.imageUri;
+    const cover = listingPhotoPublicUrl(property.photos[0] ?? property.imageUri);
     return (
       <View key={property.id} style={st.card}>
         <Pressable
