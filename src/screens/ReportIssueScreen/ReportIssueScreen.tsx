@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
-import { submitMaintenanceTicket } from '@/services/maintenance';
+import { submitMaintenanceTicket, type MaintenancePhoto } from '@/services/maintenance';
 import { colors } from '@/theme';
 import { styles } from './ReportIssueScreen.styles';
 import { goBackOr } from '@/utils/navigation';
@@ -19,6 +19,7 @@ export default function ReportIssueScreen() {
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [detail, setDetail] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<MaintenancePhoto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -37,10 +38,21 @@ export default function ReportIssueScreen() {
       allowsEditing: true,
       aspect: [4, 3],
       quality: 0.7,
+      base64: true,
     });
 
     if (!result.canceled) {
-      setPhotoUri(result.assets[0]?.uri ?? null);
+      const asset = result.assets[0];
+      setPhotoUri(asset?.uri ?? null);
+      setPhoto(
+        asset?.base64
+          ? {
+              base64: asset.base64,
+              mimeType: asset.mimeType,
+              fileName: asset.fileName,
+            }
+          : null,
+      );
     }
   };
 
@@ -52,8 +64,15 @@ export default function ReportIssueScreen() {
     setError(null);
     setSaving(true);
     try {
-      await submitMaintenanceTicket({ title, category, detail, photoUri: photoUri ?? undefined });
+      await submitMaintenanceTicket({
+        title,
+        category,
+        detail,
+        photo: photo ?? undefined,
+      });
       goBackOr(routes.renterMaintenance);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not submit your report.');
     } finally {
       setSaving(false);
     }
@@ -124,7 +143,10 @@ export default function ReportIssueScreen() {
                 transition={150}
               />
               <Pressable
-                onPress={() => setPhotoUri(null)}
+                onPress={() => {
+                  setPhotoUri(null);
+                  setPhoto(null);
+                }}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Remove photo"

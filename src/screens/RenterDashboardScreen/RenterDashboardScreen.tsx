@@ -8,11 +8,10 @@ import { MaintenanceCard } from '@/components/renter/dashboard/MaintenanceCard/M
 import { PaymentOverviewCard } from '@/components/renter/dashboard/PaymentOverviewCard/PaymentOverviewCard';
 import { PropertyCard } from '@/components/renter/dashboard/PropertyCard/PropertyCard';
 import { ReminderCard } from '@/components/renter/dashboard/ReminderCard/ReminderCard';
-import { renterPaymentOverview, renterReminders } from '@/data/mock';
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
 import { useMaintenanceTickets } from '@/services/maintenance';
-import { activeTenancy, isVerifiedRenter, useRentalRequestsState } from '@/services/rentalRequests';
+import { useRenterBillingState } from '@/services/renterBilling';
 import { colors } from '@/theme';
 import { formatLongDate } from '@/utils/date';
 import { styles } from './RenterDashboardScreen.styles';
@@ -21,16 +20,14 @@ export default function RenterDashboardScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
   const tickets = useMaintenanceTickets();
-  const { requests, ready } = useRentalRequestsState();
+  const billing = useRenterBillingState();
 
   if (!session) return null;
 
   const firstName = session.user.fullName.split(' ')[0] || session.user.username;
   const today = formatLongDate(new Date());
 
-  // Wait for the request store to bind to this account before choosing which
-  // dashboard to show, so we never flash the wrong state.
-  if (!ready) {
+  if (billing.loading) {
     return (
       <RenterScreen active="home">
         <View style={styles.loading}>
@@ -40,10 +37,9 @@ export default function RenterDashboardScreen() {
     );
   }
 
-  const hasRoom = isVerifiedRenter(requests);
-  const tenancy = activeTenancy(requests);
+  const tenancy = billing.tenancy;
 
-  if (!hasRoom || !tenancy) {
+  if (!tenancy) {
     return (
       <RenterScreen active="home">
         <Text style={styles.eyebrow}>Renter dashboard</Text>
@@ -58,7 +54,7 @@ export default function RenterDashboardScreen() {
   }
 
   const latestTicket = tickets[0];
-  const upcoming = renterReminders.slice(0, 2);
+  const upcoming = billing.reminders.slice(0, 2);
 
   return (
     <RenterScreen active="home">
@@ -68,6 +64,8 @@ export default function RenterDashboardScreen() {
       <Text style={styles.welcomeSub}>
         Here&apos;s a snapshot of your home, payments, and what&apos;s coming up.
       </Text>
+
+      {billing.error ? <Text style={styles.emptyText}>{billing.error}</Text> : null}
 
       <View style={styles.section}>
         <SectionHeader title="Your Home" />
@@ -95,10 +93,14 @@ export default function RenterDashboardScreen() {
 
       <View style={styles.section}>
         <SectionHeader title="Payment Overview" />
-        <PaymentOverviewCard
-          overview={renterPaymentOverview}
-          onViewBills={() => router.push(routes.renterBills)}
-        />
+        {billing.overview ? (
+          <PaymentOverviewCard
+            overview={billing.overview}
+            onViewBills={() => router.push(routes.renterBills)}
+          />
+        ) : (
+          <Text style={styles.emptyText}>You&apos;re all paid up for now.</Text>
+        )}
       </View>
 
       <View style={styles.section}>
@@ -107,11 +109,15 @@ export default function RenterDashboardScreen() {
           actionLabel="All updates"
           onAction={() => router.push(routes.renterAlerts)}
         />
-        <View style={styles.list}>
-          {upcoming.map((reminder) => (
-            <ReminderCard key={reminder.id} reminder={reminder} />
-          ))}
-        </View>
+        {upcoming.length > 0 ? (
+          <View style={styles.list}>
+            {upcoming.map((reminder) => (
+              <ReminderCard key={reminder.id} reminder={reminder} />
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.emptyText}>No upcoming rent or bills.</Text>
+        )}
       </View>
 
       <View style={styles.section}>
@@ -121,7 +127,9 @@ export default function RenterDashboardScreen() {
             ticket={latestTicket}
             onPress={() => router.push(routes.renterMaintenance)}
           />
-        ) : null}
+        ) : (
+          <Text style={styles.emptyText}>No maintenance reports yet.</Text>
+        )}
         <View style={styles.maintenanceAction}>
           <OutlineButton
             label="Report a maintenance issue"

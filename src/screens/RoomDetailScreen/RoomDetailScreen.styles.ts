@@ -8,6 +8,17 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
   },
+  state: {
+    marginTop: spacing.xxl,
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  stateText: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
   media: {
     marginTop: spacing.lg,
     height: 200,

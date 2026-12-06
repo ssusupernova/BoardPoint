@@ -1,205 +1,181 @@
-
 /**
- * BoardPoint notifications service.
+ * BoardPoint renter notifications.
  *
- * Notifications are seeded from mock data. Read state and pushed
- * notifications are persisted on-device.
+ * Reads the signed-in renter's rows from `public.renter_notifications` and
+ * persists read state there. Nothing is seeded: a new account starts with an
+ * empty notification centre until a bill, request, or maintenance event
+ * creates one.
  */
 
-import { renterNotifications, type AppNotification } from '@/data/mock';
-import type { NotificationCategory } from '@/data/types';
-import { supabase } from '@/backend/config/supabase';
-import { useAuthSession } from '@/services/auth';
-import { storageGet, storageSet } from '@/services/storage';
-import { MONTH_ABBRS } from '@/utils/date';
+import { useCallback, useEffect, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import { useEffect, useSyncExternalStore } from 'react';
+import { supabase } from '@/backend/config/supabase';
+import type { AppNotification, NotificationAction, NotificationCategory } from '@/data/types';
+import { useAuthSession } from '@/services/auth';
+import { formatDisplayDate, MONTH_ABBRS } from '@/utils/date';
 
-const STORAGE_KEY = 'notifications.read';
-const PUSHED_KEY = 'notifications.pushed';
-
-type PushedNotification = AppNotification & {
-  createdAt: string;
-};
-
-const seeds: AppNotification[] = renterNotifications.map((item) => ({
-  ...item,
-}));
-
-let notifications: AppNotification[] = seeds.map((item) => ({
-  ...item,
-}));
-
-let pushed: PushedNotification[] = [];
-let readIds = new Set<string>();
-let hydrationPromise: Promise<void> | undefined;
-let hydratedUserId: string | null = null;
-
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) {
-    listener();
-  }
+interface DbNotificationRow {
+  id: string;
+  category: string;
+  day: string;
+  timestamp_label: string;
+  title: string;
+  description: string;
+  status_label: string | null;
+  is_read: boolean;
+  created_at: string;
 }
 
-function setNotifications(next: AppNotification[]): void {
-  notifications = next;
-  emit();
+function categoryOf(value: string): NotificationCategory {
+  return value === 'maintenance' || value === 'rent' ? value : 'bills';
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
+function actionFor(category: NotificationCategory): NotificationAction {
+  if (category === 'maintenance') return { kind: 'maintenance' };
+  return { kind: 'bills' };
+}
+
+function actionLabelFor(category: NotificationCategory): string {
+  if (category === 'maintenance') return 'View maintenance request';
+  return 'View bills';
+}
+
+function dayOf(createdAt: string): 'today' | 'earlier' {
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return 'earlier';
+  return date.toDateString() === new Date().toDateString() ? 'today' : 'earlier';
+}
+
+function timestampOf(row: DbNotificationRow): string {
+  if (row.timestamp_label?.trim()) return row.timestamp_label;
+  const date = new Date(row.created_at);
+  if (Number.isNaN(date.getTime())) return formatDisplayDate(row.created_at);
+  const clock = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${date.getDate()} ${MONTH_ABBRS[date.getMonth()]} · ${clock}`;
+}
+
+function mapRow(row: DbNotificationRow): AppNotification {
+  const category = categoryOf(row.category);
+  return {
+    id: row.id,
+    category,
+    day: dayOf(row.created_at),
+    timestampLabel: timestampOf(row),
+    title: row.title,
+    description: row.description,
+    statusLabel: row.status_label ?? undefined,
+    actionLabel: actionLabelFor(category),
+    action: actionFor(category),
+    read: row.is_read,
   };
 }
 
-function getSnapshot(): AppNotification[] {
-  return notifications;
+async function loadNotifications(renterId: string): Promise<AppNotification[]> {
+  const { data, error } = await supabase
+    .from('renter_notifications')
+    .select('*')
+    .eq('renter_id', renterId)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message || 'Could not load your notifications.');
+  return ((data ?? []) as DbNotificationRow[]).map(mapRow);
+}
+
+export function useNotificationsState(): {
+  notifications: AppNotification[];
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+} {
+  const { session } = useAuthSession();
+  const renterId = session?.user.id ?? null;
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{
+    ownerId: string | null;
+    revision: number;
+    notifications: AppNotification[];
+    error: string | null;
+  }>({ ownerId: null, revision: -1, notifications: [], error: null });
+
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+  useEffect(() => {
+    let active = true;
+    if (!renterId) {
+      return () => {
+        active = false;
+      };
+    }
+    void loadNotifications(renterId)
+      .then((rows) => {
+        if (!active) return;
+        setResult({ ownerId: renterId, revision, notifications: rows, error: null });
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setResult({
+          ownerId: renterId,
+          revision,
+          notifications: [],
+          error: cause instanceof Error ? cause.message : 'Could not load your notifications.',
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [renterId, revision]);
+
+  const fresh = result.ownerId === renterId && result.revision === revision;
+
+  return {
+    notifications: renterId ? result.notifications : [],
+    loading: renterId ? !fresh : false,
+    error: renterId && fresh ? result.error : null,
+    reload,
+  };
 }
 
 export function useNotifications(): AppNotification[] {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const { session } = useAuthSession();
-  useEffect(() => {
-    void hydrate(session?.user.id ?? null);
-  }, [session?.user.id]);
-  return snapshot;
+  return useNotificationsState().notifications;
 }
 
 export function useUnreadCount(): number {
   const items = useNotifications();
-  return items.reduce(
-    (count, item) => (item.read ? count : count + 1),
-    0,
-  );
+  return items.reduce((count, item) => (item.read ? count : count + 1), 0);
 }
 
-async function persistReadIds(): Promise<void> {
-  const ids = notifications
-    .filter((item) => item.read)
-    .map((item) => item.id);
-
-  await storageSet(STORAGE_KEY, JSON.stringify(ids));
-}
-
-async function persistPushed(): Promise<void> {
-  await storageSet(PUSHED_KEY, JSON.stringify(pushed));
-}
-
-/** Rebuild the visible list using pushed notifications and seeded data. */
-function rebuild(): AppNotification[] {
-  const pushedItems: AppNotification[] = pushed.map((item) => ({
-    ...item,
-    day:
-      new Date(item.createdAt).toDateString() === new Date().toDateString()
-        ? 'today'
-        : 'earlier',
-    read: readIds.has(item.id),
-  }));
-
-  const seededItems = seeds.map((item) => ({
-    ...item,
-    read: item.read || readIds.has(item.id),
-  }));
-
-  return [...pushedItems, ...seededItems];
-}
-
-/** Load persisted read state and pushed notifications once. */
-async function hydrate(userId: string | null = null): Promise<void> {
-  if (hydrationPromise && hydratedUserId === userId) {
-    return hydrationPromise;
-  }
-  hydratedUserId = userId;
-
-  hydrationPromise = (async () => {
-    const [readRaw, pushedRaw] = await Promise.all([
-      storageGet(STORAGE_KEY),
-      storageGet(PUSHED_KEY),
-    ]);
-
-    if (readRaw) {
-      try {
-        const parsed = JSON.parse(readRaw) as unknown;
-
-        if (
-          Array.isArray(parsed) &&
-          parsed.every((id) => typeof id === 'string')
-        ) {
-          readIds = new Set(parsed);
-        }
-      } catch {
-        // Ignore malformed read-state data.
-      }
-    }
-
-    if (pushedRaw) {
-      try {
-        const parsed = JSON.parse(pushedRaw) as unknown;
-
-        if (Array.isArray(parsed)) {
-          pushed = parsed.filter(
-            (item): item is PushedNotification =>
-              item !== null &&
-              typeof item === 'object' &&
-              typeof item.id === 'string' &&
-              typeof item.createdAt === 'string',
-          );
-        }
-      } catch {
-        // Ignore malformed pushed-notification data.
-      }
-    }
-
-    if (userId) {
-      const { data, error } = await supabase
-        .from('renter_notifications')
-        .select(
-          'id, category, day, timestamp_label, title, description, status_label, is_read, created_at',
-        )
-        .eq('renter_id', userId)
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        pushed = data.map((row) => ({
-          id: row.id,
-          category: row.category as NotificationCategory,
-          day: row.day as 'today' | 'earlier',
-          timestampLabel: row.timestamp_label,
-          title: row.title,
-          description: row.description,
-          statusLabel: row.status_label ?? undefined,
-          read: row.is_read,
-          createdAt: row.created_at,
-        }));
-      }
-    }
-
-    setNotifications(rebuild());
-  })();
-
-  try {
-    await hydrationPromise;
-  } catch (error) {
-    hydrationPromise = undefined;
-    throw error;
-  }
-}
-
-void hydrate().catch(() => {
-  // Keep the seeded notifications available if storage fails.
-});
-
-export async function addNotification(notification: AppNotification): Promise<void> {
-  if (notifications.some((item) => item.id === notification.id)) return;
-  setNotifications([notification, ...notifications]);
-  await persistReadIds();
+export async function markNotificationRead(id: string): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
   const { error } = await supabase
     .from('renter_notifications')
-    .upsert({
+    .update({ is_read: true })
+    .eq('renter_id', session.user.id)
+    .eq('id', id);
+  if (error) throw new Error(error.message || 'Could not update that notification.');
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return;
+  const { error } = await supabase
+    .from('renter_notifications')
+    .update({ is_read: true })
+    .eq('renter_id', session.user.id);
+  if (error) throw new Error(error.message || 'Could not update your notifications.');
+}
+
+export interface PushNotificationInput {
+  category: NotificationCategory;
+  title: string;
+  description: string;
+  statusLabel?: string;
+}
+
+export async function addNotification(notification: AppNotification): Promise<void> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return;
+  const { error } = await supabase.from('renter_notifications').upsert(
+    {
       id: notification.id,
       renter_id: session.user.id,
       category: notification.category,
@@ -210,85 +186,27 @@ export async function addNotification(notification: AppNotification): Promise<vo
       status_label: notification.statusLabel ?? null,
       is_read: notification.read ?? false,
       created_at: new Date().toISOString(),
-    }, { onConflict: 'renter_id,id' });
-  if (error) throw error;
-}
-
-export async function markAllNotificationsRead(): Promise<void> {
-  const { data: { session } } = await supabase.auth.getSession();
-  await hydrate(session?.user.id ?? null);
-
-  readIds = new Set(notifications.map((item) => item.id));
-  setNotifications(
-    notifications.map((item) => ({ ...item, read: true })),
+    },
+    { onConflict: 'renter_id,id' },
   );
-
-  await persistReadIds();
-  if (session) {
-    const { error } = await supabase
-      .from('renter_notifications')
-      .update({ is_read: true })
-      .eq('renter_id', session.user.id);
-    if (error) throw error;
-  }
+  if (error) throw new Error(error.message || 'Could not save that notification.');
 }
 
-export async function markNotificationRead(id: string): Promise<void> {
-  await hydrate();
-
-  const item = notifications.find((notification) => notification.id === id);
-
-  if (!item || item.read) {
-    return;
-  }
-
-  readIds.add(id);
-
-  setNotifications(
-    notifications.map((notification) =>
-      notification.id === id
-        ? { ...notification, read: true }
-        : notification,
-    ),
-  );
-
-  await persistReadIds();
-}
-
-export interface PushNotificationInput {
-  category: NotificationCategory;
-  title: string;
-  description: string;
-  statusLabel?: string;
-}
-
-function clockLabel(date: Date): string {
-  const hour12 = date.getHours() % 12 || 12;
-  const minute = `${date.getMinutes()}`.padStart(2, '0');
-  const suffix = date.getHours() < 12 ? 'AM' : 'PM';
-
-  return `${hour12}:${minute} ${suffix}`;
-}
-
-/** Add a new renter notification and persist it. */
-export function pushNotification(input: PushNotificationInput): void {
+/**
+ * Creates a notification for the signed-in renter. Used by renter actions
+ * (requests, payments, reports) so the centre reflects real events.
+ */
+export async function pushNotification(input: PushNotificationInput): Promise<void> {
   const now = new Date();
-
-  const item: PushedNotification = {
+  const clock = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  await addNotification({
     id: Crypto.randomUUID(),
     category: input.category,
     day: 'today',
-    timestampLabel: `${now.getDate()} ${MONTH_ABBRS[now.getMonth()]
-      } · ${clockLabel(now)}`,
+    timestampLabel: `${now.getDate()} ${MONTH_ABBRS[now.getMonth()]} · ${clock}`,
     title: input.title,
     description: input.description,
     statusLabel: input.statusLabel,
     read: false,
-    createdAt: now.toISOString(),
-  };
-
-  pushed = [item, ...pushed];
-  setNotifications([item, ...notifications]);
-
-  void persistPushed().catch(() => undefined);
+  });
 }

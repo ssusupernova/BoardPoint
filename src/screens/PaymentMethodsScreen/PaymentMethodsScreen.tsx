@@ -3,8 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
-import { renterPaymentMethods } from '@/data/mock';
-import { selectPaymentMethod, useSelectedPaymentMethodId } from '@/services/paymentMethods';
+import { paymentMethodOptions, selectPaymentMethod, useSelectedPaymentMethodId } from '@/services/paymentMethods';
 import { colors } from '@/theme';
 import { styles } from './PaymentMethodsScreen.styles';
 import { goBackOr } from '@/utils/navigation';
@@ -23,7 +22,7 @@ export default function PaymentMethodsScreen() {
       />
 
       <View style={styles.list}>
-        {renterPaymentMethods.map((method) => {
+        {paymentMethodOptions.map((method) => {
           const selected = method.id === selectedId;
           return (
             <Pressable
@@ -59,7 +58,7 @@ export default function PaymentMethodsScreen() {
         })}
       </View>
 
-      <Text style={styles.note}>Your choice is saved on this device.</Text>
+      <Text style={styles.note}>Your choice is saved to your account.</Text>
     </ScreenContainer>
   );
 }

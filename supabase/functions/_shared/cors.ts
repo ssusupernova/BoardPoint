@@ -1,3 +1,7 @@
+declare const Deno: {
+  env: { get(key: string): string | undefined };
+};
+
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:8081',
   'http://127.0.0.1:8081',

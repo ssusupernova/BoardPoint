@@ -8,11 +8,10 @@ import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
 import { DetailRow } from '@/components/renter/settings/DetailRow/DetailRow';
 import { SettingRow } from '@/components/renter/settings/SettingRow/SettingRow';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import { renterProfile } from '@/data/mock';
 import { routes } from '@/routes';
 import { authService, useAuthSession } from '@/services/auth';
 import { useRenterContact } from '@/services/profile';
-import { activeTenancy, isVerifiedRenter, useRentalRequestsState } from '@/services/rentalRequests';
+import { useRenterBillingState } from '@/services/renterBilling';
 import { MONTH_ABBRS, parseISODate } from '@/utils/date';
 import { formatPeso } from '@/utils/currency';
 import { styles } from './ProfileScreen.styles';
@@ -39,15 +38,14 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
   const contact = useRenterContact();
-  const { requests, ready } = useRentalRequestsState();
+  const { tenancy, loading } = useRenterBillingState();
   const [signingOut, setSigningOut] = useState(false);
 
   if (!session) return null;
 
-  const fullName = session.user.fullName || renterProfile.fullName;
-  const email = session.user.email || renterProfile.email;
-  const verified = isVerifiedRenter(requests);
-  const tenancy = activeTenancy(requests);
+  const fullName = session.user.fullName;
+  const email = session.user.email;
+  const verified = tenancy !== null;
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -67,7 +65,7 @@ export default function ProfileScreen() {
       <View style={styles.hero}>
         <ProfileAvatar name={fullName} size={76} />
         <Text style={styles.name}>{fullName}</Text>
-        {ready ? (
+        {!loading ? (
           <View style={styles.verifyBadge}>
             <StatusBadge
               text={verified ? 'Active renter' : 'Not yet verified'}
@@ -76,7 +74,7 @@ export default function ProfileScreen() {
             />
           </View>
         ) : null}
-        <Text style={styles.memberSince}>{renterProfile.memberSince}</Text>
+        <Text style={styles.memberSince}>@{session.user.username}</Text>
       </View>
 
       <View style={styles.section}>
@@ -93,7 +91,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {ready && verified && tenancy ? (
+      {!loading && verified && tenancy ? (
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <SectionHeader title="Your tenancy" />
@@ -109,7 +107,11 @@ export default function ProfileScreen() {
 
             <DetailRow
               label="Lease period"
-              value={formatLeasePeriod(tenancy.leaseStartedAt, tenancy.leaseEndsAt)}
+              value={
+                tenancy.leaseEndsAt
+                  ? formatLeasePeriod(tenancy.leaseStartedAt, tenancy.leaseEndsAt)
+                  : formatLeasePeriod(tenancy.leaseStartedAt, tenancy.leaseStartedAt)
+              }
             />
             <DetailRow label="Monthly rent" value={formatPeso(tenancy.monthlyRent)} />
             <DetailRow
@@ -121,13 +123,16 @@ export default function ProfileScreen() {
               value={tenancy.rentDueDay ? `${ordinal(tenancy.rentDueDay)} of each month` : '—'}
             />
 
-            <View style={styles.renewal}>
-              <Text style={styles.renewalTitle}>Renewal awaiting confirmation</Text>
-              <Text style={styles.renewalText}>
-                Your lease ends {formatLeasePeriod(tenancy.leaseStartedAt, tenancy.leaseEndsAt)}
-                . Contact your landlord to discuss your next stay.
-              </Text>
-            </View>
+            {tenancy.leaseEndsAt ? (
+              <View style={styles.renewal}>
+                <Text style={styles.renewalTitle}>Lease end approaching?</Text>
+                <Text style={styles.renewalText}>
+                  Your lease ends{' '}
+                  {formatLeasePeriod(tenancy.leaseStartedAt, tenancy.leaseEndsAt)}. Contact your
+                  landlord to discuss your next stay.
+                </Text>
+              </View>
+            ) : null}
 
             <OutlineButton
               label="View lease agreement"

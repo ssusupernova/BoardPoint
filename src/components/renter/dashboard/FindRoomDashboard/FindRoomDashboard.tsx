@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -6,21 +6,15 @@ import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
 import { RecommendationSection } from '@/components/renter/rooms/RecommendationSection/RecommendationSection';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
-import { renterMockRooms } from '@/data/mock';
 import { routes } from '@/routes';
-import {
-  createDefaultForm,
-  loadChecklist,
-  toChecklist,
-  type RenterChecklist,
-} from '@/services/checklist';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import { recommendRooms } from '@/services/recommendations';
+import { useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { styles } from './FindRoomDashboard.styles';
 
 type Props = {
-  /** Signed-in renter's account id, used to load their saved preferences. */
+  /** Signed-in renter's account id (listing state is read from the session). */
   userId: string;
 };
 
@@ -39,25 +33,11 @@ const STEPS: { title: string; text: string }[] = [
 export function FindRoomDashboard({ userId }: Props) {
   const router = useRouter();
   const favoriteIds = useFavoriteRoomIds();
-
-  const [checklist, setChecklist] = useState<RenterChecklist | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    void loadChecklist(userId).then((saved) => {
-      if (!active) return;
-      setChecklist(saved ?? toChecklist(createDefaultForm()));
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
+  const { listings, checklist, loading, error, reload } = useRenterListingsState();
 
   const topPicks = useMemo(
-    () => (checklist ? recommendRooms(renterMockRooms, checklist).slice(0, 6) : []),
-    [checklist]
+    () => (checklist ? recommendRooms(listings, checklist).slice(0, 6) : []),
+    [listings, checklist],
   );
 
   return (
@@ -110,6 +90,14 @@ export function FindRoomDashboard({ userId }: Props) {
             <View style={styles.loading}>
               <ActivityIndicator color={colors.primary} />
               <Text style={styles.loadingText}>Finding rooms near you…</Text>
+            </View>
+          </>
+        ) : error ? (
+          <>
+            <SectionHeader title="Top picks for you" />
+            <View style={styles.loading}>
+              <Text style={styles.loadingText}>{error}</Text>
+              <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
             </View>
           </>
         ) : (

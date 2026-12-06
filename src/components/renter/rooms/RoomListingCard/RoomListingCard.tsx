@@ -20,6 +20,7 @@ type Props = {
 export function RoomListingCard({ room, isFavorite, onToggleFavorite, onViewRoom }: Props) {
   const details = [room.roomLabel, room.privacy, room.occupancy].filter(Boolean).join(' · ');
   const amenities = room.amenities?.join(' · ') ?? '';
+  const distanceKnown = room.distanceKnown !== false;
   const distance =
     room.distanceFromLabel != null
       ? `${room.distanceKm} km from ${room.distanceFromLabel}`
@@ -99,7 +100,11 @@ export function RoomListingCard({ room, isFavorite, onToggleFavorite, onViewRoom
 
         <View style={styles.distanceRow}>
           <Ionicons name="navigate-outline" size={14} color={colors.textSecondary} />
-          <Text style={styles.distance}>{distance} · about {travelTime} by vehicle</Text>
+          <Text style={styles.distance}>
+            {distanceKnown
+              ? `${distance} · about ${travelTime} by vehicle`
+              : `Located in ${room.area}`}
+          </Text>
         </View>
 
         <View style={styles.action}>

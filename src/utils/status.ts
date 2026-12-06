@@ -17,7 +17,10 @@ export function statusVariant(status: StatusInput | string): StatusVariant {
       return 'warning';
     case 'Scheduled':
     case 'Due soon':
+    case 'In progress':
       return 'info';
+    case 'Rejected':
+      return 'neutral';
     default:
       return 'neutral';
   }
