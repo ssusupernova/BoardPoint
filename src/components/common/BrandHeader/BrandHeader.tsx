@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { View } from 'react-native';
 import { colors } from '@/theme';
+import { BoardPointLogo } from '@/components/common/BoardPointLogo/BoardPointLogo';
 import { styles } from './BrandHeader.styles';
 
-/** Colors the mark needs; lets alternate palettes (e.g. landlord) reuse it. */
+/** Colors the wordmark needs; lets alternate palettes (e.g. landlord) reuse it. */
 export type BrandPalette = {
-  logoBackground: string;
-  logoIcon: string;
   brand: string;
   subtitle: string;
 };
@@ -23,18 +21,16 @@ type Props = {
 };
 
 const SIZES = {
-  md: { logo: 48, icon: 26, brand: 26, subtitle: 11, tracking: 1.6 },
-  sm: { logo: 44, icon: 22, brand: 25, subtitle: 10, tracking: 1.4 },
+  md: { logo: 48, brand: 26, subtitle: 11, tracking: 1.6 },
+  sm: { logo: 44, brand: 25, subtitle: 10, tracking: 1.4 },
 } as const;
 
 const DEFAULT_PALETTE: BrandPalette = {
-  logoBackground: colors.primary,
-  logoIcon: colors.onPrimary,
   brand: colors.textPrimary,
   subtitle: colors.textSecondary,
 };
 
-/** Shared BoardPoint wordmark: round logo, brand name and strap-line. */
+/** Shared BoardPoint wordmark: the official logo mark, brand name and strap-line. */
 export function BrandHeader({
   subtitle = 'RENTAL OPERATIONS, MAPPED',
   trailing,
@@ -46,37 +42,17 @@ export function BrandHeader({
   return (
     <View style={styles.container}>
       <View style={styles.left}>
-        <View
-          style={[
-            styles.logo,
-            {
-              width: s.logo,
-              height: s.logo,
-              borderRadius: s.logo / 2,
-              backgroundColor: palette.logoBackground,
-            },
-          ]}
-          accessibilityElementsHidden
-        >
-          <Ionicons name="location" size={s.icon} color={palette.logoIcon} />
-        </View>
-        <View style={styles.copy}>
-          <Text
-            style={[styles.brand, { fontSize: s.brand, color: palette.brand }]}
-            numberOfLines={1}
-          >
-            BoardPoint
-          </Text>
-          <Text
-            style={[
-              styles.subtitle,
-              { fontSize: s.subtitle, letterSpacing: s.tracking, color: palette.subtitle },
-            ]}
-            numberOfLines={1}
-          >
-            {subtitle}
-          </Text>
-        </View>
+        <BoardPointLogo
+          size={s.logo}
+          showWordmark
+          tagline={subtitle}
+          color={palette.brand}
+          taglineColor={palette.subtitle}
+          wordmarkSize={s.brand}
+          taglineSize={s.subtitle}
+          taglineLetterSpacing={s.tracking}
+          gap={size === 'sm' ? 10 : 12}
+        />
       </View>
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
     </View>

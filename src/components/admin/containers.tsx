@@ -20,6 +20,7 @@ import {
   type AdminTone,
 } from '@/theme/admin';
 import { formatDate } from '@/services/admin/format';
+import { BoardPointLogo } from '@/components/common/BoardPointLogo/BoardPointLogo';
 import { AdminButton, type IconName } from './primitives';
 
 /* -------------------------------------------------------------------- screen */
@@ -171,6 +172,14 @@ export function StatGrid({ children }: { children: ReactNode }) {
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
     <View style={styles.state} accessibilityRole="progressbar" accessibilityLabel={label}>
+      <BoardPointLogo
+        size={38}
+        showWordmark
+        color={adminColors.darkBrown}
+        taglineColor={adminColors.textSecondary}
+        wordmarkSize={18}
+        gap={8}
+      />
       <ActivityIndicator size="large" color={adminColors.primary} />
       <Text style={styles.stateTitle}>{label}</Text>
       <Text style={styles.stateMessage}>Fetching the latest records from BoardPoint.</Text>
