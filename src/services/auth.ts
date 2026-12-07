@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
   FunctionsFetchError,
   FunctionsHttpError,
@@ -30,6 +32,8 @@ export interface AuthSession {
     email: string;
     username: string;
     role: UserRole;
+    /** Optional Google profile picture for display only; never stored. */
+    avatarUrl: string | null;
   };
 }
 
@@ -49,7 +53,12 @@ export interface AuthState {
 
 export interface AuthService {
   signIn(credentials: SignInCredentials): Promise<AuthSession>;
-  signInWithGoogle(): Promise<AuthSession>;
+  /** Returns null when the user cancels or the web page is redirecting. */
+  signInWithGoogle(): Promise<AuthSession | null>;
+  completeRenterProfile(input: {
+    username: string;
+    emergencyContact: string;
+  }): Promise<AuthSession>;
   signUp(credentials: SignUpCredentials): Promise<AuthSession | null>;
   resendConfirmationEmail(email: string): Promise<void>;
   resetPassword(identifier: string): Promise<void>;
@@ -135,6 +144,19 @@ async function ensureProfileExists(): Promise<void> {
   }
 }
 
+function readMetadataString(
+  metadata: Record<string, unknown> | null | undefined,
+  key: string,
+): string | null {
+  const value = metadata?.[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function readAvatarUrl(session: SupabaseSession): string | null {
+  const metadata = session.user.user_metadata as Record<string, unknown> | undefined;
+  return readMetadataString(metadata, 'avatar_url') ?? readMetadataString(metadata, 'picture');
+}
+
 async function toBoardPointSession(session: SupabaseSession): Promise<AuthSession> {
   let data = await fetchProfileRow(session.user.id);
 
@@ -162,6 +184,7 @@ async function toBoardPointSession(session: SupabaseSession): Promise<AuthSessio
       email: session.user.email,
       username: data.username ?? '',
       role: data.role,
+      avatarUrl: readAvatarUrl(session),
     },
   };
 }
@@ -385,6 +408,168 @@ async function signInWithUsername(username: string, password: string): Promise<v
   }
 }
 
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
+const OAUTH_CALLBACK_PATH = 'auth/callback';
+
+type AuthLikeError = { message?: string; status?: number; code?: string };
+
+function getWebOAuthRedirectTo(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/${OAUTH_CALLBACK_PATH}`;
+  }
+  return `http://localhost:8081/${OAUTH_CALLBACK_PATH}`;
+}
+
+function parseOAuthCallbackParams(url: string): Record<string, string> {
+  const params: Record<string, string> = {};
+  const queryIndex = url.indexOf('?');
+  const hashIndex = url.indexOf('#');
+  const query =
+    queryIndex >= 0
+      ? url.slice(queryIndex + 1, hashIndex > queryIndex ? hashIndex : undefined)
+      : '';
+  const hash = hashIndex >= 0 ? url.slice(hashIndex + 1) : '';
+
+  for (const part of [query, hash]) {
+    if (!part) continue;
+    new URLSearchParams(part).forEach((value, key) => {
+      params[key] = value;
+    });
+  }
+  return params;
+}
+
+function toGoogleStartError(error: AuthLikeError): Error {
+  const message = error.message?.toLowerCase() ?? '';
+  const code = error.code?.toLowerCase() ?? '';
+  if (
+    code === 'provider_disabled' ||
+    message.includes('provider is not enabled') ||
+    message.includes('unsupported provider')
+  ) {
+    return new Error(
+      'Google sign-in isn’t enabled for BoardPoint yet. Please sign in with your email or username.',
+    );
+  }
+  if (
+    message.includes('redirect') &&
+    (message.includes('invalid') ||
+      message.includes('not allowed') ||
+      message.includes('mismatch') ||
+      message.includes('whitelist'))
+  ) {
+    return new Error(
+      'Google sign-in is temporarily unavailable because of a redirect configuration issue. Please use email or username to sign in.',
+    );
+  }
+  if (error.status === 429 || message.includes('rate limit') || message.includes('too many')) {
+    return new Error('Too many sign-in attempts. Please wait a few minutes and try again.');
+  }
+  if (message.includes('network') || message.includes('fetch')) {
+    return new Error('We couldn’t reach Google sign-in. Check your connection and try again.');
+  }
+  return new Error('We couldn’t continue with Google. Please try again or use email/username.');
+}
+
+function toGoogleExchangeError(error: AuthLikeError): Error {
+  const message = error.message?.toLowerCase() ?? '';
+  const code = error.code?.toLowerCase() ?? '';
+  if (
+    code === 'flow_state_expired' ||
+    code === 'flow_state_not_found' ||
+    message.includes('verifier') ||
+    message.includes('expired') ||
+    (message.includes('invalid') && message.includes('code'))
+  ) {
+    return new Error('Your Google sign-in link expired. Please start again.');
+  }
+  if (message.includes('identity') || message.includes('already') || message.includes('exists')) {
+    return new Error(
+      'This Google account couldn’t be linked to an existing BoardPoint account. Sign in with your email and password instead.',
+    );
+  }
+  if (message.includes('network') || message.includes('fetch')) {
+    return new Error('We couldn’t reach Google sign-in. Check your connection and try again.');
+  }
+  return new Error('We couldn’t complete Google sign-in. Please try again.');
+}
+
+let googleSignInInFlight: Promise<AuthSession | null> | null = null;
+
+async function performGoogleSignIn(): Promise<AuthSession | null> {
+  // Always start from a clean auth state so an old/suspended session cannot be
+  // mistaken for the account the user just picked in Google.
+  await supabase.auth.signOut().catch(() => undefined);
+  setAuthPersistence(true);
+
+  if (Platform.OS === 'web') {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: getWebOAuthRedirectTo(),
+        scopes: 'email profile',
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    if (error) throw toGoogleStartError(error);
+    // The browser navigates away; the session is established on return.
+    return null;
+  }
+
+  const redirectTo = Linking.createURL(OAUTH_CALLBACK_PATH);
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      scopes: 'email profile',
+      skipBrowserRedirect: true,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error) throw toGoogleStartError(error);
+  if (!data?.url) {
+    throw new Error('We couldn’t start Google sign-in. Please try again.');
+  }
+
+  let result: Awaited<ReturnType<typeof WebBrowser.openAuthSessionAsync>>;
+  try {
+    result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  } catch {
+    throw new Error('We couldn’t open the Google sign-in window. Please try again.');
+  }
+  if (result.type !== 'success') return null;
+
+  const params = parseOAuthCallbackParams(result.url);
+  if (params.error) {
+    if (params.error === 'access_denied') return null;
+    throw new Error('Google sign-in was interrupted. Please try again.');
+  }
+
+  if (params.code) {
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
+    if (exchangeError) throw toGoogleExchangeError(exchangeError);
+  } else if (params.access_token && params.refresh_token) {
+    // Fallback for projects where PKCE is unavailable on the device.
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: params.access_token,
+      refresh_token: params.refresh_token,
+    });
+    if (sessionError) throw toGoogleExchangeError(sessionError);
+  } else {
+    throw new Error('Google sign-in did not return a session. Please try again.');
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!sessionData.session) {
+    throw new Error('Google sign-in did not establish a session. Please try again.');
+  }
+
+  const session = await loadBoardPointSession(sessionData.session);
+  setAuthState({ session, hydrated: true, error: null });
+  return session;
+}
+
 export const authService: AuthService = {
   async signIn({ identifier, password, rememberMe }) {
     const normalizedIdentifier = identifier.trim();
@@ -414,7 +599,63 @@ export const authService: AuthService = {
   },
 
   async signInWithGoogle() {
-    throw new AuthNotConfiguredError('Google sign-in');
+    if (!googleSignInInFlight) {
+      googleSignInInFlight = performGoogleSignIn().finally(() => {
+        googleSignInInFlight = null;
+      });
+    }
+    return googleSignInInFlight;
+  },
+
+  async completeRenterProfile({ username, emergencyContact }) {
+    const normalizedUsername = username.trim().toLowerCase();
+    const trimmedContact = emergencyContact.trim();
+    if (!USERNAME_PATTERN.test(normalizedUsername)) {
+      throw new Error(
+        'Username must be 3-30 characters using letters, numbers, dots, underscores, or hyphens.',
+      );
+    }
+    if (!trimmedContact) {
+      throw new Error('Please add an emergency contact name and phone number.');
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('You are signed out. Please sign in again.');
+
+    // Pre-check gives a clear message before the unique index is hit.
+    const { data: usernameAvailable, error: availabilityError } = await supabase.rpc(
+      'username_available',
+      { p_username: normalizedUsername },
+    );
+    if (!availabilityError && usernameAvailable === false) {
+      throw new Error('That username is already taken. Please choose another one.');
+    }
+
+    // Only the user-writable columns are touched; role and status stay under
+    // database control so a Google account cannot elevate itself.
+    const { error } = await supabase
+      .from('profiles')
+      .update({ username: normalizedUsername, emergency_contact: trimmedContact })
+      .eq('id', userData.user.id);
+    if (error) {
+      if (error.code === '23505') {
+        throw new Error('That username is already taken. Please choose another one.');
+      }
+      if (error.code === '23514' || error.code === '22P02') {
+        throw new Error('That username isn’t available. Please choose a different one.');
+      }
+      console.error('Unable to finish the BoardPoint profile:', error);
+      throw new Error('We couldn’t save your profile. Please try again.');
+    }
+
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!data.session) throw new Error('Your session expired. Please sign in again.');
+
+    const session = await loadBoardPointSession(data.session);
+    setAuthState({ session, hydrated: true, error: null });
+    return session;
   },
 
   async signUp({ fullName, username, email, password, role = 'renter' }) {

@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { styles } from './ProfileAvatar.styles';
 
 type Props = {
   name: string;
+  /** Optional remote avatar URL (for example from Google sign-in). */
+  avatarUrl?: string | null;
   /** Diameter in px. Defaults to 44. */
   size?: number;
   onPress?: () => void;
@@ -16,8 +20,17 @@ function initials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-/** Circular initials avatar used in the dashboard header. */
-export function ProfileAvatar({ name, size = 44, onPress, accessibilityLabel }: Props) {
+/** Circular initials avatar (with optional photo) used in dashboard headers. */
+export function ProfileAvatar({
+  name,
+  avatarUrl,
+  size = 44,
+  onPress,
+  accessibilityLabel,
+}: Props) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
   const label = initials(name);
   const content = (
     <View
@@ -25,7 +38,16 @@ export function ProfileAvatar({ name, size = 44, onPress, accessibilityLabel }: 
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel ?? `${name} profile`}
     >
-      <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{label}</Text>
+      {showImage ? (
+        <Image
+          source={{ uri: avatarUrl as string }}
+          style={styles.image}
+          contentFit="cover"
+          onError={() => setFailedUrl(avatarUrl ?? null)}
+        />
+      ) : (
+        <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{label}</Text>
+      )}
     </View>
   );
 

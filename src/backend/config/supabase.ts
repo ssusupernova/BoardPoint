@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
+import { Platform } from "react-native";
 import "react-native-url-polyfill/auto";
 
 const configuredSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
@@ -92,6 +93,10 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // PKCE binds the OAuth authorization code to this client. On web the
+    // library must consume the `?code=` returned to /auth/callback; on native
+    // the code is exchanged manually from the deep link.
+    flowType: 'pkce',
+    detectSessionInUrl: Platform.OS === 'web',
   },
 });

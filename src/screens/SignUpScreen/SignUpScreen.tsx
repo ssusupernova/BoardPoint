@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GlassBackground } from '@/components/glass';
 import { AuthForm } from '@/components/auth/AuthForm/AuthForm';
 import { BrandHeader } from '@/components/auth/BrandHeader/BrandHeader';
 import { WelcomeHeader } from '@/components/auth/WelcomeHeader/WelcomeHeader';
@@ -70,9 +71,8 @@ export default function SignUpScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <GlassBackground style={styles.root}>
       <StatusBar style="dark" />
-      <View style={styles.decorativeCircle} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -231,6 +231,6 @@ export default function SignUpScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </GlassBackground>
   );
 }

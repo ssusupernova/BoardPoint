@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassBackground } from '@/components/glass';
 import { styles } from './ScreenContainer.styles';
 
 type Props = {
@@ -18,8 +19,8 @@ type Props = {
 };
 
 /**
- * Standard full-screen scaffold: warm background, dark status bar, safe-area
- * aware padding and the centered 520px-max content column.
+ * Standard full-screen scaffold: layered ivory/sky/cream glassmorphism
+ * canvas, dark status bar, safe-area padding, and centered 520px-max column.
  */
 export function ScreenContainer({
   children,
@@ -31,7 +32,7 @@ export function ScreenContainer({
   const padding = { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 };
 
   return (
-    <View style={[styles.root, style]}>
+    <GlassBackground style={[styles.root, style]}>
       <StatusBar style="dark" />
       {scroll ? (
         <ScrollView
@@ -47,6 +48,6 @@ export function ScreenContainer({
           <View style={styles.inner}>{children}</View>
         </View>
       )}
-    </View>
+    </GlassBackground>
   );
 }

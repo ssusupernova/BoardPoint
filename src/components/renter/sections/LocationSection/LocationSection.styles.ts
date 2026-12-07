@@ -1,84 +1,214 @@
-import { Platform, StyleSheet, type TextStyle } from 'react-native';
-import { colors, spacing, radii, fonts } from '@/theme';
+import { StyleSheet } from 'react-native';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
-
-/** Web-only: remove browser default focus outline; keep container styling. */
-const webInputReset =
-  Platform.OS === 'web'
-    ? ({
-        outlineStyle: 'solid',
-        outlineWidth: 0,
-        outlineColor: 'transparent',
-        boxShadow: 'none',
-      } as unknown as TextStyle)
-    : {};
 export const styles = StyleSheet.create({
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+  cityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    ...shadows.subtle,
+  },
+  cityLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  cityIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.glassSky,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cityLabel: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+  },
+  cityValue: {
+    fontFamily: fonts.medium,
+    fontSize: 14.5,
+    color: colors.textPrimary,
+    marginTop: 1,
+  },
+  lockedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.glassCream,
+  },
+  lockedText: {
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  searchBlock: {
+    marginTop: spacing.md,
+  },
+  fieldLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
     marginBottom: 8,
   },
-  field: {
+  suggestionsCard: {
+    marginTop: 8,
+    borderRadius: radii.lg,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    overflow: 'hidden',
+    ...shadows.card,
+  },
+  suggestionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 54,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
   },
-  fieldError: {
-    borderColor: colors.error,
-  },
-  icon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    height: '100%',
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    color: colors.textPrimary,
-    paddingVertical: 0,
-    ...webInputReset,
-  },
-  locationButton: {
-    marginTop: spacing.sm,
-    height: 46,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  locationButtonPressed: {
+  suggestionRowPressed: {
     backgroundColor: colors.surfacePressed,
   },
-  locationButtonDisabled: {
-    opacity: 0.6,
+  suggestionCopy: {
+    flex: 1,
   },
-  locationLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+  suggestionName: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
-    letterSpacing: 0.2,
+  },
+  suggestionMeta: {
+    fontFamily: fonts.regular,
+    fontSize: 11.5,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  suggestionDivider: {
+    height: 1,
+    backgroundColor: 'rgba(74, 52, 37, 0.08)',
+    marginHorizontal: 14,
+  },
+  suggestionStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 14,
+  },
+  suggestionStatusText: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  radiusHeader: {
+    marginTop: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  radiusValuePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.glassSky,
+  },
+  radiusValueText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.infoText,
+  },
+  radiusRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  radiusChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    minHeight: 38,
+    borderRadius: radii.full,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    justifyContent: 'center',
+  },
+  radiusChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  radiusChipText: {
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    color: colors.textPrimary,
+  },
+  radiusChipTextActive: {
+    color: colors.ivory,
   },
   mapWrap: {
-    marginTop: spacing.md,
-  },
-  hint: {
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.textSecondary,
-    marginTop: 6,
-  },
-  radiusWrap: {
     marginTop: spacing.lg,
+  },
+  mapHint: {
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    color: colors.textSecondary,
+    marginTop: 8,
+  },
+  selectedCard: {
+    marginTop: spacing.md,
+    padding: 14,
+    borderRadius: radii.lg,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    ...shadows.subtle,
+  },
+  selectedCardError: {
+    borderColor: colors.error,
+    backgroundColor: colors.errorBg,
+  },
+  selectedCopy: {
+    flex: 1,
+  },
+  selectedTitle: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    color: colors.textPrimary,
+  },
+  selectedSub: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 11.5,
+    color: colors.textSecondary,
+  },
+  returnButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radii.full,
+    backgroundColor: colors.primary,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
+  returnButtonText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.ivory,
   },
 });

@@ -1,5 +1,6 @@
 import { dashboardForRole, routes } from '@/routes';
 import { authService } from '@/services/auth';
+import { resolvePostAuthRoute } from '@/services/authNavigation';
 import { toErrorMessage } from '@/utils/errors';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -136,6 +137,7 @@ export function useSignUp(role: SignUpRole) {
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const submittingRef = useRef(false);
+  const googleSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (cooldownRemaining <= 0) return;
@@ -324,18 +326,22 @@ export function useSignUp(role: SignUpRole) {
   ]);
 
   const handleGoogleSignUp = useCallback(async () => {
-    if (submittingRef.current || googleLoading) return;
+    if (submittingRef.current || googleSubmittingRef.current || cooldownRemaining > 0) return;
+    googleSubmittingRef.current = true;
     setErrorMessage(null);
     setGoogleLoading(true);
     try {
-      await authService.signInWithGoogle();
-      router.replace(dashboardForRole(undefined));
+      // null means the user cancelled, or the browser is redirecting to Google.
+      const session = await authService.signInWithGoogle();
+      if (!session) return;
+      router.replace(await resolvePostAuthRoute(session));
     } catch (err) {
-      Alert.alert('Unable to continue with Google', toErrorMessage(err));
+      setErrorMessage(toErrorMessage(err));
     } finally {
+      googleSubmittingRef.current = false;
       setGoogleLoading(false);
     }
-  }, [googleLoading]);
+  }, [cooldownRemaining]);
 
   return {
     fullName,

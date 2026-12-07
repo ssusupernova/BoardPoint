@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { BoardPointLogo } from '@/components/common/BoardPointLogo';
 import { colors } from '@/theme';
 import { styles } from './BrandHeader.styles';
 
-/** Colors the mark needs; lets alternate palettes (e.g. landlord) reuse it. */
+/** Colors the wordmark needs; lets alternate palettes reuse it safely. */
 export type BrandPalette = {
   logoBackground: string;
   logoIcon: string;
@@ -15,26 +15,26 @@ export type BrandPalette = {
 type Props = {
   /** Small uppercase strap-line under the wordmark. */
   subtitle?: string;
-  /** Optional trailing slot (e.g. a profile avatar). */
+  /** Optional trailing slot (e.g. a profile avatar or icon button). */
   trailing?: ReactNode;
   size?: 'md' | 'sm';
-  /** Palette override; defaults to the global BoardPoint colors. */
+  /** Palette override; defaults to the official BoardPoint dark brown / muted brown colors. */
   palette?: BrandPalette;
 };
 
 const SIZES = {
-  md: { logo: 48, icon: 26, brand: 26, subtitle: 11, tracking: 1.6 },
-  sm: { logo: 44, icon: 22, brand: 25, subtitle: 10, tracking: 1.4 },
+  md: { logo: 46, brand: 23, subtitle: 10.5, tracking: 1.4 },
+  sm: { logo: 40, brand: 20, subtitle: 9.5, tracking: 1.2 },
 } as const;
 
 const DEFAULT_PALETTE: BrandPalette = {
-  logoBackground: colors.primary,
-  logoIcon: colors.onPrimary,
+  logoBackground: colors.ivory,
+  logoIcon: colors.primary,
   brand: colors.textPrimary,
   subtitle: colors.textSecondary,
 };
 
-/** Shared BoardPoint wordmark: round logo, brand name and strap-line. */
+/** Shared BoardPoint wordmark using the official logo and Poppins typography. */
 export function BrandHeader({
   subtitle = 'RENTAL OPERATIONS, MAPPED',
   trailing,
@@ -46,20 +46,7 @@ export function BrandHeader({
   return (
     <View style={styles.container}>
       <View style={styles.left}>
-        <View
-          style={[
-            styles.logo,
-            {
-              width: s.logo,
-              height: s.logo,
-              borderRadius: s.logo / 2,
-              backgroundColor: palette.logoBackground,
-            },
-          ]}
-          accessibilityElementsHidden
-        >
-          <Ionicons name="location" size={s.icon} color={palette.logoIcon} />
-        </View>
+        <BoardPointLogo size={s.logo} />
         <View style={styles.copy}>
           <Text
             style={[styles.brand, { fontSize: s.brand, color: palette.brand }]}

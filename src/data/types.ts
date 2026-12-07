@@ -34,6 +34,21 @@ export interface RenterRoom {
   distanceFromLabel?: string;
   /** Optional photo; a token-based placeholder renders when omitted. */
   imageUri?: string;
+  /** Full gallery URIs (room photos followed by property photos). */
+  galleryUris?: string[];
+  /** Listing/property description. */
+  description?: string;
+  /** Property house rules (from Supabase `house_rules`). */
+  houseRules?: string[];
+  /** Property street/barangay address line. */
+  addressLine?: string;
+  /** Short barangay/city label for compact browsing cards. */
+  barangayLabel?: string;
+  /** Property latitude/longitude when pinned by landlord. */
+  latitude?: number | null;
+  longitude?: number | null;
+  /** Public landlord/contact display name when provided on the property. */
+  landlordName?: string;
   /** Whether the renter has bookmarked this room. */
   isFavorite?: boolean;
   /** Marketplace category used to group recommendation carousels. */

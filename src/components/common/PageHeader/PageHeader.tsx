@@ -1,39 +1,47 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors } from '@/theme';
+import { Text, View } from 'react-native';
+import { GlassIconButton } from '@/components/glass';
 import { styles } from './PageHeader.styles';
 
 type Props = {
   title: string;
   subtitle?: string;
-  /** When provided, a circular back button renders before the title. */
+  /** When provided, a circular frosted glass back button renders before the title. */
   onBack?: () => void;
   trailing?: ReactNode;
+  centered?: boolean;
 };
 
-/** Page title row used by renter sub-pages, with optional back button. */
-export function PageHeader({ title, subtitle, onBack, trailing }: Props) {
+/** Page title row used by renter sub-pages, with optional circular glass back button. */
+export function PageHeader({ title, subtitle, onBack, trailing, centered = false }: Props) {
   return (
     <View style={styles.container}>
       {onBack ? (
-        <Pressable
+        <GlassIconButton
+          icon="chevron-back"
           onPress={onBack}
-          accessibilityRole="button"
           accessibilityLabel="Go back"
-          hitSlop={8}
-          style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
-        >
-          <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
-        </Pressable>
+          size={44}
+          iconSize={20}
+        />
+      ) : centered ? (
+        <View style={styles.spacer} />
       ) : null}
 
-      <View style={styles.copy}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <View style={[styles.copy, centered && styles.copyCentered]}>
+        <Text style={[styles.title, centered && styles.titleCentered]} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[styles.subtitle, centered && styles.titleCentered]}>{subtitle}</Text>
+        ) : null}
       </View>
 
-      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+      {trailing ? (
+        <View style={styles.trailing}>{trailing}</View>
+      ) : centered ? (
+        <View style={styles.spacer} />
+      ) : null}
     </View>
   );
 }

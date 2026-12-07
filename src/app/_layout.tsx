@@ -1,4 +1,5 @@
 import { useAuthSession } from '@/services/auth';
+import { needsRenterProfileCompletion } from '@/services/authNavigation';
 import {
   Poppins_400Regular,
   Poppins_500Medium,
@@ -32,6 +33,7 @@ function RootNavigator() {
   const { session } = useAuthSession();
   const role = session?.user.role;
   const isAdmin = role === 'super_admin';
+  const needsProfileCompletion = !!session && needsRenterProfileCompletion(session);
 
   return (
     <Stack
@@ -40,7 +42,11 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={!!session}>
+      <Stack.Protected guard={needsProfileCompletion}>
+        <Stack.Screen name="complete-profile" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={!!session && !needsProfileCompletion}>
         <Stack.Screen name="home" />
       </Stack.Protected>
 
@@ -48,21 +54,24 @@ function RootNavigator() {
       <Stack.Protected guard={isAdmin}>
         <Stack.Screen name="admin" />
       </Stack.Protected>
-      
+
       <Stack.Protected guard={!session}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)/sign-in" />
         <Stack.Screen name="(auth)/choose-role" />
         <Stack.Screen name="(auth)/sign-up" />
         <Stack.Screen name="(auth)/landlord-verification-start" />
       </Stack.Protected>
 
-      <Stack.Protected guard={!!session && role === 'renter'}>
+      <Stack.Protected guard={!!session && role === 'renter' && !needsProfileCompletion}>
         <Stack.Screen name="renter" />
       </Stack.Protected>
 
       <Stack.Protected guard={!!session && role === 'landlord'}>
         <Stack.Screen name="landlord" />
       </Stack.Protected>
+
+      <Stack.Screen name="auth/callback" />
     </Stack>
   );
 }

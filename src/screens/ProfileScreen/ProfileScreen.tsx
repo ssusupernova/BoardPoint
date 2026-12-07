@@ -63,7 +63,7 @@ export default function ProfileScreen() {
       subtitle="Keep your details and tenancy up to date."
     >
       <View style={styles.hero}>
-        <ProfileAvatar name={fullName} size={76} />
+        <ProfileAvatar name={fullName} avatarUrl={session.user.avatarUrl} size={76} />
         <Text style={styles.name}>{fullName}</Text>
         {!loading ? (
           <View style={styles.verifyBadge}>

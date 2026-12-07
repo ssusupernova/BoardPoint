@@ -286,6 +286,7 @@ export default function LandlordDashboardScreen() {
 
                 <ProfileAvatar
                   name={session?.user?.fullName ?? 'Landlord'}
+                  avatarUrl={session?.user?.avatarUrl}
                   size={42}
                   onPress={() => router.push(routes.landlordProfile)}
                   accessibilityLabel="Open profile"

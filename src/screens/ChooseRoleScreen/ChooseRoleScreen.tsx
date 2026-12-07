@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GlassBackground } from '@/components/glass';
 import { BrandHeader } from '@/components/auth/BrandHeader';
 import { RoleCard, type UserRole } from '@/components/auth/RoleCard';
 import { SignupPrompt } from '@/components/auth/SignupPrompt';
@@ -31,10 +32,8 @@ export default function ChooseRoleScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <GlassBackground style={styles.root}>
       <StatusBar style="dark" />
-      <View style={styles.decorativeTopRight} />
-      <View style={styles.decorativeBottomLeft} />
 
       <ScrollView
         style={styles.flex}
@@ -109,6 +108,6 @@ export default function ChooseRoleScreen() {
           />
         </View>
       </ScrollView>
-    </View>
+    </GlassBackground>
   );
 }

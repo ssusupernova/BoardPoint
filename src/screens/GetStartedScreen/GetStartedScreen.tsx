@@ -1,0 +1,91 @@
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoardPointLogo } from '@/components/common/BoardPointLogo';
+import { routes } from '@/routes';
+import { styles } from './GetStartedScreen.styles';
+
+const HERO_PHOTO = require('../../../assets/images/get-started-background.jpg');
+
+export default function GetStartedScreen() {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={styles.root}>
+      <StatusBar style="light" />
+
+      <Image
+        source={HERO_PHOTO}
+        style={styles.photo}
+        contentFit="cover"
+        accessibilityLabel="Modern boarding house interior with wooden staircase and natural daylight"
+      />
+
+      <LinearGradient
+        colors={['rgba(38, 25, 17, 0.35)', 'rgba(38, 25, 17, 0)']}
+        style={styles.topVeil}
+        pointerEvents="none"
+      />
+
+      <View style={[styles.topBar, { paddingTop: insets.top + 14 }]}>
+        <View style={styles.brandPill}>
+          <BoardPointLogo size={30} />
+          <Text style={styles.brandName}>BoardPoint</Text>
+        </View>
+      </View>
+
+      <View style={styles.spacer} />
+
+      <View style={styles.overlayOuter}>
+        <View style={styles.overlayGlass}>
+          {Platform.OS !== 'web' ? (
+            <BlurView
+              intensity={42}
+              tint="dark"
+              experimentalBlurMethod="dimezisBlurView"
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
+          <LinearGradient
+            colors={['rgba(54, 37, 25, 0.14)', 'rgba(42, 28, 19, 0.56)']}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+
+          <View style={[styles.overlayInner, { paddingBottom: Math.max(insets.bottom + 18, 28) }]}>
+            <Text style={styles.headline}>
+              {'Find Your Perfect\nBoarding House'}
+            </Text>
+
+            <Text style={styles.subtitle}>
+              Discover comfortable spaces curated for your lifestyle and budget.
+            </Text>
+
+            <Pressable
+              onPress={() => router.push(routes.chooseRole)}
+              accessibilityRole="button"
+              accessibilityLabel="Get Started"
+              style={({ pressed }) => [styles.ctaButton, pressed && styles.ctaPressed]}
+            >
+              <Text style={styles.ctaText}>Get Started</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push(routes.signIn)}
+              accessibilityRole="button"
+              accessibilityLabel="Already have an account? Sign in"
+              style={({ pressed }) => [styles.signInRow, pressed && styles.signInPressed]}
+            >
+              <Text style={styles.signInPrompt}>Already have an account? </Text>
+              <Text style={styles.signInAction}>Sign in</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}

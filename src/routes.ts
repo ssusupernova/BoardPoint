@@ -13,10 +13,13 @@ export function href(path: string | Href): Href {
 }
 
 export const routes = {
-  signIn: href('/'),
+  getStarted: href('/'),
+  signIn: href('/sign-in'),
   chooseRole: href('/choose-role'),
   signUp: href('/sign-up'),
   forgotPassword: href('/forgot-password'),
+  oauthCallback: href('/auth/callback'),
+  completeProfile: href('/complete-profile'),
   landlordVerificationStart: href('/landlord-verification-start'),
   renterDashboard: href('/renter'),
   preferences: href('/renter/preferences'),
@@ -37,6 +40,8 @@ export const routes = {
   renterPaymentMethods: href('/renter/payment-methods'),
   renterProfileEdit: href('/renter/profile-edit'),
   renterRoom: (id: string) => href(`/renter/rooms/${id}`),
+  renterRequestSummary: (id: string) =>
+    href(`/renter/rooms/request?id=${encodeURIComponent(id)}`),
   renterReceipt: (id: string) => href(`/renter/receipts/${id}`),
   renterSetting: (section: string) => href(`/renter/settings/${section}`),
   landlordDashboard: href('/landlord'),

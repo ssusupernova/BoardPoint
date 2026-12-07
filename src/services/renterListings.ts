@@ -190,14 +190,31 @@ function mapListing(
       : 0;
   const propertyImages = propertyPhotos(property);
   const roomImages = roomPhotos(room);
-  const imageUri = roomImages[0] ?? propertyImages[0];
+  const galleryUris = [...new Set([...roomImages, ...propertyImages])];
+  const imageUri = galleryUris[0];
   const labels = amenityLabels(property, room);
+  const rules = houseRuleLabels(property);
+  const barangay = (property.barangay ?? '').trim();
+  const city = (property.city ?? '').trim();
+  const barangayLabel = [barangay, city].filter(Boolean).join(', ') || areaLabel(property);
+  const description = (room.description ?? '').trim() || (property.description ?? '').trim() || undefined;
+  const contactName =
+    typeof (property as DbPropertyRow & { contact_name?: unknown }).contact_name === 'string'
+      ? ((property as DbPropertyRow & { contact_name?: string }).contact_name ?? '').trim()
+      : '';
 
   return {
     id: room.id,
     title: `${(property.name ?? 'Property').trim()} · ${(room.label ?? 'Room').trim()}`,
     propertyName: (property.name ?? '').trim(),
     area: areaLabel(property),
+    addressLine: (property.address ?? '').trim() || areaLabel(property),
+    barangayLabel,
+    description,
+    houseRules: rules,
+    latitude,
+    longitude,
+    landlordName: contactName || undefined,
     roomType: roomTypeLabel(room),
     price: numberValue(room.monthly_rent ?? room.rent),
     distanceKm,
@@ -211,6 +228,7 @@ function mapListing(
     amenities: labels,
     availabilityLabel: 'Available now',
     imageUri,
+    galleryUris,
     category: categoryFor(property, room),
     landlordId: property.landlord_id,
     propertyId: property.id,

@@ -1,8 +1,6 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
-import { colors, spacing, radii, fonts } from '@/theme';
+import { colors, spacing, radii, fonts, shadows } from '@/theme';
 
-
-/** Web-only: remove browser default focus outline; keep container styling. */
 const webInputReset =
   Platform.OS === 'web'
     ? ({
@@ -12,10 +10,11 @@ const webInputReset =
         boxShadow: 'none',
       } as unknown as TextStyle)
     : {};
+
 export const styles = StyleSheet.create({
   label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
     marginBottom: 8,
   },
@@ -24,10 +23,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     height: 54,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.glassBorder,
+    ...shadows.subtle,
   },
   fieldError: {
     borderColor: colors.error,
@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
   peso: {
     fontFamily: fonts.semibold,
     fontSize: 16,
-    color: colors.textSecondary,
+    color: colors.primary,
     marginRight: 6,
   },
   input: {
@@ -45,14 +45,6 @@ export const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textPrimary,
     paddingVertical: 0,
-    marginRight: 8,
     ...webInputReset,
-  },
-  error: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.error,
-    marginTop: 6,
-    lineHeight: 18,
   },
 });

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { spacing } from '@/theme';
+import { fonts, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -11,21 +11,17 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 1,
   },
-  logo: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   copy: {
     marginLeft: spacing.md,
     flexShrink: 1,
   },
   brand: {
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontFamily: fonts.semibold,
+    letterSpacing: -0.3,
   },
   subtitle: {
-    marginTop: 2,
-    fontWeight: '700',
+    marginTop: 1,
+    fontFamily: fonts.medium,
   },
   trailing: {
     marginLeft: 'auto',

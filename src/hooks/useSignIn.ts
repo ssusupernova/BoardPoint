@@ -2,11 +2,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import { authService, useAuthSession } from '@/services/auth';
-import { loadChecklist } from '@/services/checklist';
+import { resolvePostAuthRoute } from '@/services/authNavigation';
 import { dashboardForRole, routes } from '@/routes';
 import { toErrorMessage } from '@/utils/errors';
 import type { UserRole } from '@/services/auth';
-import { getLandlordVerification } from '@/services/landlordVerification';
 
 /** Where a signed-in role lands after auth. */
 export function homeForRole(role: UserRole) {
@@ -47,25 +46,7 @@ export function useSignIn() {
         password,
         rememberMe,
       });
-      if (session.user.role === 'renter') {
-        // First-time renters complete the preferences checklist before landing
-        // on the dashboard; returning renters go straight home.
-        const checklist = await loadChecklist(session.user.id);
-        router.replace(checklist ? routes.renterDashboard : routes.preferences);
-        return;
-      }
-      if (session.user.role === 'landlord') {
-        const verification = await getLandlordVerification(session.user.id);
-        if (verification.status === 'approved') {
-          router.replace(routes.landlordDashboard);
-        } else if (verification.status === 'pending' || verification.status === 'under_review') {
-          router.replace(routes.landlordVerificationPending);
-        } else {
-          router.replace(routes.landlordVerification);
-        }
-        return;
-      }
-      router.replace(homeForRole(session.user.role));
+      router.replace(await resolvePostAuthRoute(session));
     } catch (err) {
       setErrorMessage(toErrorMessage(err));
     } finally {
@@ -93,11 +74,12 @@ export function useSignIn() {
     setGoogleLoading(true);
     setErrorMessage(null);
     try {
-      await authService.signInWithGoogle();
-      // TODO(auth): replace with an authenticated home route once OAuth returns a session.
-      Alert.alert('Welcome back', 'You will be taken to your BoardPoint dashboard.');
+      // null means the user cancelled, or the browser is redirecting to Google.
+      const session = await authService.signInWithGoogle();
+      if (!session) return;
+      router.replace(await resolvePostAuthRoute(session));
     } catch (err) {
-      Alert.alert('Unable to continue with Google', toErrorMessage(err));
+      setErrorMessage(toErrorMessage(err));
     } finally {
       googleSubmittingRef.current = false;
       setGoogleLoading(false);

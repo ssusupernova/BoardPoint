@@ -14,8 +14,8 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
-  /** Trailing icon; defaults to a forward arrow. */
-  icon?: ComponentProps<typeof Ionicons>['name'];
+  /** Trailing icon; defaults to a forward arrow. Pass `null` for a plain capsule. */
+  icon?: ComponentProps<typeof Ionicons>['name'] | null;
 };
 
 export function PrimaryButton({
@@ -46,7 +46,9 @@ export function PrimaryButton({
       ) : (
         <>
           <Text style={styles.label}>{label}</Text>
-          <Ionicons name={icon} size={18} color={colors.onPrimary} style={styles.arrow} />
+          {icon ? (
+            <Ionicons name={icon} size={18} color={colors.onPrimary} style={styles.arrow} />
+          ) : null}
         </>
       )}
     </Pressable>

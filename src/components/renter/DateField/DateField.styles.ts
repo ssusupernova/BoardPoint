@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing, radii, fonts } from '@/theme';
+import { colors, spacing, radii, fonts, shadows } from '@/theme';
 
 export const styles = StyleSheet.create({
   label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
     marginBottom: 8,
   },
@@ -14,10 +14,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     height: 54,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.glassBorder,
+    ...shadows.subtle,
   },
   fieldError: {
     borderColor: colors.error,
@@ -34,12 +35,5 @@ export const styles = StyleSheet.create({
   },
   placeholder: {
     color: colors.textDisabled,
-  },
-  error: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.error,
-    marginTop: 6,
-    lineHeight: 18,
   },
 });

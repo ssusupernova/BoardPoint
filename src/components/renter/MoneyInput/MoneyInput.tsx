@@ -3,7 +3,6 @@ import {
   TextInput,
   View,
   type TextInputProps } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors
 } from '@/theme';
 import { formatNumber } from '@/utils/date';
@@ -39,7 +38,6 @@ export function MoneyInput({ label, value, onChangeText, placeholder = '0', erro
           inputMode="numeric"
           accessibilityLabel={label}
         />
-        <Ionicons name="cash-outline" size={18} color={colors.textDisabled} />
       </View>
       <FieldError error={error} />
     </View>

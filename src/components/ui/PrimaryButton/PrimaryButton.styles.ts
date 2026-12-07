@@ -1,13 +1,15 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing, radii, fonts } from '@/theme';
+import { colors, spacing, radii, fonts, shadows } from '@/theme';
 
 export const styles = StyleSheet.create({
   button: {
-    height: 56,
-    borderRadius: radii.lg,
+    height: 54,
+    borderRadius: radii.full,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    ...shadows.subtle,
   },
   buttonPressed: {
     backgroundColor: colors.primaryPressed,
@@ -16,10 +18,10 @@ export const styles = StyleSheet.create({
     opacity: 0.55,
   },
   label: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontFamily: fonts.medium,
+    fontSize: 15.5,
     color: colors.onPrimary,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   arrow: {
     position: 'absolute',
