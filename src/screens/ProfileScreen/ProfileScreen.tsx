@@ -1,6 +1,3 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
 import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
@@ -12,8 +9,11 @@ import { routes } from '@/routes';
 import { authService, useAuthSession } from '@/services/auth';
 import { useRenterContact } from '@/services/profile';
 import { useRenterBillingState } from '@/services/renterBilling';
-import { MONTH_ABBRS, parseISODate } from '@/utils/date';
 import { formatPeso } from '@/utils/currency';
+import { MONTH_ABBRS, parseISODate } from '@/utils/date';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 import { styles } from './ProfileScreen.styles';
 
 function formatLeasePeriod(startIso: string, endIso: string): string {
@@ -59,7 +59,7 @@ export default function ProfileScreen() {
   return (
     <RenterScreen
       active="profile"
-      title="Your profile"
+      title="profile"
       subtitle="Keep your details and tenancy up to date."
     >
       <View style={styles.hero}>
@@ -84,10 +84,30 @@ export default function ProfileScreen() {
           onAction={() => router.push(routes.renterProfileEdit)}
         />
         <View style={styles.panel}>
-          <DetailRow label="Full name" value={fullName} />
-          <DetailRow label="Email" value={email} />
-          <DetailRow label="Mobile" value={contact.mobile} />
-          <DetailRow label="Emergency contact" value={contact.emergencyContact} />
+          <DetailRow
+            label="Full name"
+            value={fullName}
+          />
+
+          <DetailRow
+            label="Username"
+            value={session.user.username}
+          />
+
+          <DetailRow
+            label="Email"
+            value={email}
+          />
+
+          <DetailRow
+            label="Mobile"
+            value={contact.mobile}
+          />
+
+          <DetailRow
+            label="Emergency contact"
+            value={contact.emergencyContact}
+          />
         </View>
       </View>
 
@@ -144,26 +164,6 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
-      <View style={styles.section}>
-        <SectionHeader title="Your search" />
-        <View style={styles.panel}>
-          <SettingRow
-            icon="list-outline"
-            label="My room requests"
-            onPress={() => router.push(routes.renterApplications)}
-          />
-          <SettingRow
-            icon="options-outline"
-            label="Room preferences"
-            onPress={() => router.push(routes.preferences)}
-          />
-          <SettingRow
-            icon="sparkles-outline"
-            label="Recommended rooms"
-            onPress={() => router.push(routes.renterRecommended)}
-          />
-        </View>
-      </View>
 
       <View style={styles.section}>
         <SectionHeader title="Account & support" />

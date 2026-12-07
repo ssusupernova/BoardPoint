@@ -1,5 +1,5 @@
-import { StyleSheet } from 'react-native';
 import { colors, fonts, radii, spacing } from '@/theme';
+import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   bar: {
@@ -48,11 +48,12 @@ export const styles = StyleSheet.create({
     lineHeight: 13,
     color: colors.onPrimary,
   },
-  label: {
-    fontFamily: fonts.medium,
-    fontSize: 11,
-    letterSpacing: 0.1,
-  },
+label: {
+  fontFamily: fonts.medium,
+  fontSize: 10,
+  letterSpacing: 0,
+  textAlign: 'center',
+},
   labelActive: {
     fontFamily: fonts.semibold,
   },

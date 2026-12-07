@@ -1,11 +1,11 @@
-import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { routes } from '@/routes';
 import { useUnreadCount } from '@/services/notifications';
 import { colors } from '@/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, type Href } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from './BottomNavigation.styles';
 
 export type RenterTab = 'home' | 'saved' | 'alerts' | 'payments' | 'profile';
@@ -21,7 +21,12 @@ type TabConfig = {
 const TABS: TabConfig[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home', route: routes.renterDashboard as Href },
   { key: 'saved', label: 'Saved', icon: 'bookmark-outline', activeIcon: 'bookmark', route: routes.renterSaved as Href },
-  { key: 'alerts', label: 'Alerts', icon: 'notifications-outline', activeIcon: 'notifications', route: routes.renterAlerts as Href },
+{
+  key: 'alerts',
+  label: 'Notifications',
+  icon: 'notifications-outline',
+  activeIcon: 'notifications',
+  route: routes.renterAlerts as Href},
   { key: 'payments', label: 'Payments', icon: 'card-outline', activeIcon: 'card', route: routes.renterPayments as Href },
   { key: 'profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person', route: routes.renterProfile as Href },
 ];

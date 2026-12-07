@@ -1,12 +1,12 @@
-import { Pressable, Text, View } from 'react-native';
-import { Image } from 'expo-image';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import type { RenterRoom } from '@/data/mock';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { estimateTravelMinutes, formatTravelDuration } from '@/utils/distance';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { Pressable, Text, View } from 'react-native';
 import { styles } from './RoomListingCard.styles';
 
 type Props = {
@@ -29,8 +29,13 @@ export function RoomListingCard({ room, isFavorite, onToggleFavorite, onViewRoom
     estimateTravelMinutes(room.distanceKm, 'vehicle'),
   );
 
-  return (
-    <View style={styles.card}>
+return (
+  <Pressable
+    style={styles.card}
+    onPress={onViewRoom}
+    accessibilityRole="button"
+    accessibilityLabel={`View room ${room.title}`}
+  >
       <View style={styles.media}>
         {room.imageUri ? (
           <Image
@@ -116,6 +121,6 @@ export function RoomListingCard({ room, isFavorite, onToggleFavorite, onViewRoom
           />
         </View>
       </View>
-    </View>
+  </Pressable>
   );
 }
