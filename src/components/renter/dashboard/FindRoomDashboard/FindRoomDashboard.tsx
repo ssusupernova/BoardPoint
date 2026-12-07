@@ -8,7 +8,8 @@ import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
-import { recommendRooms } from '@/services/recommendations';
+import { personalizedRecommendations } from '@/services/personalizedRecommendations';
+import { useRoomInteractions } from '@/services/roomInteractions';
 import { useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { styles } from './FindRoomDashboard.styles';
@@ -33,12 +34,15 @@ const STEPS: { title: string; text: string }[] = [
 export function FindRoomDashboard({ userId }: Props) {
   const router = useRouter();
   const favoriteIds = useFavoriteRoomIds();
+  const { interactions } = useRoomInteractions();
   const { listings, checklist, loading, error, reload } = useRenterListingsState();
 
-  const topPicks = useMemo(
-    () => (checklist ? recommendRooms(listings, checklist).slice(0, 6) : []),
-    [listings, checklist],
-  );
+  const topPicks = useMemo(() => {
+    if (!checklist) return { rooms: [], hasHistory: false };
+    return personalizedRecommendations(listings, checklist, interactions, favoriteIds);
+  }, [listings, checklist, interactions, favoriteIds]);
+
+  const picks = topPicks.rooms.slice(0, 6);
 
   return (
     <>
@@ -103,8 +107,12 @@ export function FindRoomDashboard({ userId }: Props) {
         ) : (
           <RecommendationSection
             title="Top picks for you"
-            subtitle="Based on your preferences — refine them anytime."
-            rooms={topPicks}
+            subtitle={
+              topPicks.hasHistory
+                ? 'Tailored to the rooms you have explored — keep browsing to sharpen it.'
+                : 'Based on your preferences — refine them anytime.'
+            }
+            rooms={picks}
             favoriteIds={favoriteIds}
             onToggleFavorite={(roomId) => void toggleFavoriteRoom(roomId)}
             onOpenRoom={(room) => router.push(routes.renterRoom(room.id))}

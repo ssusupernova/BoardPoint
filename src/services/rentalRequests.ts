@@ -291,58 +291,6 @@ async function persist(): Promise<void> {
   await storageSet(storageKeyFor(userId), JSON.stringify(requests));
 }
 
-<<<<<<< HEAD
-function acceptanceTimestamp(date: Date): string {
-  const hours = date.getHours();
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  const period = hours >= 12 ? 'PM' : 'AM';
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${date.getDate()} ${MONTH_ABBRS[date.getMonth()]} ?? ${hour12}:${minutes} ${period}`;
-}
-
-function acceptanceNotification(request: RentalRequest, decidedAt: string): AppNotification {
-  return {
-    id: `notif-accepted-${request.id}`,
-    category: 'rent',
-    day: 'today',
-    timestampLabel: acceptanceTimestamp(new Date()),
-    title: 'Rental request accepted',
-    description: `Your request for ${request.roomTitle} at ${request.propertyName} was accepted. Welcome home!`,
-    statusLabel: 'Confirmed',
-    read: false,
-  };
-}
-
-/**
- * Move a pending request to Confirmed (the mock landlord approving it) and drop
- * an acceptance notification into the alerts feed. No-op for already-decided
- * requests so the timer and the persisted state can't double-fire.
- */
-async function confirmRequest(id: string): Promise<void> {
-  const target = requests.find((request) => request.id === id);
-  if (!target || target.status !== 'Pending') return;
-
-  const decidedAt = toISODate(new Date());
-  const decided: RentalRequest = { ...target, status: 'Confirmed', decidedAt };
-  setRequests(requests.map((request) => (request.id === id ? decided : request)));
-  await Promise.all([
-    persist(),
-    addNotification(acceptanceNotification(decided, decidedAt)),
-  ]);
-}
-
-/** Schedule the mock approval for a pending request (idempotent per id). */
-function scheduleConfirm(id: string): void {
-  if (confirmTimers.has(id)) return;
-  const timer = setTimeout(() => {
-    confirmTimers.delete(id);
-    void confirmRequest(id);
-  }, AUTO_ACCEPT_MS);
-  confirmTimers.set(id, timer);
-}
-
-=======
->>>>>>> momay
 /**
  * Submit a rental request for a room. If the room already has an active
  * request (pending or confirmed) it is returned unchanged so the action is
@@ -406,11 +354,7 @@ export interface MirrorRentalRequestInput {
   roomId: string;
   roomTitle: string;
   propertyName: string;
-<<<<<<< HEAD
-  address: string;
-=======
   address?: string;
->>>>>>> momay
   monthlyRent: number;
   status: RentalRequestStatus;
   /** Date-only (yyyy-mm-dd) the request was submitted. */
@@ -433,11 +377,7 @@ export async function mirrorRentalRequest(input: MirrorRentalRequestInput): Prom
     roomId: input.roomId,
     roomTitle: input.roomTitle,
     propertyName: input.propertyName,
-<<<<<<< HEAD
-    address: input.address,
-=======
     address: input.address ?? '',
->>>>>>> momay
     monthlyRent: input.monthlyRent,
     status: input.status,
     submittedAt: input.submittedAt,

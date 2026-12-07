@@ -1,19 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ImageGallery } from '@/components/common/ImageGallery/ImageGallery';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
-<<<<<<< HEAD
-import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import { renterMockRooms } from '@/data/mock';
-=======
 import type { RenterListing } from '@/data/renter';
->>>>>>> momay
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
 import { loadChecklist, type RenterChecklist } from '@/services/checklist';
@@ -26,6 +21,7 @@ import {
   useRoomRequestState,
 } from '@/services/rentalRequests';
 import { fetchRoomListing, type ListingDistanceOrigin } from '@/services/renterListings';
+import { recordRoomView } from '@/services/roomInteractions';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { toErrorMessage } from '@/utils/errors';
@@ -122,6 +118,14 @@ export default function RoomDetailScreen() {
     }
   };
 
+  const viewedRoomRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!id || !renterId || !listing) return;
+    if (viewedRoomRef.current === id) return;
+    viewedRoomRef.current = id;
+    void recordRoomView(id);
+  }, [id, renterId, listing]);
+
   const requestClosedReason = !renterId
     ? 'Sign in with a renter account to send a rental request.'
     : listing && !listing.available
@@ -207,15 +211,18 @@ export default function RoomDetailScreen() {
     <ScreenContainer>
       <PageHeader title="Room details" onBack={() => goBackOr(routes.renterRooms)} />
 
-      <View style={styles.media}>
-        {listing.imageUri ? (
-          <Image source={{ uri: listing.imageUri }} style={styles.image} contentFit="cover" />
-        ) : (
-          <View style={styles.placeholder}>
-            <Ionicons name="bed-outline" size={46} color={colors.primary} />
-          </View>
-        )}
-
+      <ImageGallery
+        photos={
+          listing.photoUris && listing.photoUris.length > 0
+            ? listing.photoUris
+            : listing.imageUri
+              ? [listing.imageUri]
+              : []
+        }
+        style={styles.media}
+        imageStyle={styles.image}
+        accessibilityLabel={`View photos of ${listing.title}`}
+      >
         {listing.availabilityLabel ? (
           <View style={styles.availability}>
             <Ionicons name="calendar-outline" size={12} color={colors.primary} />
@@ -237,7 +244,7 @@ export default function RoomDetailScreen() {
             color={colors.primary}
           />
         </Pressable>
-      </View>
+      </ImageGallery>
 
       <View style={styles.head}>
         <Text style={styles.title}>{listing.title}</Text>

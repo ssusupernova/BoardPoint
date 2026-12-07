@@ -8,7 +8,7 @@ import { RecommendationSection } from '@/components/renter/rooms/RecommendationS
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
-import { averageMatch, groupByCategory, recommendRooms } from '@/services/recommendations';
+import { averageMatch, groupByCategory, recommendRooms, scoreListing } from '@/services/recommendations';
 import { useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { styles } from './RecommendedRoomsScreen.styles';
@@ -30,6 +30,14 @@ export default function RecommendedRoomsScreen() {
     [listings, checklist],
   );
   const groups = useMemo(() => groupByCategory(ranked), [ranked]);
+  const nearby = useMemo(() => {
+    if (!checklist) return [];
+    return listings
+      .filter((room) => room.distanceKnown !== false)
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 6)
+      .map((room) => scoreListing(room, checklist));
+  }, [listings, checklist]);
 
   const openRoom = (roomId: string) => router.push(routes.renterRoom(roomId));
 
@@ -102,6 +110,18 @@ export default function RecommendedRoomsScreen() {
               onSeeAll={() => router.push(routes.renterRoomsByCategory(group.category))}
             />
           ))}
+
+          {nearby.length > 0 ? (
+            <RecommendationSection
+              title="Nearby available rooms"
+              subtitle="Closest to your saved area — based on distance, not viewing history."
+              rooms={nearby}
+              favoriteIds={favoriteIds}
+              onToggleFavorite={(roomId) => void toggleFavoriteRoom(roomId)}
+              onOpenRoom={(room) => openRoom(room.id)}
+              onSeeAll={() => router.push(routes.renterRooms)}
+            />
+          ) : null}
 
           <View style={styles.emptyAction}>
             <OutlineButton

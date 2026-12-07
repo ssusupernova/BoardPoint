@@ -97,6 +97,7 @@ export function PasswordInput({
             name={visible ? 'eye-off-outline' : 'eye-outline'}
             size={20}
             color={focused || visible ? colors.primary : colors.textSecondary}
+            style={styles.eyeIcon}
           />
         </Pressable>
       </View>

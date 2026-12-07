@@ -190,7 +190,8 @@ function mapListing(
       : 0;
   const propertyImages = propertyPhotos(property);
   const roomImages = roomPhotos(room);
-  const imageUri = roomImages[0] ?? propertyImages[0];
+  const gallery = [...new Set([...roomImages, ...propertyImages])];
+  const imageUri = gallery[0];
   const labels = amenityLabels(property, room);
 
   return {
@@ -211,6 +212,8 @@ function mapListing(
     amenities: labels,
     availabilityLabel: 'Available now',
     imageUri,
+    photoUris: gallery,
+    propertyPhotoUris: propertyImages,
     category: categoryFor(property, room),
     landlordId: property.landlord_id,
     propertyId: property.id,

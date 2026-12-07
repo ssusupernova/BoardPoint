@@ -24,7 +24,12 @@ export function PageHeader({ title, subtitle, onBack, trailing }: Props) {
           hitSlop={8}
           style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
         >
-          <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
+          <Ionicons
+            name="chevron-back"
+            size={22}
+            color={colors.textPrimary}
+            style={styles.backIcon}
+          />
         </Pressable>
       ) : null}
 

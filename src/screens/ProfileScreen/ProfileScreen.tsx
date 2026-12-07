@@ -10,6 +10,7 @@ import { SettingRow } from '@/components/renter/settings/SettingRow/SettingRow';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
 import { authService, useAuthSession } from '@/services/auth';
+import { useAvatarUrl } from '@/services/avatar';
 import { useRenterContact } from '@/services/profile';
 import { useRenterBillingState } from '@/services/renterBilling';
 import { MONTH_ABBRS, parseISODate } from '@/utils/date';
@@ -38,6 +39,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
   const contact = useRenterContact();
+  const avatar = useAvatarUrl(session?.user.id ?? null);
   const { tenancy, loading } = useRenterBillingState();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -63,7 +65,7 @@ export default function ProfileScreen() {
       subtitle="Keep your details and tenancy up to date."
     >
       <View style={styles.hero}>
-        <ProfileAvatar name={fullName} size={76} />
+        <ProfileAvatar name={fullName} uri={avatar.url} size={76} />
         <Text style={styles.name}>{fullName}</Text>
         {!loading ? (
           <View style={styles.verifyBadge}>

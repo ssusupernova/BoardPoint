@@ -5,6 +5,10 @@ declare const Deno: {
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:8081',
   'http://127.0.0.1:8081',
+  'http://localhost:19006',
+  'http://127.0.0.1:19006',
+  'http://localhost:19000',
+  'http://127.0.0.1:19000',
 ];
 
 function configuredOrigins(): string[] {

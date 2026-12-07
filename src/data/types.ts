@@ -32,8 +32,12 @@ export interface RenterRoom {
   availabilityLabel?: string;
   /** Landmark the distance is measured from, e.g. "Sta. Cruz". */
   distanceFromLabel?: string;
-  /** Optional photo; a token-based placeholder renders when omitted. */
+  /** Optional cover photo; a token-based placeholder renders when omitted. */
   imageUri?: string;
+  /** Every room/property photo, cover first, for the full-screen gallery. */
+  photoUris?: string[];
+  /** Property-level photos, used for the gallery and property previews. */
+  propertyPhotoUris?: string[];
   /** Whether the renter has bookmarked this room. */
   isFavorite?: boolean;
   /** Marketplace category used to group recommendation carousels. */

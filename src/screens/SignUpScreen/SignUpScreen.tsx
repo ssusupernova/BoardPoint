@@ -34,6 +34,12 @@ export default function SignUpScreen() {
     setPassword,
     confirmPassword,
     setConfirmPassword,
+    emergencyContactName,
+    setEmergencyContactName,
+    emergencyContactPhone,
+    setEmergencyContactPhone,
+    emergencyContactRelationship,
+    setEmergencyContactRelationship,
     submitting,
     googleLoading,
     cooldownRemaining,
@@ -55,6 +61,9 @@ export default function SignUpScreen() {
     confirmPasswordError,
     confirmPasswordSuccess,
     confirmPasswordValid,
+    emergencyContactNameValid,
+    emergencyContactPhoneError,
+    emergencyContactPhoneValid,
   } = useSignUp(role);
 
   const handleBackToLogin = () => {
@@ -199,6 +208,53 @@ export default function SignUpScreen() {
                   returnKeyType="done"
                   onSubmitEditing={() => void handleCreateAccount()}
                 />
+
+                {role === 'renter' ? (
+                  <>
+                    <View style={styles.emergencyHeader}>
+                      <Text style={styles.sectionLabel}>Emergency contact</Text>
+                      <Text style={styles.sectionHint}>
+                        Optional, but recommended. Shared only with your landlord in an
+                        emergency.
+                      </Text>
+                    </View>
+
+                    <LoginInput
+                      label="Contact name"
+                      placeholder="Full name"
+                      icon="people-outline"
+                      value={emergencyContactName}
+                      onChangeText={setEmergencyContactName}
+                      onBlur={() => markTouched('emergencyContactName')}
+                      valid={emergencyContactNameValid}
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                    />
+
+                    <LoginInput
+                      label="Relationship"
+                      placeholder="e.g. Mother, Sibling, Friend"
+                      icon="heart-outline"
+                      value={emergencyContactRelationship}
+                      onChangeText={setEmergencyContactRelationship}
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                    />
+
+                    <LoginInput
+                      label="Contact number"
+                      placeholder="+63 9XX XXX XXXX"
+                      icon="call-outline"
+                      value={emergencyContactPhone}
+                      onChangeText={setEmergencyContactPhone}
+                      onBlur={() => markTouched('emergencyContactPhone')}
+                      error={emergencyContactPhoneError}
+                      valid={emergencyContactPhoneValid}
+                      keyboardType="phone-pad"
+                      returnKeyType="done"
+                    />
+                  </>
+                ) : null}
               </View>
 
               {errorMessage ? <ErrorBanner message={errorMessage} /> : null}

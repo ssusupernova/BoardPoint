@@ -47,7 +47,12 @@ export function SelectField({ label, value, options, placeholder, onSelect, erro
         <Text style={[styles.value, !selected && styles.placeholder]} numberOfLines={1}>
           {selected?.label ?? placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+        <Ionicons
+          name="chevron-down"
+          size={18}
+          color={colors.textSecondary}
+          style={styles.chevron}
+        />
       </Pressable>
       <FieldError error={error} />
 

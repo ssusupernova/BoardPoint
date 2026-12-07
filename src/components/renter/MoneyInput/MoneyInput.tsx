@@ -39,7 +39,12 @@ export function MoneyInput({ label, value, onChangeText, placeholder = '0', erro
           inputMode="numeric"
           accessibilityLabel={label}
         />
-        <Ionicons name="cash-outline" size={18} color={colors.textDisabled} />
+        <Ionicons
+          name="cash-outline"
+          size={18}
+          color={colors.textDisabled}
+          style={styles.icon}
+        />
       </View>
       <FieldError error={error} />
     </View>

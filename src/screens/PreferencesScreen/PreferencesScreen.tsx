@@ -173,7 +173,12 @@ export default function PreferencesScreen() {
               accessibilityLabel="Go back"
               style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
             >
-              <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
+              <Ionicons
+                name="chevron-back"
+                size={22}
+                color={colors.textPrimary}
+                style={styles.backIcon}
+              />
             </Pressable>
 
             <View style={styles.badgeWrap}>

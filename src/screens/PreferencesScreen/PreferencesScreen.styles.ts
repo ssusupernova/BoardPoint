@@ -16,6 +16,12 @@ export const styles = StyleSheet.create({
   backButtonPressed: {
     backgroundColor: colors.surfacePressed,
   },
+  backIcon: {
+    lineHeight: 22,
+    includeFontPadding: false,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+  },
   badgeWrap: {
     marginTop: spacing.lg,
   },

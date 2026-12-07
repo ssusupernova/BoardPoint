@@ -21,6 +21,12 @@ export const styles = StyleSheet.create({
   backPressed: {
     backgroundColor: colors.surfacePressed,
   },
+  backIcon: {
+    lineHeight: 22,
+    includeFontPadding: false,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+  },
   copy: {
     flex: 1,
     flexShrink: 1,

@@ -69,8 +69,9 @@ export function LocationSection({ form, errors, onPatch }: Props) {
       >
         <Ionicons
           name={loading ? 'refresh-outline' : 'navigate-outline'}
-          size={17}
+          size={18}
           color={colors.primary}
+          style={styles.locationButtonIcon}
         />
         <Text style={styles.locationLabel}>
           {loading ? 'Getting your location…' : 'Use my current location'}

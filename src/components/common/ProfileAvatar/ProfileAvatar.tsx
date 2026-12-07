@@ -1,8 +1,11 @@
 import { Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { styles } from './ProfileAvatar.styles';
 
 type Props = {
   name: string;
+  /** Signed URL for an uploaded avatar. Falls back to initials when absent. */
+  uri?: string | null;
   /** Diameter in px. Defaults to 44. */
   size?: number;
   onPress?: () => void;
@@ -16,8 +19,14 @@ function initials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-/** Circular initials avatar used in the dashboard header. */
-export function ProfileAvatar({ name, size = 44, onPress, accessibilityLabel }: Props) {
+/** Circular avatar used in dashboard headers and profile heroes. */
+export function ProfileAvatar({
+  name,
+  uri,
+  size = 44,
+  onPress,
+  accessibilityLabel,
+}: Props) {
   const label = initials(name);
   const content = (
     <View
@@ -25,7 +34,16 @@ export function ProfileAvatar({ name, size = 44, onPress, accessibilityLabel }: 
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel ?? `${name} profile`}
     >
-      <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{label}</Text>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={[styles.image, { borderRadius: size / 2 }]}
+          contentFit="cover"
+          transition={150}
+        />
+      ) : (
+        <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{label}</Text>
+      )}
     </View>
   );
 

@@ -10,6 +10,7 @@ import {
 } from '@/components/navigation/BottomNavigation/BottomNavigation';
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
+import { useAvatarUrl } from '@/services/avatar';
 import { colors, fonts, spacing } from '@/theme';
 
 type Props = {
@@ -38,6 +39,7 @@ export function RenterScreen({
 }: Props) {
   const router = useRouter();
   const { session } = useAuthSession();
+  const avatar = useAvatarUrl(session?.user.id ?? null);
 
   return (
     <View style={styles.root}>
@@ -51,6 +53,7 @@ export function RenterScreen({
             session ? (
               <ProfileAvatar
                 name={session.user.fullName}
+                uri={avatar.url}
                 onPress={() => router.push(routes.renterProfile)}
                 accessibilityLabel="Open your profile"
               />

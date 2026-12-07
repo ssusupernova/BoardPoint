@@ -52,10 +52,6 @@ export function useSignIn() {
         // on the dashboard; returning renters go straight home.
         const checklist = await loadChecklist(session.user.id);
         router.replace(checklist ? routes.renterDashboard : routes.preferences);
-<<<<<<< HEAD
-      } else {
-        router.replace(dashboardForRole(session.user.role as any));
-=======
         return;
       }
       if (session.user.role === 'landlord') {
@@ -68,8 +64,8 @@ export function useSignIn() {
           router.replace(routes.landlordVerification);
         }
         return;
->>>>>>> momay
       }
+      router.replace(homeForRole(session.user.role));
     } catch (err) {
       setErrorMessage(toErrorMessage(err));
     } finally {

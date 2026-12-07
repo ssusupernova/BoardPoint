@@ -14,6 +14,10 @@ export const styles = StyleSheet.create({
     color: colors.primary,
     letterSpacing: 0.4,
   },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
   pressed: {
     opacity: 0.7,
   },

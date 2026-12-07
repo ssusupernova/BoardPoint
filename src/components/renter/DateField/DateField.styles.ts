@@ -27,10 +27,19 @@ export const styles = StyleSheet.create({
   },
   value: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,
     marginRight: 8,
+    includeFontPadding: false,
+  },
+  icon: {
+    flexShrink: 0,
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   placeholder: {
     color: colors.textDisabled,

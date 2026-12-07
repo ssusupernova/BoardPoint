@@ -146,6 +146,14 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
+  methodButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  methodButtonPressed: {
+    opacity: 0.85,
+  },
   methodIcon: {
     width: 42,
     height: 42,
