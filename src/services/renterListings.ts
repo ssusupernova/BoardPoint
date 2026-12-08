@@ -205,7 +205,7 @@ function mapListing(
 
   return {
     id: room.id,
-    title: `${(property.name ?? 'Property').trim()} · ${(room.label ?? 'Room').trim()}`,
+    title: `${(property.name ?? 'Property').trim()} • ${(room.label ?? 'Room').trim()}`,
     propertyName: (property.name ?? '').trim(),
     area: areaLabel(property),
     addressLine: (property.address ?? '').trim() || areaLabel(property),
@@ -229,6 +229,8 @@ function mapListing(
     availabilityLabel: 'Available now',
     imageUri,
     galleryUris,
+    photoUris: galleryUris,
+    propertyPhotoUris: propertyImages,
     category: categoryFor(property, room),
     landlordId: property.landlord_id,
     propertyId: property.id,
@@ -394,4 +396,3 @@ export function useRenterListingsState(): RenterListingsState {
     reload,
   };
 }
-

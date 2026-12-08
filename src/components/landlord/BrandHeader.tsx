@@ -5,8 +5,6 @@ import {
 import { landlordColors } from '@/theme';
 
 const LANDLORD_PALETTE: BrandPalette = {
-  logoBackground: landlordColors.primary,
-  logoIcon: landlordColors.onPrimary,
   brand: landlordColors.textPrimary,
   subtitle: landlordColors.textSecondary,
 };

@@ -8,6 +8,7 @@ import { Alert } from 'react-native';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[A-Za-z0-9._-]+$/;
+const PHONE_PATTERN = /^[+()0-9\s-]{7,20}$/;
 const USERNAME_MIN = 3;
 const USERNAME_MAX = 30;
 const PASSWORD_MIN = 8;
@@ -23,7 +24,9 @@ export type SignUpField =
   | 'username'
   | 'email'
   | 'password'
-  | 'confirmPassword';
+  | 'confirmPassword'
+  | 'emergencyContactName'
+  | 'emergencyContactPhone';
 
 const INITIAL_TOUCHED: Record<SignUpField, boolean> = {
   fullName: false,
@@ -31,6 +34,8 @@ const INITIAL_TOUCHED: Record<SignUpField, boolean> = {
   email: false,
   password: false,
   confirmPassword: false,
+  emergencyContactName: false,
+  emergencyContactPhone: false,
 };
 
 function getAuthErrorCode(err: unknown): string | null {
@@ -130,6 +135,9 @@ export function useSignUp(role: SignUpRole) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [emergencyContactName, setEmergencyContactName] = useState('');
+  const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
+  const [emergencyContactRelationship, setEmergencyContactRelationship] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -160,6 +168,8 @@ export function useSignUp(role: SignUpRole) {
       email: true,
       password: true,
       confirmPassword: true,
+      emergencyContactName: true,
+      emergencyContactPhone: true,
     });
   }, []);
 
@@ -202,6 +212,18 @@ export function useSignUp(role: SignUpRole) {
     (confirmPassword.length > 0 || touched.confirmPassword) &&
     confirmProblem !== null;
 
+  const trimmedEmergencyPhone = emergencyContactPhone.trim();
+  const emergencyPhoneProblem =
+    trimmedEmergencyPhone && !PHONE_PATTERN.test(trimmedEmergencyPhone)
+      ? 'Enter a valid phone number, or leave this blank.'
+      : null;
+  const emergencyPhoneValid = trimmedEmergencyPhone
+    ? emergencyPhoneProblem === null
+    : false;
+  const showEmergencyPhoneError =
+    touched.emergencyContactPhone && emergencyPhoneProblem !== null;
+  const emergencyContactNameValid = emergencyContactName.trim().length > 0;
+
   const validate = useCallback((): string | null => {
     if (!fullName.trim()) return 'Please enter your full name.';
     const usernameProblemValue = getUsernameError(username);
@@ -217,8 +239,23 @@ export function useSignUp(role: SignUpRole) {
     }
     if (!confirmPassword) return 'Please re-enter your password.';
     if (password !== confirmPassword) return 'Those passwords don’t match.';
+    const emergencyPhone = emergencyContactPhone.trim();
+    if (emergencyPhone && !PHONE_PATTERN.test(emergencyPhone)) {
+      return 'Enter a valid emergency contact number, or leave it blank.';
+    }
+    if (emergencyPhone && !emergencyContactName.trim()) {
+      return 'Add the emergency contact’s name along with their number.';
+    }
     return null;
-  }, [fullName, username, email, password, confirmPassword]);
+  }, [
+    fullName,
+    username,
+    email,
+    password,
+    confirmPassword,
+    emergencyContactName,
+    emergencyContactPhone,
+  ]);
 
   const sendConfirmationEmail = useCallback(async (targetInput: string) => {
     const target = targetInput.trim().toLowerCase();
@@ -262,6 +299,12 @@ export function useSignUp(role: SignUpRole) {
         email: email.trim(),
         password,
         role,
+        emergencyContactName:
+          role === 'renter' ? emergencyContactName.trim() : undefined,
+        emergencyContactPhone:
+          role === 'renter' ? emergencyContactPhone.trim() : undefined,
+        emergencyContactRelationship:
+          role === 'renter' ? emergencyContactRelationship.trim() : undefined,
       });
       if (!session) {
         // Supabase created the auth user but email confirmation is required.
@@ -319,6 +362,9 @@ export function useSignUp(role: SignUpRole) {
     email,
     password,
     role,
+    emergencyContactName,
+    emergencyContactPhone,
+    emergencyContactRelationship,
     markAllTouched,
     googleLoading,
     cooldownRemaining,
@@ -354,6 +400,12 @@ export function useSignUp(role: SignUpRole) {
     setPassword,
     confirmPassword,
     setConfirmPassword,
+    emergencyContactName,
+    setEmergencyContactName,
+    emergencyContactPhone,
+    setEmergencyContactPhone,
+    emergencyContactRelationship,
+    setEmergencyContactRelationship,
     submitting,
     googleLoading,
     cooldownRemaining,
@@ -377,5 +429,8 @@ export function useSignUp(role: SignUpRole) {
     confirmPasswordError: showConfirmError ? confirmProblem : undefined,
     confirmPasswordSuccess: confirmPasswordValid ? 'Passwords match.' : undefined,
     confirmPasswordValid,
+    emergencyContactNameValid,
+    emergencyContactPhoneError: showEmergencyPhoneError ? emergencyPhoneProblem : undefined,
+    emergencyContactPhoneValid: emergencyPhoneValid,
   };
 }

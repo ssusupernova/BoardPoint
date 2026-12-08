@@ -20,6 +20,7 @@ import {
   useAdminStore,
 } from '@/services/admin';
 import { adminColors, adminRadii, adminType, cardShadow } from '@/theme/admin';
+import { BoardPointLogo } from '@/components/common/BoardPointLogo/BoardPointLogo';
 import { Avatar, type IconName } from './primitives';
 
 interface NavItem {
@@ -245,13 +246,17 @@ export function AdminNavProvider({ children }: { children: ReactNode }) {
             >
               <View style={[styles.drawerHeader, { paddingTop: insets.top + 16 }]}>
                 <View style={styles.drawerBrandRow}>
-                  <View style={styles.drawerLogo}>
-                    <Ionicons name="location" size={20} color={adminColors.textInverse} />
-                  </View>
-                  <View style={styles.drawerBrandCopy}>
-                    <Text style={styles.drawerBrand}>BoardPoint</Text>
-                    <Text style={styles.drawerBrandSub}>ADMIN PANEL</Text>
-                  </View>
+                  <BoardPointLogo
+                    size={40}
+                    showWordmark
+                    tagline="ADMIN PANEL"
+                    color={adminColors.darkBrown}
+                    taglineColor={adminColors.textSecondary}
+                    wordmarkSize={19}
+                    taglineSize={10}
+                    taglineLetterSpacing={1.5}
+                    gap={10}
+                  />
                 </View>
 
                 {db ? <SignedInAdmin /> : null}
@@ -453,29 +458,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  drawerLogo: {
-    width: 40,
-    height: 40,
-    borderRadius: adminRadii.full,
-    backgroundColor: adminColors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerBrandCopy: {
-    flex: 1,
-  },
-  drawerBrand: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: adminColors.darkBrown,
-    letterSpacing: -0.3,
-  },
-  drawerBrandSub: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    color: adminColors.textSecondary,
   },
   drawerAdmin: {
     flexDirection: 'row',

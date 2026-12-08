@@ -40,7 +40,12 @@ export function DateField({ label, value, onChange, error }: Props) {
         <Text style={[styles.value, !value && styles.placeholder]} numberOfLines={1}>
           {value ? display : 'Choose a date'}
         </Text>
-        <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+        <Ionicons
+          name="calendar-outline"
+          size={18}
+          color={colors.textSecondary}
+          style={styles.icon}
+        />
       </Pressable>
       <FieldError error={error} />
 

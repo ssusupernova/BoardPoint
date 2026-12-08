@@ -119,7 +119,7 @@ export default function RecommendedRoomsScreen() {
       ) : (
         <>
           <Text style={styles.summary}>
-            {visibleRooms.length} {visibleRooms.length === 1 ? 'match' : 'matches'} ·{' '}
+            {visibleRooms.length} {visibleRooms.length === 1 ? 'match' : 'matches'} •{' '}
             {averageMatch(visibleRooms)}% average match
           </Text>
           <View style={styles.masonryWrap}>

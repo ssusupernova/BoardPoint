@@ -29,6 +29,7 @@ import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import type { GeoPoint } from '@/services/geocode';
 import { useRoomRequestState } from '@/services/rentalRequests';
 import { fetchRoomListing, type ListingDistanceOrigin } from '@/services/renterListings';
+import { recordRoomView } from '@/services/roomInteractions';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { toErrorMessage } from '@/utils/errors';
@@ -125,6 +126,12 @@ export default function RoomDetailScreen() {
     };
   }, [id, originPoint, originLabel, listingKey]);
 
+  const listingId = listing?.id;
+  useEffect(() => {
+    if (!id || !renterId || !listingId) return;
+    void recordRoomView(id);
+  }, [id, renterId, listingId]);
+
   if (!id || loading || !listing) {
     return (
       <ScreenContainer>
@@ -166,9 +173,11 @@ export default function RoomDetailScreen() {
   const gallery =
     listing.galleryUris && listing.galleryUris.length > 0
       ? listing.galleryUris
-      : listing.imageUri
-        ? [listing.imageUri]
-        : [];
+      : listing.photoUris && listing.photoUris.length > 0
+        ? listing.photoUris
+        : listing.imageUri
+          ? [listing.imageUri]
+          : [];
   const isFavorite = favoriteIds.includes(listing.id);
   const stillAvailable = listing.available;
   const hasCoords =
@@ -193,9 +202,9 @@ export default function RoomDetailScreen() {
 
   const primaryLabel =
     requestState === 'confirmed'
-      ? 'Request Approved · View'
+      ? 'Request Approved • View'
       : requestState === 'pending'
-        ? 'Request Pending · View'
+        ? 'Request Pending • View'
         : 'Request to Rent';
 
   const handlePrimaryAction = () => {
@@ -304,7 +313,7 @@ export default function RoomDetailScreen() {
               <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
               <Text style={styles.locationText}>
                 {listing.area}
-                {listing.distanceKnown ? ` · ${listing.distanceKm.toFixed(1)} km away` : ''}
+                {listing.distanceKnown ? ` • ${listing.distanceKm.toFixed(1)} km away` : ''}
               </Text>
             </View>
 

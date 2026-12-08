@@ -32,10 +32,14 @@ export interface RenterRoom {
   availabilityLabel?: string;
   /** Landmark the distance is measured from, e.g. "Sta. Cruz". */
   distanceFromLabel?: string;
-  /** Optional photo; a token-based placeholder renders when omitted. */
+  /** Optional cover photo; a token-based placeholder renders when omitted. */
   imageUri?: string;
   /** Full gallery URIs (room photos followed by property photos). */
   galleryUris?: string[];
+  /** Every room/property photo, cover first, for the full-screen gallery. */
+  photoUris?: string[];
+  /** Property-level photos, used for the gallery and property previews. */
+  propertyPhotoUris?: string[];
   /** Listing/property description. */
   description?: string;
   /** Property house rules (from Supabase `house_rules`). */
@@ -158,7 +162,7 @@ export interface AppNotification {
   category: NotificationCategory;
   /** Grouping bucket in the timeline. */
   day: 'today' | 'earlier';
-  /** Display timestamp, e.g. "11 Oct · 8:30 AM". */
+  /** Display timestamp, e.g. "11 Oct • 8:30 AM". */
   timestampLabel: string;
   title: string;
   description: string;
@@ -176,7 +180,7 @@ export interface BillLine {
   id: string;
   label: string;
   amount: number;
-  /** Supporting line, e.g. "October · Due 20 Oct 2026". */
+  /** Supporting line, e.g. "October • Due 20 Oct 2026". */
   meta: string;
 }
 
@@ -187,7 +191,7 @@ export interface CurrentBill {
   status: PaymentOverview['status'];
   /** Supporting line under the total. */
   note: string;
-  /** Next due line, e.g. "Next due: 15 Oct 2026 · Utilities". */
+  /** Next due line, e.g. "Next due: 15 Oct 2026 • Utilities". */
   nextDueLabel: string;
 }
 
@@ -197,9 +201,9 @@ export interface PaymentTransaction {
   amount: number;
   /** Breakdown line, e.g. "Rent ₱4,500 + utilities ₱800". */
   breakdown: string;
-  /** Display timestamp, e.g. "20 Sep 2026 · 10:42 AM". */
+  /** Display timestamp, e.g. "20 Sep 2026 • 10:42 AM". */
   timestampLabel: string;
-  /** Reference line, e.g. "GCash · Ref: 2P0B6D20-1842". */
+  /** Reference line, e.g. "GCash • Ref: 2P0B6D20-1842". */
   reference: string;
   method: string;
   status: 'Paid';
@@ -208,7 +212,7 @@ export interface PaymentTransaction {
 export interface PaymentMethod {
   id: string;
   provider: string;
-  /** Account label, e.g. "Magellan Ferdinand · •••• 2810". */
+  /** Account label, e.g. "Magellan Ferdinand • •••• 2810". */
   accountLabel: string;
   /** Ionicons name for the provider mark. */
   icon: string;

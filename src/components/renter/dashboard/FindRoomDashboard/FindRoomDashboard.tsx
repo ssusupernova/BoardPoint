@@ -14,7 +14,8 @@ import { FeaturedRoomCard } from '@/components/renter/rooms/FeaturedRoomCard/Fea
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
-import { recommendRooms } from '@/services/recommendations';
+import { personalizedRecommendations } from '@/services/personalizedRecommendations';
+import { useRoomInteractions } from '@/services/roomInteractions';
 import { useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { styles } from './FindRoomDashboard.styles';
@@ -34,6 +35,7 @@ export function FindRoomDashboard({ userId: _userId }: Props) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const favoriteIds = useFavoriteRoomIds();
+  const { interactions } = useRoomInteractions();
   const { listings, checklist, hasSavedPreferences, loading, error, reload } =
     useRenterListingsState();
 
@@ -43,8 +45,9 @@ export function FindRoomDashboard({ userId: _userId }: Props) {
     if (!hasSavedPreferences) {
       return listings.slice(0, 8);
     }
-    return checklist ? recommendRooms(listings, checklist, 40, 8) : [];
-  }, [hasSavedPreferences, listings, checklist]);
+    if (!checklist) return [];
+    return personalizedRecommendations(listings, checklist, interactions, favoriteIds, 8).rooms;
+  }, [hasSavedPreferences, listings, checklist, interactions, favoriteIds]);
 
   const hasOriginPoint = Boolean(checklist?.originPoint);
   const nearbyRooms = useMemo(() => {

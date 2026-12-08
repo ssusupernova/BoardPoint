@@ -1,10 +1,5 @@
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps } from 'react-native';
-import { colors
-} from '@/theme';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { colors } from '@/theme';
 import { formatNumber } from '@/utils/date';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { styles } from './MoneyInput.styles';
@@ -43,4 +38,3 @@ export function MoneyInput({ label, value, onChangeText, placeholder = '0', erro
     </View>
   );
 }
-

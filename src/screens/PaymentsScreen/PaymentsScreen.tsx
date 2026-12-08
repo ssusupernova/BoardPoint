@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import type { ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
@@ -80,6 +80,24 @@ export default function PaymentsScreen() {
             <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
           </View>
         </View>
+      ) : !tenancy ? (
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="card-outline" size={26} color={colors.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>No payments yet</Text>
+          <Text style={styles.emptyText}>
+            You&apos;ll see your bills and payment options here once your rental
+            request is accepted.
+          </Text>
+          <View style={styles.emptyAction}>
+            <OutlineButton
+              label="Browse rooms"
+              icon="search-outline"
+              onPress={() => router.push(routes.renterRecommended)}
+            />
+          </View>
+        </View>
       ) : (
         <>
           <View style={styles.billCard}>
@@ -134,51 +152,50 @@ export default function PaymentsScreen() {
           ) : null}
 
           <View style={styles.section}>
-            <SectionHeader
-              title="Payment method"
-              actionLabel="Change"
-              onAction={() => router.push(routes.renterPaymentMethods)}
-            />
-            <View style={styles.panel}>
-              <View style={styles.methodRow}>
-                <View style={styles.methodIcon}>
-                  <Ionicons
-                    name={selectedMethod.icon as ComponentProps<typeof Ionicons>['name']}
-                    size={19}
-                    color={colors.primary}
-                  />
-                </View>
-                <View style={styles.methodCopy}>
-                  <Text style={styles.methodProvider}>{selectedMethod.provider}</Text>
-                  <Text style={styles.methodAccount}>{selectedMethod.accountLabel}</Text>
-                </View>
-                <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
+            <SectionHeader title="Payment method" />
+            <Pressable
+              onPress={() => router.push(routes.renterPaymentMethods)}
+              accessibilityRole="button"
+              accessibilityLabel="Manage payment method"
+              style={({ pressed }) => [styles.panel, styles.methodButton, pressed && styles.methodButtonPressed]}
+            >
+              <View style={styles.methodIcon}>
+                <Ionicons
+                  name={selectedMethod.icon as ComponentProps<typeof Ionicons>['name']}
+                  size={19}
+                  color={colors.primary}
+                />
               </View>
+              <View style={styles.methodCopy}>
+                <Text style={styles.methodProvider}>{selectedMethod.provider}</Text>
+                <Text style={styles.methodAccount}>{selectedMethod.accountLabel}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+            </Pressable>
 
-              {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
+            {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 
-              {canPay ? (
-                <View style={styles.payAction}>
-                  <PrimaryButton
-                    label={
-                      submitting
-                        ? 'Submitting…'
-                        : `Pay ${formatPeso(currentBill?.total ?? 0)} with ${selectedMethod.provider}`
-                    }
-                    icon="card"
-                    onPress={() => void pay()}
-                    disabled={submitting}
-                    accessibilityLabel={`Submit payment of ${formatPeso(currentBill?.total ?? 0)}`}
-                  />
-                </View>
-              ) : !submitting ? (
-                <Text style={styles.methodNote}>You have no outstanding bills to pay.</Text>
-              ) : null}
+            {canPay ? (
+              <View style={styles.payAction}>
+                <PrimaryButton
+                  label={
+                    submitting
+                      ? 'Submitting…'
+                      : `Pay ${formatPeso(currentBill?.total ?? 0)} with ${selectedMethod.provider}`
+                  }
+                  icon="card"
+                  onPress={() => void pay()}
+                  disabled={submitting}
+                  accessibilityLabel={`Submit payment of ${formatPeso(currentBill?.total ?? 0)}`}
+                />
+              </View>
+            ) : !submitting ? (
+              <Text style={styles.methodNote}>You have no outstanding bills to pay.</Text>
+            ) : null}
 
-              <Text style={styles.methodNote}>
-                Payments are verified by your landlord before a receipt is issued.
-              </Text>
-            </View>
+            <Text style={styles.methodNote}>
+              Payments are verified by your landlord before a receipt is issued.
+            </Text>
           </View>
 
           <View style={styles.section}>

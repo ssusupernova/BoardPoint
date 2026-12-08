@@ -366,7 +366,7 @@ export default function PreferencesScreen() {
                     <View style={styles.reviewCopy}>
                       <Text style={styles.reviewLabel}>Room type & occupants</Text>
                       <Text style={styles.reviewValue}>
-                        {roomLabel} · {occupantsLabel}{' '}
+                        {roomLabel} • {occupantsLabel}{' '}
                         {form.occupants === '1' ? 'occupant' : 'occupants'}
                       </Text>
                     </View>

@@ -17,6 +17,33 @@ export const styles = StyleSheet.create({
     marginTop: spacing.xl,
     gap: spacing.lg,
   },
+  avatarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  avatarRowPressed: {
+    opacity: 0.8,
+  },
+  avatarCopy: {
+    flex: 1,
+  },
+  avatarAction: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.primary,
+  },
+  avatarHint: {
+    marginTop: 3,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
   readonly: {
     borderRadius: radii.md,
     backgroundColor: colors.glassCream,
@@ -42,6 +69,33 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 13.5,
     color: colors.textPrimary,
+  },
+  fieldHint: {
+    marginTop: 6,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  emergencySection: {
+    marginTop: spacing.sm,
+  },
+  sectionLabel: {
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  sectionHint: {
+    marginTop: 4,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  error: {
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.error,
   },
   input: {
     minHeight: 54,

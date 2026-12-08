@@ -37,6 +37,21 @@ export const styles = StyleSheet.create({
     marginTop: spacing.xl,
     gap: spacing.lg,
   },
+  emergencyHeader: {
+    marginTop: spacing.xs,
+  },
+  sectionLabel: {
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  sectionHint: {
+    marginTop: 4,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
   actions: {
     marginTop: spacing.xl,
     gap: spacing.lg,

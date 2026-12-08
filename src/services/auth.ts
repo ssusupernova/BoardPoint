@@ -43,6 +43,10 @@ export interface SignUpCredentials {
   email: string;
   password: string;
   role?: 'renter' | 'landlord';
+  /** Renter-only emergency contact, persisted to the profile on signup. */
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelationship?: string;
 }
 
 export interface AuthState {
@@ -64,6 +68,7 @@ export interface AuthService {
   resetPassword(identifier: string): Promise<void>;
   signOut(): Promise<void>;
   updateProfile(updates: { fullName?: string }): Promise<void>;
+  updateUsername(username: string): Promise<void>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
   updateEmail(newEmail: string, currentPassword: string): Promise<void>;
 }
@@ -118,7 +123,7 @@ async function fetchProfileRow(userId: string): Promise<ProfileRow | null> {
   if (error) {
     console.error('Unable to read the BoardPoint profile:', error);
     throw new Error(
-      'We couldn’t load your BoardPoint profile right now. Please try again in a moment.',
+      'We couldnÃ¢â‚¬â„¢t load your BoardPoint profile right now. Please try again in a moment.',
     );
   }
 
@@ -139,7 +144,7 @@ async function ensureProfileExists(): Promise<void> {
   if (error) {
     console.error('Unable to create the missing BoardPoint profile:', error);
     throw new Error(
-      'We couldn’t find a BoardPoint profile for this account. Please contact BoardPoint support so we can restore it.',
+      'We couldnÃ¢â‚¬â„¢t find a BoardPoint profile for this account. Please contact BoardPoint support so we can restore it.',
     );
   }
 }
@@ -167,7 +172,7 @@ async function toBoardPointSession(session: SupabaseSession): Promise<AuthSessio
 
   if (!data) {
     throw new Error(
-      'We couldn’t find a BoardPoint profile for this account. Please contact BoardPoint support so we can restore it.',
+      'We couldnÃ¢â‚¬â„¢t find a BoardPoint profile for this account. Please contact BoardPoint support so we can restore it.',
     );
   }
   if (data.account_status !== 'active') {
@@ -204,6 +209,70 @@ function loadBoardPointSession(session: SupabaseSession): Promise<AuthSession> {
   });
   profileRequests.set(userId, request);
   return request;
+}
+
+async function refreshAuthSession(): Promise<void> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  await syncAuthState(data.session);
+}
+
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
+
+function metadataString(
+  metadata: Record<string, unknown> | undefined,
+  key: string,
+): string {
+  const value = metadata?.[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * Copies emergency-contact details captured at signup from auth metadata into
+ * the profile. The database trigger does this at insert time; this fallback
+ * covers older projects where the trigger has not been updated yet, and only
+ * fills columns that are still empty. Best-effort: never blocks sign-in.
+ */
+async function syncEmergencyContactFromMetadata(): Promise<void> {
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) return;
+
+    const metadata = userData.user.user_metadata as Record<string, unknown> | undefined;
+    const name = metadataString(metadata, 'emergency_contact_name');
+    const phone = metadataString(metadata, 'emergency_contact_phone');
+    const relationship = metadataString(metadata, 'emergency_contact_relationship');
+    if (!name && !phone && !relationship) return;
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select(
+        'emergency_contact_name, emergency_contact_phone, emergency_contact_relationship',
+      )
+      .eq('id', userData.user.id)
+      .maybeSingle<{
+        emergency_contact_name: string | null;
+        emergency_contact_phone: string | null;
+        emergency_contact_relationship: string | null;
+      }>();
+    if (profileError || !profile) return;
+
+    const updates: Record<string, string> = {};
+    if (!profile.emergency_contact_name && name) updates.emergency_contact_name = name;
+    if (!profile.emergency_contact_phone && phone) updates.emergency_contact_phone = phone;
+    if (!profile.emergency_contact_relationship && relationship) {
+      updates.emergency_contact_relationship = relationship;
+    }
+    if (Object.keys(updates).length === 0) return;
+
+    const { error } = await supabase
+      .from('profiles')
+      .update(updates)
+      .eq('id', userData.user.id);
+    if (error) console.warn('Emergency contact metadata was not synced:', error.message);
+  } catch (error) {
+    console.warn('Emergency contact metadata was not synced:', error);
+  }
 }
 
 async function syncAuthState(session: SupabaseSession | null): Promise<void> {
@@ -289,7 +358,7 @@ function functionErrorStatus(error: FunctionsHttpError): number {
 function toUsernameSignInError(error: unknown): Error {
   if (error instanceof FunctionsFetchError) {
     return new Error(
-      'We couldn’t reach the username sign-in service. Check your connection, or sign in with your email instead.',
+      'We couldnÃ¢â‚¬â„¢t reach the username sign-in service. Check your connection, or sign in with your email instead.',
     );
   }
   if (error instanceof FunctionsRelayError) {
@@ -315,16 +384,16 @@ function toUsernameSignInError(error: unknown): Error {
   const message = error instanceof Error ? error.message.toLowerCase() : '';
   if (message.includes('failed to fetch') || message.includes('network')) {
     return new Error(
-      'We couldn’t reach the sign-in service. Check your connection and try again.',
+      'We couldnÃ¢â‚¬â„¢t reach the sign-in service. Check your connection and try again.',
     );
   }
-  return new Error('We couldn’t sign you in right now. Please try again.');
+  return new Error('We couldnÃ¢â‚¬â„¢t sign you in right now. Please try again.');
 }
 
 function toPasswordResetError(error: unknown): Error {
   if (error instanceof FunctionsFetchError) {
     return new Error(
-      'We couldn’t reach the password recovery service. Check your connection and try again.',
+      'We couldnÃ¢â‚¬â„¢t reach the password recovery service. Check your connection and try again.',
     );
   }
   if (error instanceof FunctionsRelayError) {
@@ -342,7 +411,7 @@ function toPasswordResetError(error: unknown): Error {
       return new Error('The password recovery service is temporarily unavailable.');
     }
   }
-  return new Error('We couldn’t send the password reset email right now. Please try again.');
+  return new Error('We couldnÃ¢â‚¬â„¢t send the password reset email right now. Please try again.');
 }
 
 function toConfirmationResendError(error: {
@@ -361,11 +430,11 @@ function toConfirmationResendError(error: {
   }
   if (message.includes('user not found') || error.code === 'user_not_found') {
     return new Error(
-      'We couldn’t find an unconfirmed account for that email. Double-check the address, sign in, or create an account.',
+      'We couldnÃ¢â‚¬â„¢t find an unconfirmed account for that email. Double-check the address, sign in, or create an account.',
     );
   }
   return new Error(
-    error.message || 'We couldn’t resend the confirmation email right now. Please try again.',
+    error.message || 'We couldnÃ¢â‚¬â„¢t resend the confirmation email right now. Please try again.',
   );
 }
 
@@ -389,7 +458,7 @@ function toEmailSignInError(error: {
   if (error.status === 429 || message.includes('too many')) {
     return new Error('Too many sign-in attempts. Please wait a few minutes and try again.');
   }
-  return new Error(error.message || 'We couldn’t sign you in right now. Please try again.');
+  return new Error(error.message || 'We couldnÃ¢â‚¬â„¢t sign you in right now. Please try again.');
 }
 
 async function signInWithUsername(username: string, password: string): Promise<void> {
@@ -404,11 +473,10 @@ async function signInWithUsername(username: string, password: string): Promise<v
 
   const { error: sessionError } = await supabase.auth.setSession(data.session);
   if (sessionError) {
-    throw new Error('We couldn’t save your session. Please try again.');
+    throw new Error('We couldnÃ¢â‚¬â„¢t save your session. Please try again.');
   }
 }
 
-const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
 const OAUTH_CALLBACK_PATH = 'auth/callback';
 
 type AuthLikeError = { message?: string; status?: number; code?: string };
@@ -448,7 +516,7 @@ function toGoogleStartError(error: AuthLikeError): Error {
     message.includes('unsupported provider')
   ) {
     return new Error(
-      'Google sign-in isn’t enabled for BoardPoint yet. Please sign in with your email or username.',
+      'Google sign-in isnÃ¢â‚¬â„¢t enabled for BoardPoint yet. Please sign in with your email or username.',
     );
   }
   if (
@@ -466,9 +534,9 @@ function toGoogleStartError(error: AuthLikeError): Error {
     return new Error('Too many sign-in attempts. Please wait a few minutes and try again.');
   }
   if (message.includes('network') || message.includes('fetch')) {
-    return new Error('We couldn’t reach Google sign-in. Check your connection and try again.');
+    return new Error('We couldnÃ¢â‚¬â„¢t reach Google sign-in. Check your connection and try again.');
   }
-  return new Error('We couldn’t continue with Google. Please try again or use email/username.');
+  return new Error('We couldnÃ¢â‚¬â„¢t continue with Google. Please try again or use email/username.');
 }
 
 function toGoogleExchangeError(error: AuthLikeError): Error {
@@ -485,13 +553,13 @@ function toGoogleExchangeError(error: AuthLikeError): Error {
   }
   if (message.includes('identity') || message.includes('already') || message.includes('exists')) {
     return new Error(
-      'This Google account couldn’t be linked to an existing BoardPoint account. Sign in with your email and password instead.',
+      'This Google account couldnÃ¢â‚¬â„¢t be linked to an existing BoardPoint account. Sign in with your email and password instead.',
     );
   }
   if (message.includes('network') || message.includes('fetch')) {
-    return new Error('We couldn’t reach Google sign-in. Check your connection and try again.');
+    return new Error('We couldnÃ¢â‚¬â„¢t reach Google sign-in. Check your connection and try again.');
   }
-  return new Error('We couldn’t complete Google sign-in. Please try again.');
+  return new Error('We couldnÃ¢â‚¬â„¢t complete Google sign-in. Please try again.');
 }
 
 let googleSignInInFlight: Promise<AuthSession | null> | null = null;
@@ -528,14 +596,14 @@ async function performGoogleSignIn(): Promise<AuthSession | null> {
   });
   if (error) throw toGoogleStartError(error);
   if (!data?.url) {
-    throw new Error('We couldn’t start Google sign-in. Please try again.');
+    throw new Error('We couldnÃ¢â‚¬â„¢t start Google sign-in. Please try again.');
   }
 
   let result: Awaited<ReturnType<typeof WebBrowser.openAuthSessionAsync>>;
   try {
     result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   } catch {
-    throw new Error('We couldn’t open the Google sign-in window. Please try again.');
+    throw new Error('We couldnÃ¢â‚¬â„¢t open the Google sign-in window. Please try again.');
   }
   if (result.type !== 'success') return null;
 
@@ -594,6 +662,7 @@ export const authService: AuthService = {
     if (!data.session) throw new Error('Sign-in did not establish a session.');
 
     const session = await loadBoardPointSession(data.session);
+    await syncEmergencyContactFromMetadata();
     setAuthState({ session, hydrated: true, error: null });
     return session;
   },
@@ -643,10 +712,10 @@ export const authService: AuthService = {
         throw new Error('That username is already taken. Please choose another one.');
       }
       if (error.code === '23514' || error.code === '22P02') {
-        throw new Error('That username isn’t available. Please choose a different one.');
+        throw new Error('That username isnÃ¢â‚¬â„¢t available. Please choose a different one.');
       }
       console.error('Unable to finish the BoardPoint profile:', error);
-      throw new Error('We couldn’t save your profile. Please try again.');
+      throw new Error('We couldnÃ¢â‚¬â„¢t save your profile. Please try again.');
     }
 
     const { data, error: sessionError } = await supabase.auth.getSession();
@@ -658,7 +727,16 @@ export const authService: AuthService = {
     return session;
   },
 
-  async signUp({ fullName, username, email, password, role = 'renter' }) {
+  async signUp({
+    fullName,
+    username,
+    email,
+    password,
+    role = 'renter',
+    emergencyContactName,
+    emergencyContactPhone,
+    emergencyContactRelationship,
+  }) {
     const normalizedFullName = fullName.trim();
     const normalizedUsername = username.trim().toLowerCase();
     const normalizedEmail = email.trim().toLowerCase();
@@ -679,6 +757,10 @@ export const authService: AuthService = {
       throw new Error('That username is already taken. Please choose another one.');
     }
 
+    const contactName = (emergencyContactName ?? '').trim();
+    const contactPhone = (emergencyContactPhone ?? '').trim();
+    const contactRelationship = (emergencyContactRelationship ?? '').trim();
+
     setAuthPersistence(true);
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
@@ -688,6 +770,13 @@ export const authService: AuthService = {
           full_name: normalizedFullName,
           username: normalizedUsername,
           role,
+          ...(role === 'renter'
+            ? {
+                emergency_contact_name: contactName,
+                emergency_contact_phone: contactPhone,
+                emergency_contact_relationship: contactRelationship,
+              }
+            : {}),
         },
       },
     });
@@ -698,7 +787,7 @@ export const authService: AuthService = {
     // confirmation email was rate-limited), so login would fail later.
     if (!data.user) {
       throw new Error(
-        'We couldn’t create your account. No account was registered — please try again.',
+        'We couldnÃ¢â‚¬â„¢t create your account. No account was registered Ã¢â‚¬â€ please try again.',
       );
     }
 
@@ -707,13 +796,14 @@ export const authService: AuthService = {
     // (Supabase intentionally obfuscates this response).
     if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       throw new Error(
-        'An account with this email already exists. Sign in instead, or reset your password if you’ve forgotten it.',
+        'An account with this email already exists. Sign in instead, or reset your password if youÃ¢â‚¬â„¢ve forgotten it.',
       );
     }
 
     if (!data.session) return null;
 
     const session = await loadBoardPointSession(data.session);
+    await syncEmergencyContactFromMetadata();
     setAuthState({ session, hydrated: true, error: null });
     return session;
   },
@@ -757,6 +847,42 @@ export const authService: AuthService = {
     const { data, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     await syncAuthState(data.session);
+  },
+
+  async updateUsername(username) {
+    const normalized = username.trim().toLowerCase();
+    if (!USERNAME_PATTERN.test(normalized)) {
+      throw new Error(
+        'Username must be 3-30 characters using letters, numbers, dots, underscores, or hyphens.',
+      );
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('You are signed out. Please sign in again.');
+
+    if (authState.session?.user.username === normalized) return;
+
+    const { data: available, error: availabilityError } = await supabase.rpc(
+      'username_available',
+      { p_username: normalized },
+    );
+    if (!availabilityError && available === false) {
+      throw new Error('That username is already taken. Please choose another one.');
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ username: normalized })
+      .eq('id', userData.user.id);
+    if (error) {
+      if (error.code === '23505' || error.code === '23514') {
+        throw new Error('That username is already taken. Please choose another one.');
+      }
+      throw error;
+    }
+
+    await refreshAuthSession();
   },
 
   async changePassword(currentPassword, newPassword) {

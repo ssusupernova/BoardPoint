@@ -7,6 +7,8 @@ type Props = {
   name: string;
   /** Optional remote avatar URL (for example from Google sign-in). */
   avatarUrl?: string | null;
+  /** Signed URL for an uploaded avatar. Falls back to initials when absent. */
+  uri?: string | null;
   /** Diameter in px. Defaults to 44. */
   size?: number;
   onPress?: () => void;
@@ -20,17 +22,18 @@ function initials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-/** Circular initials avatar (with optional photo) used in dashboard headers. */
+/** Circular avatar used in dashboard headers and profile heroes. */
 export function ProfileAvatar({
   name,
   avatarUrl,
+  uri,
   size = 44,
   onPress,
   accessibilityLabel,
 }: Props) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
+  const sourceUri = uri ?? avatarUrl ?? null;
+  const showImage = Boolean(sourceUri) && failedUrl !== sourceUri;
   const label = initials(name);
   const content = (
     <View
@@ -40,10 +43,11 @@ export function ProfileAvatar({
     >
       {showImage ? (
         <Image
-          source={{ uri: avatarUrl as string }}
+          source={{ uri: sourceUri as string }}
           style={styles.image}
           contentFit="cover"
-          onError={() => setFailedUrl(avatarUrl ?? null)}
+          transition={150}
+          onError={() => setFailedUrl(sourceUri)}
         />
       ) : (
         <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{label}</Text>

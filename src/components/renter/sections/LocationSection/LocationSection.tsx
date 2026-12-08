@@ -317,7 +317,7 @@ export function LocationSection({
                         {item.name}
                       </Text>
                       <Text style={styles.suggestionMeta} numberOfLines={1}>
-                        {item.category} · Dapitan City
+                        {item.category} • Dapitan City
                       </Text>
                     </View>
                     <Ionicons name="arrow-up-outline" size={15} color={colors.textSecondary} />
@@ -396,7 +396,7 @@ export function LocationSection({
           </Text>
           <Text style={styles.selectedSub}>
             {activePointInside
-              ? `${mapPoint.latitude.toFixed(5)}, ${mapPoint.longitude.toFixed(5)} · ${
+              ? `${mapPoint.latitude.toFixed(5)}, ${mapPoint.longitude.toFixed(5)} • ${
                   geocodingConfigured ? 'Verified area' : 'Resolved via verified OSM Dapitan dataset'
                 }`
               : 'Outside Dapitan City administrative boundary'}

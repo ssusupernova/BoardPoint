@@ -37,9 +37,13 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.primary,
     marginRight: 6,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   input: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     height: '100%',
     fontFamily: fonts.regular,
     fontSize: 15,
