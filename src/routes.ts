@@ -33,6 +33,9 @@ export const routes = {
   renterMaintenance: href('/renter/maintenance'),
   renterReportIssue: href('/renter/maintenance/new'),
   renterRooms: href('/renter/rooms'),
+  renterRoomsNearby: href('/renter/rooms?sort=nearby'),
+  renterRoomsSearch: (query: string) =>
+    href(`/renter/rooms?q=${encodeURIComponent(query)}`),
   renterApplications: href('/renter/applications'),
   renterRoomsByCategory: (category: string) =>
     href(`/renter/rooms?category=${encodeURIComponent(category)}`),

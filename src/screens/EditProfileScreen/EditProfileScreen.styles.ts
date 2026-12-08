@@ -1,5 +1,5 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
 
 /** Web-only: remove browser default focus outline; keep container styling. */
@@ -19,12 +19,14 @@ export const styles = StyleSheet.create({
   },
   readonly: {
     borderRadius: radii.md,
-    backgroundColor: colors.surfacePressed,
+    backgroundColor: colors.glassCream,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
   readonlyLabel: {
-    fontFamily: fonts.semibold,
+    fontFamily: fonts.medium,
     fontSize: 12,
     letterSpacing: 0.4,
     color: colors.textSecondary,
@@ -37,21 +39,22 @@ export const styles = StyleSheet.create({
   },
   label: {
     marginBottom: 8,
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
   },
   input: {
     minHeight: 54,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.glassBorder,
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,
+    ...shadows.subtle,
     ...webInputReset,
   },
   submit: {

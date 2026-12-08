@@ -1,72 +1,109 @@
-
-import { colors, fonts, spacing } from '@/theme';
 import { StyleSheet } from 'react-native';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  summary: {
-    marginTop: spacing.md,
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-
-  sections: {
-    marginTop: spacing.lg,
-    gap: spacing.xl,
-    paddingBottom: spacing.xl,
-  },
-
-  section: {
-    gap: spacing.md,
-  },
-
-  sectionHeader: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    minHeight: 50,
+    gap: 12,
   },
-
-  sectionTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 18,
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontFamily: fonts.semibold,
+    fontSize: 20,
     color: colors.textPrimary,
-    flexShrink: 1,
+    letterSpacing: -0.2,
   },
-
-  sectionCount: {
+  searchWrap: {
+    marginTop: spacing.md,
+  },
+  chipsScroll: {
+    marginTop: spacing.md,
+  },
+  chipsContent: {
+    gap: 8,
+    paddingRight: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    minHeight: 36,
+    borderRadius: radii.md,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    justifyContent: 'center',
+    ...shadows.subtle,
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  chipTextActive: {
+    color: colors.ivory,
+  },
+  filterBar: {
+    marginTop: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  sortRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sortPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    backgroundColor: colors.glassCream,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+  },
+  sortPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  sortPillText: {
     fontFamily: fonts.medium,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
   },
-
-  horizontalList: {
-    gap: 12,
-    paddingRight: spacing.lg,
-    paddingBottom: spacing.sm,
+  sortPillTextActive: {
+    color: colors.ivory,
   },
-
+  masonryWrap: {
+    marginTop: spacing.md,
+  },
   state: {
-    marginTop: spacing.xl,
+    marginTop: spacing.xxl,
     alignItems: 'center',
-    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
   },
-
   stateTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.textPrimary,
     textAlign: 'center',
   },
-
   stateText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: 13.5,
     color: colors.textSecondary,
     textAlign: 'center',
+    lineHeight: 20,
   },
-
   stateAction: {
     marginTop: spacing.sm,
   },

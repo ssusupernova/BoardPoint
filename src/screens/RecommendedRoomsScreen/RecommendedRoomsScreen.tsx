@@ -1,45 +1,93 @@
-import { useMemo } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
-import { RecommendationSection } from '@/components/renter/rooms/RecommendationSection/RecommendationSection';
+import { GlassIconButton } from '@/components/glass';
+import { MasonryGrid } from '@/components/renter/rooms/MasonryGrid/MasonryGrid';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
+import { ROOM_CATEGORY_ORDER, type RoomCategory } from '@/data/renter';
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
-import { averageMatch, groupByCategory, recommendRooms } from '@/services/recommendations';
+import { averageMatch, recommendRooms } from '@/services/recommendations';
 import { useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
-import { styles } from './RecommendedRoomsScreen.styles';
 import { goBackOr } from '@/utils/navigation';
+import { styles } from './RecommendedRoomsScreen.styles';
 
 /**
- * Recommended Rooms: the marketplace ranked against the renter's saved
- * preferences, split into category carousels. Falls back to sensible defaults
- * (and nudges the renter to set preferences) when nothing is saved yet.
+ * Recommended Rooms: personalized preference matches displayed in a true
+ * Pinterest-style staggered masonry layout with category filter chips.
  */
 export default function RecommendedRoomsScreen() {
   const router = useRouter();
   const favoriteIds = useFavoriteRoomIds();
-  const { listings, checklist, hasSavedPreferences, loading, error, reload } =
-    useRenterListingsState();
+  const [selectedCategory, setSelectedCategory] = useState<RoomCategory | null>(null);
+  const { listings, checklist, loading, error, reload } = useRenterListingsState();
 
   const ranked = useMemo(
     () => (checklist ? recommendRooms(listings, checklist) : []),
     [listings, checklist],
   );
-  const groups = useMemo(() => groupByCategory(ranked), [ranked]);
 
-  const openRoom = (roomId: string) => router.push(routes.renterRoom(roomId));
+  const visibleRooms = useMemo(
+    () =>
+      selectedCategory
+        ? ranked.filter((room) => room.category === selectedCategory)
+        : ranked,
+    [ranked, selectedCategory],
+  );
 
   return (
-    <ScreenContainer>
-      <PageHeader
-        title="Recommended rooms"
-        subtitle="Ranked against your search preferences"
-        onBack={() => goBackOr(routes.renterDashboard)}
-      />
+    <ScreenContainer maxWidth={1160}>
+      <View style={styles.headerRow}>
+        <GlassIconButton
+          icon="chevron-back"
+          onPress={() => goBackOr(routes.renterDashboard)}
+          accessibilityLabel="Go back"
+          size={44}
+        />
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          Top Picks
+        </Text>
+        <GlassIconButton
+          icon="options-outline"
+          onPress={() => router.push(routes.preferences)}
+          accessibilityLabel="Adjust preferences"
+          size={44}
+        />
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chipsContent}
+      >
+        <Pressable
+          onPress={() => setSelectedCategory(null)}
+          style={[styles.chip, selectedCategory === null && styles.chipActive]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: selectedCategory === null }}
+        >
+          <Text style={[styles.chipText, selectedCategory === null && styles.chipTextActive]}>
+            All Matches
+          </Text>
+        </Pressable>
+        {ROOM_CATEGORY_ORDER.map((category) => {
+          const active = selectedCategory === category;
+          return (
+            <Pressable
+              key={category}
+              onPress={() => setSelectedCategory(active ? null : category)}
+              style={[styles.chip, active && styles.chipActive]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{category}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       {loading ? (
         <View style={styles.loading}>
@@ -54,11 +102,11 @@ export default function RecommendedRoomsScreen() {
             <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
           </View>
         </View>
-      ) : ranked.length === 0 ? (
+      ) : visibleRooms.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No matches yet</Text>
           <Text style={styles.emptyText}>
-            Widen your budget, radius or must-haves and we&apos;ll surface rooms that fit.
+            Widen your budget, radius, or must-haves to surface matching rooms.
           </Text>
           <View style={styles.emptyAction}>
             <OutlineButton
@@ -71,43 +119,15 @@ export default function RecommendedRoomsScreen() {
       ) : (
         <>
           <Text style={styles.summary}>
-            {ranked.length} matches · {averageMatch(ranked)}% average match
+            {visibleRooms.length} {visibleRooms.length === 1 ? 'match' : 'matches'} ·{' '}
+            {averageMatch(visibleRooms)}% average match
           </Text>
-
-          {!hasSavedPreferences ? (
-            <View style={styles.banner}>
-              <View style={styles.bannerIcon}>
-                <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
-              </View>
-              <View style={styles.bannerCopy}>
-                <Text style={styles.bannerTitle}>Personalize these results</Text>
-                <Text style={styles.bannerText}>
-                  Set your budget, area and must-haves for sharper matches.
-                </Text>
-              </View>
-            </View>
-          ) : null}
-
-          {groups.map((group) => (
-            <RecommendationSection
-              key={group.category}
-              title={group.category}
-              subtitle={`${group.rooms.length} ${
-                group.rooms.length === 1 ? 'room' : 'rooms'
-              } match`}
-              rooms={group.rooms}
+          <View style={styles.masonryWrap}>
+            <MasonryGrid
+              rooms={visibleRooms}
               favoriteIds={favoriteIds}
               onToggleFavorite={(roomId) => void toggleFavoriteRoom(roomId)}
-              onOpenRoom={(room) => openRoom(room.id)}
-              onSeeAll={() => router.push(routes.renterRoomsByCategory(group.category))}
-            />
-          ))}
-
-          <View style={styles.emptyAction}>
-            <OutlineButton
-              label="Adjust preferences"
-              icon="options-outline"
-              onPress={() => router.push(routes.preferences)}
+              onOpenRoom={(room) => router.push(routes.renterRoom(room.id))}
             />
           </View>
         </>

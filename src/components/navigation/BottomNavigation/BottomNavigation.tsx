@@ -16,12 +16,19 @@ type TabConfig = {
   label: string;
   icon: ComponentProps<typeof Ionicons>['name'];
   route: Href;
+  isCenter?: boolean;
 };
 
 const TABS: TabConfig[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', route: routes.renterDashboard as Href },
   { key: 'saved', label: 'Saved', icon: 'heart-outline', route: routes.renterSaved as Href },
-  { key: 'alerts', label: 'Alerts', icon: 'notifications-outline', route: routes.renterAlerts as Href },
+  {
+    key: 'alerts',
+    label: 'Notifications',
+    icon: 'notifications-outline',
+    route: routes.renterAlerts as Href,
+    isCenter: true,
+  },
   { key: 'payments', label: 'Payments', icon: 'card-outline', route: routes.renterPayments as Href },
   { key: 'profile', label: 'Profile', icon: 'person-outline', route: routes.renterProfile as Href },
 ];
@@ -31,8 +38,8 @@ type Props = {
 };
 
 /**
- * Floating frosted glass capsule navigation for the renter area. Preserves all
- * existing tab destinations and respects device safe areas.
+ * Floating dark frosted glass capsule navigation (`rgba(74, 52, 37, 0.72)`)
+ * preserving all five existing renter destinations.
  */
 export function BottomNavigation({ active }: Props) {
   const insets = useSafeAreaInsets();
@@ -46,8 +53,8 @@ export function BottomNavigation({ active }: Props) {
       <View style={styles.capsule}>
         {Platform.OS !== 'web' ? (
           <BlurView
-            intensity={32}
-            tint="light"
+            intensity={36}
+            tint="dark"
             experimentalBlurMethod="dimezisBlurView"
             style={StyleSheet.absoluteFill}
           />
@@ -70,21 +77,32 @@ export function BottomNavigation({ active }: Props) {
               }
               style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
             >
-              <View style={[styles.iconCircle, isActive && styles.iconCircleActive]}>
-                <Ionicons
-                  name={tab.icon}
-                  size={20}
-                  color={isActive ? colors.ivory : colors.textPrimary}
-                />
-                {badgeCount > 0 ? (
-                  <View style={[styles.badge, isActive && styles.badgeOnActive]}>
-                    <Text style={styles.badgeText}>
-                      {badgeCount > 9 ? '9+' : badgeCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={[styles.label, isActive && styles.labelActive]} numberOfLines={1}>
+              {tab.isCenter ? (
+                <View style={[styles.centerControl, isActive && styles.centerControlActive]}>
+                  <Ionicons name={tab.icon} size={20} color={colors.primary} />
+                  {badgeCount > 0 ? (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>
+                        {badgeCount > 9 ? '9+' : badgeCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
+                <View style={[styles.iconWrap, isActive && styles.iconWrapActive]}>
+                  <Ionicons
+                    name={tab.icon}
+                    size={19}
+                    color={isActive ? colors.primary : colors.ivory}
+                  />
+                </View>
+              )}
+              <Text
+                style={[styles.label, isActive && styles.labelActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {tab.label}
               </Text>
             </Pressable>

@@ -20,12 +20,13 @@ export function BoardPointLogo({ size = 44, framed = true, style }: Props) {
 
   if (!framed) {
     return (
-      <Image
-        source={OFFICIAL_LOGO}
-        style={[{ width: size * 1.33, height: size }, style]}
-        contentFit="contain"
-        accessibilityLabel="BoardPoint logo"
-      />
+      <View style={style} accessibilityLabel="BoardPoint logo" accessibilityRole="image">
+        <Image
+          source={OFFICIAL_LOGO}
+          style={{ width: size * 1.33, height: size }}
+          contentFit="contain"
+        />
+      </View>
     );
   }
 

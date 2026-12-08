@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { routes } from '@/routes';
 import { useUnreadCount } from '@/services/notifications';
 import { colors } from '@/theme';
-import { styles } from '@/components/navigation/BottomNavigation/BottomNavigation.styles';
+import { styles } from './LandlordBottomBar.styles';
 
 export type LandlordTab = 'overview' | 'properties' | 'maintenance' | 'leases' | 'profile';
 

@@ -1,99 +1,97 @@
 import { StyleSheet } from 'react-native';
-import { colors, fonts, radii, shadows, spacing } from '@/theme';
+import { colors, fonts, radii, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  hero: {
+  reminderCard: {
     marginTop: spacing.lg,
-    borderRadius: radii.xl,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    ...shadows.card,
-  },
-  heroIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.peach,
-  },
-  heroTitle: {
-    marginTop: spacing.md,
-    fontFamily: fonts.bold,
-    fontSize: 18,
-    color: colors.textPrimary,
-    letterSpacing: -0.3,
-  },
-  heroText: {
-    marginTop: 6,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textSecondary,
-  },
-  actions: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
-  },
-  steps: {
-    marginTop: spacing.lg,
-    borderRadius: radii.lg,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    ...shadows.subtle,
-  },
-  step: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  stepDivider: {
-    height: spacing.md,
+  reminderLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  stepNumber: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+  reminderIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.glassCream,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.selectedBg,
   },
-  stepNumberText: {
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    color: colors.primary,
-  },
-  stepCopy: {
+  reminderCopy: {
     flex: 1,
-    paddingTop: 3,
   },
-  stepTitle: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+  reminderTitle: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
   },
-  stepText: {
-    marginTop: 2,
+  reminderSub: {
+    marginTop: 1,
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 11.5,
     color: colors.textSecondary,
+  },
+  reminderCta: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    minHeight: 34,
+    borderRadius: radii.full,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+  },
+  reminderCtaText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.ivory,
   },
   section: {
     marginTop: spacing.xl,
   },
-  loading: {
-    marginTop: spacing.xl,
+  sectionHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  sectionTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 19,
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+  },
+  seeAllButton: {
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    minHeight: 32,
+    justifyContent: 'center',
+  },
+  seeAllText: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    color: colors.primary,
+  },
+  carouselContent: {
+    gap: 14,
+    paddingRight: 8,
+  },
+  loading: {
+    marginTop: spacing.lg,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
   },
   loadingText: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.regular,
     fontSize: 13,
     color: colors.textSecondary,
+    textAlign: 'center',
   },
 });

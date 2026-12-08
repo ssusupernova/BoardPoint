@@ -2,7 +2,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
-import { RoomListingCard } from '@/components/renter/rooms/RoomListingCard/RoomListingCard';
+import { MasonryGrid } from '@/components/renter/rooms/MasonryGrid/MasonryGrid';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
 import { routes } from '@/routes';
@@ -20,17 +20,13 @@ export default function SavedScreen() {
   return (
     <RenterScreen
       active="saved"
-      title="Favorite rooms"
-      subtitle="A little shortlist for your next chapter."
+      title="Saved rooms"
+      subtitle="Your curated shortlist in Dapitan City."
     >
       <View style={styles.headerRow}>
         <Text style={styles.count}>
           {rooms.length} saved {rooms.length === 1 ? 'room' : 'rooms'}
         </Text>
-        <View style={styles.sort} accessibilityRole="text">
-          <Text style={styles.sortText}>Recently saved</Text>
-          <Ionicons name="chevron-down" size={14} color={colors.primary} />
-        </View>
       </View>
 
       {loading ? (
@@ -50,17 +46,12 @@ export default function SavedScreen() {
           </View>
         </View>
       ) : rooms.length ? (
-        <View style={styles.list}>
-          {rooms.map((room) => (
-            <RoomListingCard
-              key={room.id}
-              room={room}
-              isFavorite={favoriteIds.includes(room.id)}
-              onToggleFavorite={() => void toggleFavoriteRoom(room.id)}
-              onViewRoom={() => router.push(routes.renterRoom(room.id))}
-            />
-          ))}
-        </View>
+        <MasonryGrid
+          rooms={rooms}
+          favoriteIds={favoriteIds}
+          onToggleFavorite={(roomId) => void toggleFavoriteRoom(roomId)}
+          onOpenRoom={(room) => router.push(routes.renterRoom(room.id))}
+        />
       ) : (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>

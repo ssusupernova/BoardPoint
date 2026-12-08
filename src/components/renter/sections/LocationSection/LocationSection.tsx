@@ -58,7 +58,7 @@ export function LocationSection({
   const [reversing, setReversing] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
-  const lastValidPointRef = useRef<GeoPoint>(initialPoint);
+  const [lastValidPoint, setLastValidPoint] = useState<GeoPoint>(initialPoint);
   const reverseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reverseSeqRef = useRef(0);
   const searchSeqRef = useRef(0);
@@ -131,7 +131,7 @@ export function LocationSection({
   })();
 
   const applyVerifiedOrigin = (label: string, point: GeoPoint) => {
-    lastValidPointRef.current = point;
+    setLastValidPoint(point);
     setMapPoint(point);
     setSearchText(label);
     setSearchFocused(false);
@@ -161,7 +161,7 @@ export function LocationSection({
     }
 
     onBoundaryError?.(null);
-    lastValidPointRef.current = nextPoint;
+    setLastValidPoint(nextPoint);
     const seq = ++reverseSeqRef.current;
 
     if (geocodingConfigured) {
@@ -215,7 +215,7 @@ export function LocationSection({
     if (!point) return;
 
     if (!isWithinDapitanBoundary(point)) {
-      setMapPoint(lastValidPointRef.current);
+      setMapPoint(lastValidPoint);
       setLocationNotice(
         `${DAPITAN_OUTSIDE_MESSAGE} Your previous search origin was kept.`,
       );

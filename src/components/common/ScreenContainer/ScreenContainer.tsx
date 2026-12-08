@@ -14,6 +14,7 @@ type Props = {
   children: ReactNode;
   /** When false the children render in a plain flex container (no scrolling). */
   scroll?: boolean;
+  maxWidth?: number;
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
 };
@@ -25,11 +26,13 @@ type Props = {
 export function ScreenContainer({
   children,
   scroll = true,
+  maxWidth,
   contentContainerStyle,
   style,
 }: Props) {
   const insets = useSafeAreaInsets();
   const padding = { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 };
+  const innerStyle = maxWidth ? [styles.inner, { maxWidth }] : styles.inner;
 
   return (
     <GlassBackground style={[styles.root, style]}>
@@ -41,11 +44,11 @@ export function ScreenContainer({
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.inner}>{children}</View>
+          <View style={innerStyle}>{children}</View>
         </ScrollView>
       ) : (
         <View style={[styles.staticContent, padding, contentContainerStyle]}>
-          <View style={styles.inner}>{children}</View>
+          <View style={innerStyle}>{children}</View>
         </View>
       )}
     </GlassBackground>

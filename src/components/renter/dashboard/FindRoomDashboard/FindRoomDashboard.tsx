@@ -1,11 +1,17 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
-import { RecommendationSection } from '@/components/renter/rooms/RecommendationSection/RecommendationSection';
+import { useRouter } from 'expo-router';
+import { GlassCard } from '@/components/glass';
+import { FeaturedRoomCard } from '@/components/renter/rooms/FeaturedRoomCard/FeaturedRoomCard';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import { recommendRooms } from '@/services/recommendations';
@@ -14,102 +20,209 @@ import { colors } from '@/theme';
 import { styles } from './FindRoomDashboard.styles';
 
 type Props = {
-  /** Signed-in renter's account id (listing state is read from the session). */
+  /** Signed-in renter's account id. */
   userId: string;
 };
 
-const STEPS: { title: string; text: string }[] = [
-  { title: 'Set your preferences', text: 'Budget, area, room type and must-haves.' },
-  { title: 'Browse matched rooms', text: 'We rank listings against what matters to you.' },
-  { title: 'Send a rental request', text: 'Ask the landlord to reserve your room.' },
-  { title: 'Get confirmed & move in', text: 'Once confirmed, your tenancy appears here.' },
-];
-
 /**
- * Onboarding dashboard for renters who don't have a room yet: a "find your
- * room" hero, a short how-it-works list and a carousel of top matches. Rendered
- * inside `RenterScreen` so the brand header and bottom nav are shared.
+ * Photo-focused discovery sections on the Renter Home page:
+ * 1) Top Picks for You (when preferences are saved) or Discover Rooms (eligible
+ *    published listings when preferences aren't set yet)
+ * 2) Nearby Rooms (strictly proximity-ranked when a search origin exists)
  */
-export function FindRoomDashboard({ userId }: Props) {
+export function FindRoomDashboard({ userId: _userId }: Props) {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const favoriteIds = useFavoriteRoomIds();
-  const { listings, checklist, loading, error, reload } = useRenterListingsState();
+  const { listings, checklist, hasSavedPreferences, loading, error, reload } =
+    useRenterListingsState();
 
-  const topPicks = useMemo(
-    () => (checklist ? recommendRooms(listings, checklist).slice(0, 6) : []),
-    [listings, checklist],
-  );
+  const cardWidth = Math.min(Math.max(width - 56, 270), 356);
+
+  const primaryRooms = useMemo(() => {
+    if (!hasSavedPreferences) {
+      return listings.slice(0, 8);
+    }
+    return checklist ? recommendRooms(listings, checklist, 40, 8) : [];
+  }, [hasSavedPreferences, listings, checklist]);
+
+  const hasOriginPoint = Boolean(checklist?.originPoint);
+  const nearbyRooms = useMemo(() => {
+    const withCoords = listings.filter((item) => item.distanceKnown !== false);
+    if (withCoords.length === 0) return [];
+    return [...withCoords]
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 8);
+  }, [listings]);
+
+  if (loading) {
+    return (
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            {hasSavedPreferences ? 'Top Picks for You' : 'Discover Rooms'}
+          </Text>
+        </View>
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.loadingText}>Loading rooms in Dapitan City…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Discover Rooms</Text>
+        </View>
+        <View style={styles.loading}>
+          <Text style={styles.loadingText}>{error}</Text>
+          <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <>
-      <View style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <Ionicons name="home-outline" size={24} color={colors.primary} />
-        </View>
-        <Text style={styles.heroTitle}>Let&apos;s find your next home</Text>
-        <Text style={styles.heroText}>
-          Tell us what you&apos;re looking for and we&apos;ll match you with rooms that fit your
-          budget, area and must-haves.
-        </Text>
-        <View style={styles.actions}>
-          <PrimaryButton
-            label="Set your preferences"
-            icon="options-outline"
-            onPress={() => router.push(routes.preferences)}
-            accessibilityLabel="Set your room preferences"
-          />
-          <OutlineButton
-            label="Browse all rooms"
-            icon="search-outline"
-            onPress={() => router.push(routes.renterRooms)}
-          />
-        </View>
-      </View>
-
-      <View style={styles.steps}>
-        {STEPS.map((step, index) => (
-          <View key={step.title}>
-            <View style={styles.step}>
-              <View style={styles.stepNumber}>
-                <Text style={styles.stepNumberText}>{index + 1}</Text>
-              </View>
-              <View style={styles.stepCopy}>
-                <Text style={styles.stepTitle}>{step.title}</Text>
-                <Text style={styles.stepText}>{step.text}</Text>
-              </View>
+      {!hasSavedPreferences ? (
+        <GlassCard blur tone="ivory" style={styles.reminderCard}>
+          <View style={styles.reminderLeft}>
+            <View style={styles.reminderIconWrap}>
+              <Ionicons name="options-outline" size={18} color={colors.primary} />
             </View>
-            {index < STEPS.length - 1 ? <View style={styles.stepDivider} /> : null}
+            <View style={styles.reminderCopy}>
+              <Text style={styles.reminderTitle} numberOfLines={1}>
+                Personalize your matches
+              </Text>
+              <Text style={styles.reminderSub} numberOfLines={1}>
+                Set your Dapitan City area, budget, and must-haves.
+              </Text>
+            </View>
           </View>
-        ))}
+          <Pressable
+            onPress={() => router.push(routes.preferences)}
+            accessibilityRole="button"
+            accessibilityLabel="Set up your room preferences"
+            style={styles.reminderCta}
+          >
+            <Text style={styles.reminderCtaText}>Set up</Text>
+          </Pressable>
+        </GlassCard>
+      ) : null}
+
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            {hasSavedPreferences ? 'Top Picks for You' : 'Discover Rooms'}
+          </Text>
+          <Pressable
+            onPress={() =>
+              router.push(hasSavedPreferences ? routes.renterRecommended : routes.renterRooms)
+            }
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={
+              hasSavedPreferences ? 'See all top picks' : 'See all rooms'
+            }
+            style={styles.seeAllButton}
+          >
+            <Text style={styles.seeAllText}>See All</Text>
+          </Pressable>
+        </View>
+
+        {primaryRooms.length > 0 ? (
+          <FlatList
+            data={primaryRooms}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.carouselContent}
+            renderItem={({ item }) => (
+              <FeaturedRoomCard
+                room={item}
+                width={cardWidth}
+                isFavorite={favoriteIds.includes(item.id)}
+                onToggleFavorite={() => void toggleFavoriteRoom(item.id)}
+                onPress={() => router.push(routes.renterRoom(item.id))}
+              />
+            )}
+          />
+        ) : (
+          <Text style={styles.loadingText}>
+            No published rooms available right now.
+          </Text>
+        )}
       </View>
 
       <View style={styles.section}>
-        {loading ? (
-          <>
-            <SectionHeader title="Top picks for you" />
-            <View style={styles.loading}>
-              <ActivityIndicator color={colors.primary} />
-              <Text style={styles.loadingText}>Finding rooms near you…</Text>
-            </View>
-          </>
-        ) : error ? (
-          <>
-            <SectionHeader title="Top picks for you" />
-            <View style={styles.loading}>
-              <Text style={styles.loadingText}>{error}</Text>
-              <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
-            </View>
-          </>
-        ) : (
-          <RecommendationSection
-            title="Top picks for you"
-            subtitle="Based on your preferences — refine them anytime."
-            rooms={topPicks}
-            favoriteIds={favoriteIds}
-            onToggleFavorite={(roomId) => void toggleFavoriteRoom(roomId)}
-            onOpenRoom={(room) => router.push(routes.renterRoom(room.id))}
-            onSeeAll={() => router.push(routes.renterRecommended)}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Nearby Rooms</Text>
+          <Pressable
+            onPress={() =>
+              router.push(hasOriginPoint ? routes.renterRoomsNearby : routes.preferences)
+            }
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={
+              hasOriginPoint ? 'See all nearby rooms' : 'Configure search location'
+            }
+            style={styles.seeAllButton}
+          >
+            <Text style={styles.seeAllText}>
+              {hasOriginPoint ? 'See All' : 'Set origin'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {hasOriginPoint && nearbyRooms.length > 0 ? (
+          <FlatList
+            data={nearbyRooms}
+            keyExtractor={(item) => `nearby-${item.id}`}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.carouselContent}
+            renderItem={({ item }) => (
+              <FeaturedRoomCard
+                room={item}
+                width={cardWidth}
+                isFavorite={favoriteIds.includes(item.id)}
+                onToggleFavorite={() => void toggleFavoriteRoom(item.id)}
+                onPress={() => router.push(routes.renterRoom(item.id))}
+                showDistanceBadge
+              />
+            )}
           />
+        ) : (
+          <GlassCard blur tone="ivory" style={styles.reminderCard}>
+            <View style={styles.reminderLeft}>
+              <View style={styles.reminderIconWrap}>
+                <Ionicons name="location-outline" size={18} color={colors.primary} />
+              </View>
+              <View style={styles.reminderCopy}>
+                <Text style={styles.reminderTitle} numberOfLines={1}>
+                  {hasOriginPoint
+                    ? 'No pinned distances nearby yet'
+                    : 'Set your Dapitan City search origin'}
+                </Text>
+                <Text style={styles.reminderSub} numberOfLines={1}>
+                  {hasOriginPoint
+                    ? 'Explore all available listings or widen your radius.'
+                    : 'Choose an area to rank rooms by distance.'}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => router.push(routes.preferences)}
+              accessibilityRole="button"
+              accessibilityLabel="Configure search location"
+              style={styles.reminderCta}
+            >
+              <Text style={styles.reminderCtaText}>Choose</Text>
+            </Pressable>
+          </GlassCard>
         )}
       </View>
     </>
