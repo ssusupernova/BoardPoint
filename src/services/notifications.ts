@@ -60,6 +60,7 @@ function mapRow(row: DbNotificationRow): AppNotification {
     id: row.id,
     category,
     day: dayOf(row.created_at),
+    createdAt: row.created_at,
     timestampLabel: timestampOf(row),
     title: row.title,
     description: row.description,

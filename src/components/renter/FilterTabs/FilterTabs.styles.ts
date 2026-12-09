@@ -5,6 +5,7 @@ export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: 8,
+    paddingRight: 4,
   },
   pill: {
     borderRadius: radii.full,

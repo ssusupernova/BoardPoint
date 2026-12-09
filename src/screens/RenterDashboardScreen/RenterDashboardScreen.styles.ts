@@ -1,41 +1,86 @@
-import { StyleSheet } from 'react-native';
-import { colors, fonts, spacing } from '@/theme';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { colors, fonts, shadows, spacing } from '@/theme';
+
+const webBlurStyle = Platform.select<ViewStyle | undefined>({
+  web: {
+    backdropFilter: 'blur(14px)',
+    WebkitBackdropFilter: 'blur(14px)',
+  } as unknown as ViewStyle,
+  default: undefined,
+});
 
 export const styles = StyleSheet.create({
-  eyebrow: {
-    marginTop: spacing.xl,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  profileCopy: {
+    flex: 1,
+  },
+  username: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
-    color: colors.textSecondary,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-  },
-  date: {
-    marginTop: 4,
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    color: colors.textSecondary,
-    letterSpacing: 0.6,
-  },
-  welcome: {
-    marginTop: spacing.sm,
-    fontFamily: fonts.extrabold,
-    fontSize: 27,
+    fontSize: 16.5,
     color: colors.textPrimary,
-    letterSpacing: -0.5,
+    letterSpacing: -0.2,
   },
-  welcomeSub: {
-    marginTop: 6,
+  greeting: {
+    marginTop: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 12.5,
     color: colors.textSecondary,
+  },
+  searchWrap: {
+    marginTop: spacing.lg,
+  },
+  shortcutsRow: {
+    marginTop: spacing.lg,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  shortcutItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 7,
+    minHeight: 44,
+  },
+  shortcutPressed: {
+    opacity: 0.72,
+    transform: [{ scale: 0.96 }],
+  },
+  shortcutCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    ...shadows.subtle,
+    ...webBlurStyle,
+  },
+  shortcutLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    textAlign: 'center',
   },
   section: {
     marginTop: spacing.xl,
   },
   loading: {
-    marginTop: spacing.xxl,
+    marginTop: spacing.xl,
     alignItems: 'center',
   },
   list: {

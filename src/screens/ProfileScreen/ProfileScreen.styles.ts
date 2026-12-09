@@ -1,26 +1,84 @@
 import { StyleSheet } from 'react-native';
-import { card, colors, fonts, spacing } from '@/theme';
+import { card, colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  hero: {
-    marginTop: spacing.xl,
+  identityCard: {
+    marginTop: spacing.sm,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    backgroundColor: colors.ivory,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.7)',
+    ...shadows.card,
+  },
+  cover: {
+    height: 108,
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+    padding: spacing.md,
+  },
+  coverWatermark: {
+    position: 'absolute',
+    right: -18,
+    bottom: -26,
+  },
+  coverCamera: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 253, 249, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  controlPressed: {
+    opacity: 0.72,
+  },
+  avatarRow: {
+    marginTop: -42,
+    paddingHorizontal: spacing.lg,
+  },
+  avatarWrap: {
+    width: 84,
+    height: 84,
+  },
+  avatarCamera: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.ivory,
+  },
+  identityBody: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
   name: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     fontFamily: fonts.bold,
-    fontSize: 20,
+    fontSize: 21,
     color: colors.textPrimary,
     letterSpacing: -0.2,
   },
+  username: {
+    marginTop: 3,
+    fontFamily: fonts.regular,
+    fontSize: 13.5,
+    color: colors.textSecondary,
+  },
   verifyBadge: {
     marginTop: spacing.sm,
+    flexDirection: 'row',
   },
-  memberSince: {
-    marginTop: spacing.sm,
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.textSecondary,
+  editWrap: {
+    marginTop: spacing.md,
   },
   section: {
     marginTop: spacing.xl,
@@ -52,25 +110,6 @@ export const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.border,
     marginVertical: spacing.sm,
-  },
-  renewal: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
-    borderRadius: 12,
-    backgroundColor: colors.peach,
-    padding: spacing.md,
-  },
-  renewalTitle: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  renewalText: {
-    marginTop: 4,
-    fontFamily: fonts.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: colors.textSecondary,
   },
   signOut: {
     marginTop: spacing.xl,

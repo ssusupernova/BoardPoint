@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { styles } from './ProfileAvatar.styles';
 
 type Props = {
   name: string;
+  /** Optional remote avatar URL (for example from Google sign-in). */
+  avatarUrl?: string | null;
   /** Signed URL for an uploaded avatar. Falls back to initials when absent. */
   uri?: string | null;
   /** Diameter in px. Defaults to 44. */
@@ -22,11 +25,15 @@ function initials(name: string): string {
 /** Circular avatar used in dashboard headers and profile heroes. */
 export function ProfileAvatar({
   name,
+  avatarUrl,
   uri,
   size = 44,
   onPress,
   accessibilityLabel,
 }: Props) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const sourceUri = uri ?? avatarUrl ?? null;
+  const showImage = Boolean(sourceUri) && failedUrl !== sourceUri;
   const label = initials(name);
   const content = (
     <View
@@ -34,12 +41,13 @@ export function ProfileAvatar({
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel ?? `${name} profile`}
     >
-      {uri ? (
+      {showImage ? (
         <Image
-          source={{ uri }}
-          style={[styles.image, { borderRadius: size / 2 }]}
+          source={{ uri: sourceUri as string }}
+          style={styles.image}
           contentFit="cover"
           transition={150}
+          onError={() => setFailedUrl(sourceUri)}
         />
       ) : (
         <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{label}</Text>

@@ -13,10 +13,13 @@ export function href(path: string | Href): Href {
 }
 
 export const routes = {
-  signIn: href('/'),
+  getStarted: href('/'),
+  signIn: href('/sign-in'),
   chooseRole: href('/choose-role'),
   signUp: href('/sign-up'),
   forgotPassword: href('/forgot-password'),
+  oauthCallback: href('/auth/callback'),
+  completeProfile: href('/complete-profile'),
   landlordVerificationStart: href('/landlord-verification-start'),
   renterDashboard: href('/renter'),
   preferences: href('/renter/preferences'),
@@ -30,6 +33,9 @@ export const routes = {
   renterMaintenance: href('/renter/maintenance'),
   renterReportIssue: href('/renter/maintenance/new'),
   renterRooms: href('/renter/rooms'),
+  renterRoomsNearby: href('/renter/rooms?sort=nearby'),
+  renterRoomsSearch: (query: string) =>
+    href(`/renter/rooms?q=${encodeURIComponent(query)}`),
   renterApplications: href('/renter/applications'),
   renterRoomsByCategory: (category: string) =>
     href(`/renter/rooms?category=${encodeURIComponent(category)}`),
@@ -37,6 +43,8 @@ export const routes = {
   renterPaymentMethods: href('/renter/payment-methods'),
   renterProfileEdit: href('/renter/profile-edit'),
   renterRoom: (id: string) => href(`/renter/rooms/${id}`),
+  renterRequestSummary: (id: string) =>
+    href(`/renter/rooms/request?id=${encodeURIComponent(id)}`),
   renterReceipt: (id: string) => href(`/renter/receipts/${id}`),
   renterSetting: (section: string) => href(`/renter/settings/${section}`),
   landlordDashboard: href('/landlord'),

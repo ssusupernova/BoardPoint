@@ -1,0 +1,67 @@
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { colors, fonts, radii, shadows } from '@/theme';
+
+const webBlurStyle = Platform.select<ViewStyle | undefined>({
+  web: {
+    backdropFilter: 'blur(18px)',
+    WebkitBackdropFilter: 'blur(18px)',
+  } as unknown as ViewStyle,
+  default: undefined,
+});
+
+export const styles = StyleSheet.create({
+  wrapper: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    backgroundColor: 'transparent',
+  },
+  capsule: {
+    width: '100%',
+    maxWidth: 460,
+    height: 62,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(74, 52, 37, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 253, 249, 0.22)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    overflow: 'hidden',
+    ...shadows.floating,
+    ...webBlurStyle,
+  },
+  item: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    height: 54,
+  },
+  itemPressed: {
+    opacity: 0.76,
+  },
+  iconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWrapActive: {
+    backgroundColor: 'rgba(191, 126, 70, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(191, 126, 70, 0.55)',
+  },
+  label: {
+    fontFamily: fonts.regular,
+    fontSize: 9.5,
+    lineHeight: 12,
+    color: 'rgba(255, 253, 249, 0.78)',
+    textAlign: 'center',
+  },
+  labelActive: {
+    fontFamily: fonts.medium,
+    color: colors.cream,
+  },
+});
