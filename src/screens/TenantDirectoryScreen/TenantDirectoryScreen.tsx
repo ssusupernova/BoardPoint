@@ -356,7 +356,7 @@ export default function TenantDirectoryScreen() {
           )}
         </View>
       </ScrollView>
-      <LandlordBottomBar active="leases" />
+      <LandlordBottomBar active="tenants" />
     </View>
   );
 }

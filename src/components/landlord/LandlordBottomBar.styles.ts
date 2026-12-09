@@ -1,60 +1,67 @@
-import { StyleSheet } from 'react-native';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { colors, fonts, radii, shadows } from '@/theme';
+
+const webBlurStyle = Platform.select<ViewStyle | undefined>({
+  web: {
+    backdropFilter: 'blur(18px)',
+    WebkitBackdropFilter: 'blur(18px)',
+  } as unknown as ViewStyle,
+  default: undefined,
+});
 
 export const styles = StyleSheet.create({
-  bar: {
+  wrapper: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    backgroundColor: 'transparent',
+  },
+  capsule: {
+    width: '100%',
+    maxWidth: 460,
+    height: 62,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(74, 52, 37, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 253, 249, 0.22)',
     flexDirection: 'row',
-    backgroundColor: colors.glassStrong,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    overflow: 'hidden',
+    ...shadows.floating,
+    ...webBlurStyle,
   },
   item: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 2,
+    gap: 2,
+    height: 54,
   },
   itemPressed: {
-    opacity: 0.6,
+    opacity: 0.76,
   },
   iconWrap: {
-    width: 46,
-    height: 28,
-    borderRadius: radii.full,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconWrapActive: {
-    backgroundColor: colors.peach,
-  },
-  badge: {
-    position: 'absolute',
-    top: -3,
-    right: 4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-  },
-  badgeText: {
-    fontFamily: fonts.bold,
-    fontSize: 10,
-    lineHeight: 13,
-    color: colors.onPrimary,
+    backgroundColor: 'rgba(191, 126, 70, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(191, 126, 70, 0.55)',
   },
   label: {
-    fontFamily: fonts.medium,
-    fontSize: 10,
-    letterSpacing: 0,
+    fontFamily: fonts.regular,
+    fontSize: 9.5,
+    lineHeight: 12,
+    color: 'rgba(255, 253, 249, 0.78)',
     textAlign: 'center',
   },
   labelActive: {
-    fontFamily: fonts.semibold,
+    fontFamily: fonts.medium,
+    color: colors.cream,
   },
 });

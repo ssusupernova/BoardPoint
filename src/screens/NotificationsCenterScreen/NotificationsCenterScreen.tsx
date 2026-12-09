@@ -280,7 +280,7 @@ export default function NotificationsCenterScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="home" />
     </View>
   );
 }

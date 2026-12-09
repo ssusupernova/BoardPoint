@@ -241,7 +241,7 @@ export default function LandlordLeasesScreen() {
       </ScrollView>
 
       {/* Bottom Navigation Bar */}
-      <LandlordBottomBar active="leases" />
+      <LandlordBottomBar active="tenants" />
     </View>
   );
 }

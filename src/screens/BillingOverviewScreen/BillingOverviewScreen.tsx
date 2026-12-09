@@ -193,7 +193,7 @@ export default function BillingOverviewScreen() {
                       {due.tenantName}
                     </Text>
                     <Text style={pay.dueMeta} numberOfLines={1}>
-                      {due.propertyName} · {due.roomLabel}
+                      {due.propertyName} Â· {due.roomLabel}
                     </Text>
                   </View>
                   <View style={pay.dueRight}>
@@ -231,13 +231,13 @@ export default function BillingOverviewScreen() {
                       {payment.tenantName}
                     </Text>
                     <Text style={pay.dueMeta} numberOfLines={1}>
-                      {payment.propertyName} · {payment.roomLabel}
+                      {payment.propertyName} Â· {payment.roomLabel}
                     </Text>
                   </View>
                   <View style={pay.dueRight}>
                     <Text style={pay.recentAmount}>+{formatPeso(payment.amount)}</Text>
                     <Text style={pay.recentMeta}>
-                      {formatShortDate(payment.paidAt)} · {payment.method}
+                      {formatShortDate(payment.paidAt)} Â· {payment.method}
                     </Text>
                   </View>
                 </Pressable>
@@ -274,13 +274,14 @@ export default function BillingOverviewScreen() {
           </View>
 
           <Text style={pay.disclaimer}>
-            BoardPoint records payments for your bookkeeping — it does not process online
+            BoardPoint records payments for your bookkeeping â€” it does not process online
             payments.
           </Text>
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+

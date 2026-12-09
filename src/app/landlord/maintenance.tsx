@@ -233,7 +233,7 @@ export default function LandlordMaintenanceScreen() {
       </ScrollView>
 
       {/* Bottom Navigation Bar */}
-      <LandlordBottomBar active="maintenance" />
+      <LandlordBottomBar active="tenants" />
     </View>
   );
 }

@@ -133,7 +133,7 @@ export default function PaymentRecordsScreen() {
             {rows.length === 0 ? (
               <Text style={billStyles.emptyList}>
                 {search.trim()
-                  ? `No records match “${search.trim()}”.`
+                  ? `No records match â€œ${search.trim()}â€.`
                   : 'No payment records yet. Record a payment from the billing overview.'}
               </Text>
             ) : (
@@ -150,10 +150,10 @@ export default function PaymentRecordsScreen() {
                         {row.tenantName}
                       </Text>
                       <Text style={pay.recordWhere} numberOfLines={1}>
-                        {row.propertyName} · {row.roomLabel}
+                        {row.propertyName} Â· {row.roomLabel}
                       </Text>
                       <Text style={pay.recordPeriod} numberOfLines={1}>
-                        {row.period} · Due {formatShortDate(row.dueDate)}
+                        {row.period} Â· Due {formatShortDate(row.dueDate)}
                       </Text>
                     </View>
                     <PaymentStatusBadge status={row.status} />
@@ -189,8 +189,8 @@ export default function PaymentRecordsScreen() {
 
                   <Text style={pay.latestLine}>
                     {row.paymentCount > 0
-                      ? `Last payment: ${formatShortDate(row.paymentDate)} · ${row.method}${
-                          row.reference ? ` · Ref ${row.reference}` : ''
+                      ? `Last payment: ${formatShortDate(row.paymentDate)} Â· ${row.method}${
+                          row.reference ? ` Â· Ref ${row.reference}` : ''
                         } (${row.paymentCount} ${row.paymentCount === 1 ? 'entry' : 'entries'})`
                       : 'No payments recorded yet.'}
                   </Text>
@@ -201,7 +201,8 @@ export default function PaymentRecordsScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+
