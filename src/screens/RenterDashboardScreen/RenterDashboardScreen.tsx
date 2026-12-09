@@ -33,8 +33,8 @@ const SHORTCUTS: {
   icon: ComponentProps<typeof Ionicons>['name'];
   route: Href;
 }[] = [
-  { label: 'Properties', icon: 'business-outline', route: routes.renterRooms },
-  { label: 'Rooms', icon: 'bed-outline', route: routes.renterRooms },
+  { label: 'Maintenance', icon: 'build-outline', route: routes.renterMaintenance },
+  { label: 'Due Date', icon: 'calendar-outline', route: routes.renterBills },
   { label: 'Nearby', icon: 'location-outline', route: routes.renterRoomsNearby },
   { label: 'Preferences', icon: 'options-outline', route: routes.preferences },
 ];

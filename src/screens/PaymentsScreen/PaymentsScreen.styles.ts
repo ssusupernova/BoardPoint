@@ -1,58 +1,207 @@
 import { StyleSheet } from 'react-native';
-import { card, cardSoft, colors, fonts, radii, spacing } from '@/theme';
+import { cardSoft, colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  billCard: {
-    marginTop: spacing.lg,
-    ...card,
+  balanceCard: {
+    marginTop: spacing.md,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    overflow: 'hidden',
+    ...shadows.card,
   },
-  billHead: {
+  watermark: {
+    position: 'absolute',
+    right: -26,
+    bottom: -30,
+  },
+  balanceHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  billPeriod: {
-    flexShrink: 1,
+  balanceLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: 12,
+    letterSpacing: 1,
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    color: colors.textSecondary,
+    color: 'rgba(255, 253, 249, 0.82)',
   },
-  billTotal: {
+  balanceAmount: {
     marginTop: spacing.md,
     fontFamily: fonts.extrabold,
-    fontSize: 34,
-    letterSpacing: -0.6,
-    color: colors.textPrimary,
-  },
-  billNote: {
-    marginTop: 4,
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.textSecondary,
+    fontSize: 36,
+    letterSpacing: -0.8,
+    color: colors.ivory,
   },
   dueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
   dueText: {
     fontFamily: fonts.medium,
     fontSize: 12.5,
+    color: 'rgba(255, 253, 249, 0.82)',
+  },
+  payPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.lg,
+    paddingVertical: 13,
+    borderRadius: radii.full,
+    backgroundColor: colors.ivory,
+  },
+  payPillPressed: {
+    opacity: 0.85,
+  },
+  payPillText: {
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: colors.primary,
+  },
+  settledPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.lg,
+    paddingVertical: 11,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(255, 253, 249, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 253, 249, 0.3)',
+  },
+  settledText: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: 'rgba(255, 253, 249, 0.9)',
+  },
+  submitError: {
+    marginTop: spacing.md,
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    color: colors.warningText,
+  },
+  shortcutsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  shortcutCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    paddingHorizontal: 6,
+    borderRadius: radii.lg,
+    backgroundColor: 'rgba(255, 253, 249, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.72)',
+    ...shadows.subtle,
+  },
+  shortcutPressed: {
+    opacity: 0.82,
+  },
+  shortcutIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cream,
+  },
+  shortcutLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 10.5,
+    lineHeight: 13,
+    textAlign: 'center',
+    color: colors.textPrimary,
+  },
+  historySection: {
+    marginTop: spacing.xl,
+  },
+  historyHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  historyTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  seeAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  seeAllPressed: {
+    opacity: 0.6,
+  },
+  seeAllText: {
+    fontFamily: fonts.semibold,
+    fontSize: 12.5,
+    color: colors.primary,
+  },
+  table: {
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 253, 249, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.72)',
+    ...shadows.subtle,
+  },
+  tableHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    backgroundColor: 'rgba(253, 236, 216, 0.6)',
+  },
+  th: {
+    fontFamily: fonts.semibold,
+    fontSize: 10,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
     color: colors.textSecondary,
   },
-  section: {
-    marginTop: spacing.xl,
-  },
-  panel: {
-    ...cardSoft,
-  },
-  loading: {
-    marginTop: spacing.xl,
+  tr: {
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: 11,
+    paddingHorizontal: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(74, 52, 37, 0.08)',
+  },
+  trPressed: {
+    backgroundColor: 'rgba(253, 236, 216, 0.5)',
+  },
+  td: {
+    fontFamily: fonts.medium,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+  },
+  colDate: {
+    flex: 1.1,
+  },
+  colDesc: {
+    flex: 1.4,
+  },
+  colType: {
+    flex: 0.9,
+  },
+  colAmount: {
+    flex: 1,
+    fontFamily: fonts.semibold,
+  },
+  alignRight: {
+    textAlign: 'right',
   },
   empty: {
     marginTop: spacing.xl,
@@ -67,7 +216,7 @@ export const styles = StyleSheet.create({
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.peach,
+    backgroundColor: colors.cream,
   },
   emptyTitle: {
     marginTop: spacing.lg,
@@ -89,114 +238,6 @@ export const styles = StyleSheet.create({
     marginTop: spacing.xl,
     width: '100%',
   },
-  billRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: 10,
-  },
-  billCopy: {
-    flex: 1,
-    flexShrink: 1,
-  },
-  billLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  billMeta: {
-    marginTop: 2,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  billAmount: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  totalLabel: {
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  totalAmount: {
-    fontFamily: fonts.extrabold,
-    fontSize: 18,
-    color: colors.textPrimary,
-  },
-  footnote: {
-    marginTop: spacing.md,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  methodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  methodButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  methodButtonPressed: {
-    opacity: 0.85,
-  },
-  methodIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.peach,
-  },
-  methodCopy: {
-    flex: 1,
-    flexShrink: 1,
-  },
-  methodProvider: {
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  methodAccount: {
-    marginTop: 1,
-    fontFamily: fonts.regular,
-    fontSize: 12.5,
-    color: colors.textSecondary,
-  },
-  payAction: {
-    marginTop: spacing.lg,
-  },
-  methodNote: {
-    marginTop: spacing.md,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: colors.textSecondary,
-  },
-  historyList: {
-    gap: spacing.sm,
-  },
-  historyFootnote: {
-    marginTop: spacing.md,
-    textAlign: 'center',
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
   state: {
     marginTop: spacing.xl,
     alignItems: 'center',
@@ -217,11 +258,5 @@ export const styles = StyleSheet.create({
   },
   stateAction: {
     marginTop: spacing.sm,
-  },
-  submitError: {
-    marginTop: spacing.md,
-    fontFamily: fonts.medium,
-    fontSize: 12.5,
-    color: colors.warningText,
   },
 });

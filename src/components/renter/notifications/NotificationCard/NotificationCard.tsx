@@ -1,4 +1,3 @@
-
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
 import type { AppNotification, NotificationCategory } from '@/data/mock';
 import { colors } from '@/theme';
@@ -22,67 +21,43 @@ type Props = {
   onAction?: () => void;
 };
 
-/** One entry in the notifications timeline. */
-export function NotificationCard({
-  notification,
-  onPress,
-  onAction,
-}: Props) {
-  const showAction = Boolean(
-    notification.actionLabel && (onAction ?? onPress),
-  );
+/** One compact glass entry in the notifications list. */
+export function NotificationCard({ notification, onPress, onAction }: Props) {
+  const showAction = Boolean(notification.actionLabel && (onAction ?? onPress));
 
   return (
-    <View
-      style={[
-        styles.card,
-        !notification.read && styles.cardUnread,
-      ]}
-    >
+    <View style={[styles.card, !notification.read && styles.cardUnread]}>
       <Pressable
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={notification.title}
-        style={({ pressed }) =>
-          pressed ? styles.pressed : undefined
-        }
+        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
       >
-        <View
-          style={[
-            styles.iconWrap,
-            !notification.read && styles.iconWrapUnread,
-          ]}
-        >
+        <View style={[styles.iconWrap, !notification.read && styles.iconWrapUnread]}>
           <Ionicons
             name={CATEGORY_ICONS[notification.category]}
-            size={18}
+            size={19}
             color={colors.primary}
           />
         </View>
 
         <View style={styles.copy}>
-          <View style={styles.topRow}>
-            <Text style={styles.timestamp}>
-              {notification.timestampLabel}
-            </Text>
-
-            {!notification.read ? (
-              <View style={styles.unreadDot} />
-            ) : null}
-          </View>
-
-          <Text style={styles.title}>
+          <Text style={styles.title} numberOfLines={1}>
             {notification.title}
           </Text>
-
-          <Text style={styles.description}>
+          <Text style={styles.description} numberOfLines={2}>
             {notification.description}
           </Text>
         </View>
+
+        <View style={styles.meta}>
+          <Text style={styles.timestamp}>{notification.timestampLabel}</Text>
+          {!notification.read ? <View style={styles.unreadDot} /> : null}
+        </View>
       </Pressable>
 
-      {(notification.statusLabel || showAction) ? (
+      {notification.statusLabel || showAction ? (
         <View style={styles.footer}>
           {notification.statusLabel ? (
             <StatusBadge
@@ -98,19 +73,10 @@ export function NotificationCard({
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={notification.actionLabel}
-              style={({ pressed }) => [
-                styles.action,
-                pressed && styles.actionPressed,
-              ]}
+              style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
             >
-              <Text style={styles.actionText}>
-                {notification.actionLabel}
-              </Text>
-              <Ionicons
-                name="arrow-forward"
-                size={14}
-                color={colors.primary}
-              />
+              <Text style={styles.actionText}>{notification.actionLabel}</Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
             </Pressable>
           ) : null}
         </View>

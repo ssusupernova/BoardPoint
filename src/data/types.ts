@@ -162,6 +162,8 @@ export interface AppNotification {
   category: NotificationCategory;
   /** Grouping bucket in the timeline. */
   day: 'today' | 'earlier';
+  /** ISO creation timestamp used for Today / Yesterday / Earlier grouping. */
+  createdAt?: string;
   /** Display timestamp, e.g. "11 Oct • 8:30 AM". */
   timestampLabel: string;
   title: string;

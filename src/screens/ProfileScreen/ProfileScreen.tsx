@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
 import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
@@ -8,13 +12,11 @@ import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
 import { authService, useAuthSession } from '@/services/auth';
 import { useAvatarUrl } from '@/services/avatar';
-import { useRenterContact } from '@/services/profile';
 import { useRenterBillingState } from '@/services/renterBilling';
+import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { MONTH_ABBRS, parseISODate } from '@/utils/date';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
 import { styles } from './ProfileScreen.styles';
 
 function formatLeasePeriod(startIso: string, endIso: string): string {
@@ -38,7 +40,6 @@ function ordinal(day: number): string {
 export default function ProfileScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
-  const contact = useRenterContact();
   const avatar = useAvatarUrl(session?.user.id ?? null);
   const { tenancy, loading } = useRenterBillingState();
   const [signingOut, setSigningOut] = useState(false);
@@ -46,7 +47,6 @@ export default function ProfileScreen() {
   if (!session) return null;
 
   const fullName = session.user.fullName;
-  const email = session.user.email;
   const verified = tenancy !== null;
 
   const handleSignOut = async () => {
@@ -58,57 +58,104 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleCoverPress = () => {
+    Alert.alert(
+      'Cover photo',
+      'Cover photo upload is being enabled and needs a small backend approval. Your profile photo can be updated now.',
+      [{ text: 'OK' }],
+    );
+  };
+
   return (
-    <RenterScreen
-      active="profile"
-      title="profile"
-      subtitle="Keep your details and tenancy up to date."
-    >
-      <View style={styles.hero}>
-        <ProfileAvatar name={fullName} uri={avatar.url} avatarUrl={session.user.avatarUrl} size={76} />
-        <Text style={styles.name}>{fullName}</Text>
-        {!loading ? (
-          <View style={styles.verifyBadge}>
-            <StatusBadge
-              text={verified ? 'Active renter' : 'Not yet verified'}
-              variant={verified ? 'success' : 'neutral'}
-              dot
+    <RenterScreen active="profile">
+      <View style={styles.identityCard}>
+        <LinearGradient
+          colors={['#BF7E46', '#9A5E30', '#6B4326']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.cover}
+        >
+          <Ionicons
+            name="home"
+            size={120}
+            color="rgba(255, 253, 249, 0.08)"
+            style={styles.coverWatermark}
+          />
+          <Pressable
+            onPress={handleCoverPress}
+            accessibilityRole="button"
+            accessibilityLabel="Change cover photo"
+            style={({ pressed }) => [styles.coverCamera, pressed && styles.controlPressed]}
+          >
+            <Ionicons name="camera-outline" size={16} color={colors.primary} />
+          </Pressable>
+        </LinearGradient>
+
+        <View style={styles.avatarRow}>
+          <View style={styles.avatarWrap}>
+            <ProfileAvatar
+              name={fullName}
+              uri={avatar.url}
+              avatarUrl={session.user.avatarUrl}
+              size={84}
+            />
+            <Pressable
+              onPress={() => router.push(routes.renterProfileEdit)}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              style={({ pressed }) => [styles.avatarCamera, pressed && styles.controlPressed]}
+            >
+              <Ionicons name="camera" size={14} color={colors.ivory} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.identityBody}>
+          <Text style={styles.name}>{fullName}</Text>
+          <Text style={styles.username}>@{session.user.username}</Text>
+          {!loading ? (
+            <View style={styles.verifyBadge}>
+              <StatusBadge
+                text={verified ? 'Active renter' : 'Not yet verified'}
+                variant={verified ? 'success' : 'neutral'}
+                dot
+              />
+            </View>
+          ) : null}
+
+          <View style={styles.editWrap}>
+            <OutlineButton
+              label="Edit Profile"
+              icon="create-outline"
+              onPress={() => router.push(routes.renterProfileEdit)}
+              accessibilityLabel="Edit profile"
             />
           </View>
-        ) : null}
-        <Text style={styles.memberSince}>@{session.user.username}</Text>
+        </View>
       </View>
 
       <View style={styles.section}>
-        <SectionHeader
-          title="Personal details"
-          actionLabel="Edit"
-          onAction={() => router.push(routes.renterProfileEdit)}
-        />
+        <SectionHeader title="Settings" />
         <View style={styles.panel}>
-          <DetailRow
-            label="Full name"
-            value={fullName}
+          <SettingRow
+            icon="person-outline"
+            label="Personal Details"
+            onPress={() => router.push(routes.renterProfileEdit)}
           />
-
-          <DetailRow
-            label="Username"
-            value={session.user.username}
+          <SettingRow
+            icon="options-outline"
+            label="Room Preferences"
+            onPress={() => router.push(routes.preferences)}
           />
-
-          <DetailRow
-            label="Email"
-            value={email}
+          <SettingRow
+            icon="shield-checkmark-outline"
+            label="Password & Security"
+            onPress={() => router.push(routes.renterSetting('password'))}
           />
-
-          <DetailRow
-            label="Mobile"
-            value={contact.mobile}
-          />
-
-          <DetailRow
-            label="Emergency contact"
-            value={contact.emergencyContact}
+          <SettingRow
+            icon="notifications-outline"
+            label="Notification Preferences"
+            onPress={() => router.push(routes.renterSetting('notifications'))}
           />
         </View>
       </View>
@@ -145,17 +192,6 @@ export default function ProfileScreen() {
               value={tenancy.rentDueDay ? `${ordinal(tenancy.rentDueDay)} of each month` : '—'}
             />
 
-            {tenancy.leaseEndsAt ? (
-              <View style={styles.renewal}>
-                <Text style={styles.renewalTitle}>Lease end approaching?</Text>
-                <Text style={styles.renewalText}>
-                  Your lease ends{' '}
-                  {formatLeasePeriod(tenancy.leaseStartedAt, tenancy.leaseEndsAt)}. Contact your
-                  landlord to discuss your next stay.
-                </Text>
-              </View>
-            ) : null}
-
             <OutlineButton
               label="View lease agreement"
               icon="document-text-outline"
@@ -166,23 +202,12 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
-
       <View style={styles.section}>
-        <SectionHeader title="Account & support" />
+        <SectionHeader title="Support" />
         <View style={styles.panel}>
           <SettingRow
-            icon="shield-checkmark-outline"
-            label="Password & security"
-            onPress={() => router.push(routes.renterSetting('password'))}
-          />
-          <SettingRow
-            icon="notifications-outline"
-            label="Notification preferences"
-            onPress={() => router.push(routes.renterSetting('notifications'))}
-          />
-          <SettingRow
             icon="help-circle-outline"
-            label="Help & support"
+            label="Help & Support"
             onPress={() => router.push(routes.renterSetting('help'))}
           />
         </View>

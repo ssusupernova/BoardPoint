@@ -1,14 +1,11 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
-import type { ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
-import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
-import { TransactionRow } from '@/components/renter/payments/TransactionRow/TransactionRow';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
 import { routes } from '@/routes';
 import { pushNotification } from '@/services/notifications';
 import { useSelectedPaymentMethod } from '@/services/paymentMethods';
@@ -18,16 +15,24 @@ import { formatPeso } from '@/utils/currency';
 import { statusVariant } from '@/utils/status';
 import { styles } from './PaymentsScreen.styles';
 
+type Shortcut = {
+  key: string;
+  label: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  onPress: () => void;
+};
+
 export default function PaymentsScreen() {
   const router = useRouter();
   const selectedMethod = useSelectedPaymentMethod();
-  const { tenancy, currentBill, lines, transactions, outstanding, loading, error, reload } =
+  const { tenancy, currentBill, transactions, outstanding, loading, error, reload } =
     useRenterBillingState();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const recent = transactions.slice(0, 3);
 
   const canPay = Boolean(tenancy && outstanding.length > 0 && !submitting);
+  const total = currentBill?.total ?? 0;
+  const recent = transactions.slice(0, 3);
 
   const pay = async () => {
     if (!tenancy || outstanding.length === 0) return;
@@ -61,6 +66,33 @@ export default function PaymentsScreen() {
     }
   };
 
+  const shortcuts: Shortcut[] = [
+    {
+      key: 'rent',
+      label: 'Pay Rent',
+      icon: 'wallet-outline',
+      onPress: () => (canPay ? void pay() : router.push(routes.renterBills)),
+    },
+    {
+      key: 'shared',
+      label: 'Shared Expenses',
+      icon: 'people-outline',
+      onPress: () => router.push(routes.renterBills),
+    },
+    {
+      key: 'methods',
+      label: 'Payment Methods',
+      icon: 'card-outline',
+      onPress: () => router.push(routes.renterPaymentMethods),
+    },
+    {
+      key: 'receipts',
+      label: 'Receipts',
+      icon: 'receipt-outline',
+      onPress: () => router.push(routes.renterHistory),
+    },
+  ];
+
   return (
     <RenterScreen
       active="payments"
@@ -87,8 +119,8 @@ export default function PaymentsScreen() {
           </View>
           <Text style={styles.emptyTitle}>No payments yet</Text>
           <Text style={styles.emptyText}>
-            You&apos;ll see your bills and payment options here once your rental
-            request is accepted.
+            You&apos;ll see your bills and payment options here once your rental request is
+            accepted.
           </Text>
           <View style={styles.emptyAction}>
             <OutlineButton
@@ -100,118 +132,129 @@ export default function PaymentsScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.billCard}>
-            <View style={styles.billHead}>
-              <Text style={styles.billPeriod}>
-                {currentBill?.periodLabel ?? 'All settled'}
-              </Text>
+          <LinearGradient
+            colors={['#BF7E46', '#9A5E30', '#4A3425']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.balanceCard}
+          >
+            <Ionicons
+              name="home"
+              size={150}
+              color="rgba(255, 253, 249, 0.08)"
+              style={styles.watermark}
+            />
+
+            <View style={styles.balanceHead}>
+              <Text style={styles.balanceLabel}>Total Balance</Text>
               <StatusBadge
                 text={currentBill?.status ?? 'Paid'}
                 variant={statusVariant(currentBill?.status ?? 'Paid')}
                 dot
               />
             </View>
-            <Text style={styles.billTotal}>{formatPeso(currentBill?.total ?? 0)}</Text>
-            <Text style={styles.billNote}>
-              {currentBill?.note ?? 'No outstanding rent or bills right now.'}
-            </Text>
+
+            <Text style={styles.balanceAmount}>{formatPeso(total)}</Text>
+
             <View style={styles.dueRow}>
-              <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
+              <Ionicons name="time-outline" size={14} color="rgba(255, 253, 249, 0.82)" />
               <Text style={styles.dueText}>
-                {currentBill?.nextDueLabel ?? 'Nothing due'}
+                {currentBill?.nextDueLabel ?? 'Nothing due right now'}
               </Text>
             </View>
-          </View>
-
-          {lines.length > 0 ? (
-            <View style={styles.section}>
-              <SectionHeader
-                title="Bill breakdown"
-                actionLabel="Invoice"
-                onAction={() => router.push(routes.renterBills)}
-              />
-              <View style={styles.panel}>
-                {lines.map((line) => (
-                  <View key={line.id} style={styles.billRow}>
-                    <View style={styles.billCopy}>
-                      <Text style={styles.billLabel}>{line.label}</Text>
-                      <Text style={styles.billMeta}>{line.meta}</Text>
-                    </View>
-                    <Text style={styles.billAmount}>{formatPeso(line.amount)}</Text>
-                  </View>
-                ))}
-
-                <View style={styles.totalRow}>
-                  <Text style={styles.totalLabel}>Total to pay</Text>
-                  <Text style={styles.totalAmount}>
-                    {formatPeso(currentBill?.total ?? 0)}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          ) : null}
-
-          <View style={styles.section}>
-            <SectionHeader title="Payment method" />
-            <Pressable
-              onPress={() => router.push(routes.renterPaymentMethods)}
-              accessibilityRole="button"
-              accessibilityLabel="Manage payment method"
-              style={({ pressed }) => [styles.panel, styles.methodButton, pressed && styles.methodButtonPressed]}
-            >
-              <View style={styles.methodIcon}>
-                <Ionicons
-                  name={selectedMethod.icon as ComponentProps<typeof Ionicons>['name']}
-                  size={19}
-                  color={colors.primary}
-                />
-              </View>
-              <View style={styles.methodCopy}>
-                <Text style={styles.methodProvider}>{selectedMethod.provider}</Text>
-                <Text style={styles.methodAccount}>{selectedMethod.accountLabel}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-            </Pressable>
-
-            {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 
             {canPay ? (
-              <View style={styles.payAction}>
-                <PrimaryButton
-                  label={
-                    submitting
-                      ? 'Submitting…'
-                      : `Pay ${formatPeso(currentBill?.total ?? 0)} with ${selectedMethod.provider}`
-                  }
-                  icon="card"
-                  onPress={() => void pay()}
-                  disabled={submitting}
-                  accessibilityLabel={`Submit payment of ${formatPeso(currentBill?.total ?? 0)}`}
-                />
+              <Pressable
+                onPress={() => void pay()}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel={`Pay now ${formatPeso(total)}`}
+                style={({ pressed }) => [styles.payPill, pressed && styles.payPillPressed]}
+              >
+                <Text style={styles.payPillText}>
+                  {submitting ? 'Submitting…' : 'Pay Now'}
+                </Text>
+                <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+              </Pressable>
+            ) : (
+              <View style={styles.settledPill}>
+                <Ionicons name="checkmark-circle" size={16} color="rgba(255, 253, 249, 0.9)" />
+                <Text style={styles.settledText}>All settled</Text>
               </View>
-            ) : !submitting ? (
-              <Text style={styles.methodNote}>You have no outstanding bills to pay.</Text>
-            ) : null}
+            )}
+          </LinearGradient>
 
-            <Text style={styles.methodNote}>
-              Payments are verified by your landlord before a receipt is issued.
-            </Text>
+          {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
+
+          <View style={styles.shortcutsRow}>
+            {shortcuts.map((shortcut) => (
+              <Pressable
+                key={shortcut.key}
+                onPress={shortcut.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={shortcut.label}
+                style={({ pressed }) => [
+                  styles.shortcutCard,
+                  pressed && styles.shortcutPressed,
+                ]}
+              >
+                <View style={styles.shortcutIcon}>
+                  <Ionicons name={shortcut.icon} size={19} color={colors.primary} />
+                </View>
+                <Text style={styles.shortcutLabel} numberOfLines={2}>
+                  {shortcut.label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
 
-          <View style={styles.section}>
-            <SectionHeader
-              title="Transaction history"
-              actionLabel="View all"
-              onAction={() => router.push(routes.renterHistory)}
-            />
+          <View style={styles.historySection}>
+            <View style={styles.historyHead}>
+              <Text style={styles.historyTitle}>Recent Transactions</Text>
+              <Pressable
+                onPress={() => router.push(routes.renterHistory)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="See all transactions"
+                style={({ pressed }) => [styles.seeAll, pressed && styles.seeAllPressed]}
+              >
+                <Text style={styles.seeAllText}>See All</Text>
+                <Ionicons name="arrow-forward" size={13} color={colors.primary} />
+              </Pressable>
+            </View>
+
             {recent.length > 0 ? (
-              <View style={styles.historyList}>
+              <View style={styles.table}>
+                <View style={styles.tableHead}>
+                  <Text style={[styles.th, styles.colDate]}>Date</Text>
+                  <Text style={[styles.th, styles.colDesc]}>Description</Text>
+                  <Text style={[styles.th, styles.colType]}>Type</Text>
+                  <Text style={[styles.th, styles.colAmount, styles.alignRight]}>
+                    Amount
+                  </Text>
+                </View>
+
                 {recent.map((transaction) => (
-                  <TransactionRow
+                  <Pressable
                     key={transaction.id}
-                    transaction={transaction}
                     onPress={() => router.push(routes.renterReceipt(transaction.id))}
-                  />
+                    accessibilityRole="button"
+                    accessibilityLabel={`View receipt for ${transaction.period}`}
+                    style={({ pressed }) => [styles.tr, pressed && styles.trPressed]}
+                  >
+                    <Text style={[styles.td, styles.colDate]} numberOfLines={1}>
+                      {transaction.period}
+                    </Text>
+                    <Text style={[styles.td, styles.colDesc]} numberOfLines={1}>
+                      {transaction.breakdown}
+                    </Text>
+                    <Text style={[styles.td, styles.colType]} numberOfLines={1}>
+                      {transaction.method}
+                    </Text>
+                    <Text style={[styles.td, styles.colAmount, styles.alignRight]}>
+                      {formatPeso(transaction.amount)}
+                    </Text>
+                  </Pressable>
                 ))}
               </View>
             ) : (

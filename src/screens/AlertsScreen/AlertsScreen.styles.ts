@@ -1,50 +1,24 @@
 import { StyleSheet } from 'react-native';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    marginTop: spacing.lg,
-  },
-  unreadBadge: {
-    borderRadius: radii.full,
-    backgroundColor: colors.warningBg,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  unreadText: {
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    color: colors.warningText,
-  },
-  markAll: {
-    paddingVertical: 2,
-  },
-  markAllPressed: {
-    opacity: 0.6,
-  },
-  markAllText: {
-    fontFamily: fonts.semibold,
-    fontSize: 12.5,
-    color: colors.primary,
+  headerActionMuted: {
+    opacity: 0.4,
   },
   filters: {
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
   },
   group: {
     marginTop: spacing.xl,
   },
   groupLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    color: colors.textSecondary,
+    fontSize: 13,
+    letterSpacing: 0.2,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
   },
   list: {
-    marginTop: spacing.md,
     gap: spacing.sm,
   },
   emptyText: {
@@ -52,13 +26,6 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.textSecondary,
-  },
-  footer: {
-    marginTop: spacing.xl,
-    textAlign: 'center',
-    fontFamily: fonts.medium,
-    fontSize: 13,
     color: colors.textSecondary,
   },
   state: {

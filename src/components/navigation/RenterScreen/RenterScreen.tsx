@@ -18,6 +18,7 @@ type Props = {
   active: RenterTab;
   title?: string;
   subtitle?: string;
+  headerRight?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -31,6 +32,7 @@ export function RenterScreen({
   active,
   title,
   subtitle,
+  headerRight,
   children,
   scroll = true,
   contentContainerStyle,
@@ -48,9 +50,12 @@ export function RenterScreen({
         ]}
       >
         {title ? (
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.titleRow}>
+            <View style={styles.titleCopy}>
+              <Text style={styles.title}>{title}</Text>
+              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+            </View>
+            {headerRight ? <View style={styles.titleAction}>{headerRight}</View> : null}
           </View>
         ) : null}
 
@@ -69,6 +74,20 @@ const styles = StyleSheet.create({
   titleBlock: {
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
+  },
+  titleRow: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  titleCopy: {
+    flex: 1,
+  },
+  titleAction: {
+    paddingTop: 2,
   },
   title: {
     fontFamily: fonts.semibold,
