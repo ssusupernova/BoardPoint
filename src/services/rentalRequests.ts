@@ -335,9 +335,9 @@ export async function submitRentalRequest(
   }
   try {
     await pushNotification({
-      category: 'rent',
+      category: 'request',
       title: 'Rental request submitted',
-      description: `Your request for ${request.propertyName} · ${request.roomTitle} is pending review.`,
+      description: `Your request for ${request.propertyName} A� ${request.roomTitle} is pending review.`,
       statusLabel: 'Pending',
     });
   } catch {

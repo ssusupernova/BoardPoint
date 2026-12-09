@@ -13,6 +13,7 @@ const CATEGORY_ICONS: Record<NotificationCategory, IconName> = {
   bills: 'document-text-outline',
   maintenance: 'construct-outline',
   rent: 'home-outline',
+  request: 'document-text-outline',
 };
 
 type Props = {

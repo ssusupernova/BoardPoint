@@ -17,12 +17,15 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-end',
     padding: spacing.md,
   },
+  coverImage: {
+    ...StyleSheet.absoluteFill,
+  },
   coverWatermark: {
     position: 'absolute',
     right: -18,
     bottom: -26,
   },
-  coverCamera: {
+  coverAction: {
     width: 34,
     height: 34,
     borderRadius: 17,
@@ -32,8 +35,16 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.9)',
   },
+  coverActionLeft: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md + 34 + spacing.xs,
+  },
   controlPressed: {
     opacity: 0.72,
+  },
+  controlDisabled: {
+    opacity: 0.55,
   },
   avatarRow: {
     marginTop: -42,

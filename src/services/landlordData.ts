@@ -2859,12 +2859,9 @@ export async function decideRentalRequest(
       submittedAt: toISODate(new Date(request.createdAt)),
       decidedAt: toISODate(new Date(now)),
     });
-    pushNotification({
-      category: 'rent',
-      title: 'Request declined',
-      description: `The landlord declined your request for ${property.name} · ${room.label}.`,
-      statusLabel: 'Declined',
-    });
+    // Renter-facing approve/reject notifications must be created for the renter
+    // account (not the landlord session). Delivery is handled by the reviewed
+    // DB trigger/RPC once applied; no session-bound write here.
     return declined;
   }
 
@@ -2944,12 +2941,9 @@ export async function decideRentalRequest(
     submittedAt: toISODate(new Date(request.createdAt)),
     decidedAt: toISODate(new Date(now)),
   });
-  pushNotification({
-    category: 'rent',
-    title: 'Request approved',
-    description: `${property.name} · ${room.label} is confirmed for you — your registration is verified.`,
-    statusLabel: 'Confirmed',
-  });
+  // Renter-facing approve/reject notifications must be created for the renter
+  // account (not the landlord session). Delivery is handled by the reviewed
+  // DB trigger/RPC once applied; no session-bound write here.
   return approved;
 }
 

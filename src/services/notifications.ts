@@ -27,16 +27,19 @@ interface DbNotificationRow {
 }
 
 function categoryOf(value: string): NotificationCategory {
-  return value === 'maintenance' || value === 'rent' ? value : 'bills';
+  if (value === 'maintenance' || value === 'rent' || value === 'request') return value;
+  return 'bills';
 }
 
 function actionFor(category: NotificationCategory): NotificationAction {
   if (category === 'maintenance') return { kind: 'maintenance' };
+  if (category === 'request' || category === 'rent') return { kind: 'request' };
   return { kind: 'bills' };
 }
 
 function actionLabelFor(category: NotificationCategory): string {
   if (category === 'maintenance') return 'View maintenance request';
+  if (category === 'request' || category === 'rent') return 'View request';
   return 'View bills';
 }
 

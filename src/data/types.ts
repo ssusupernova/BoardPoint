@@ -150,11 +150,12 @@ export interface RenterProfile {
 
 /* --------------------------------------------------------- notifications */
 
-export type NotificationCategory = 'bills' | 'maintenance' | 'rent';
+export type NotificationCategory = 'bills' | 'maintenance' | 'rent' | 'request';
 
 export type NotificationAction =
   | { kind: 'maintenance' }
   | { kind: 'bills' }
+  | { kind: 'request' }
   | { kind: 'receipt'; receiptId: string };
 
 export interface AppNotification {

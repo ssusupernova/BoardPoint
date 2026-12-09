@@ -40,10 +40,11 @@ function bucketOf(notification: AppNotification): Bucket {
 
 function matchesFilter(notification: AppNotification, filter: string): boolean {
   if (filter === 'all') return true;
-  if (filter === 'bills') {
-    return notification.category === 'bills' || notification.category === 'rent';
-  }
+  if (filter === 'bills') return notification.category === 'bills';
   if (filter === 'maintenance') return notification.category === 'maintenance';
+  if (filter === 'requests') {
+    return notification.category === 'request' || notification.category === 'rent';
+  }
   return false;
 }
 
@@ -80,6 +81,9 @@ export default function AlertsScreen() {
         break;
       case 'bills':
         router.push(routes.renterBills);
+        break;
+      case 'request':
+        router.push(routes.renterApplications);
         break;
       case 'receipt':
         router.push(routes.renterReceipt(action.receiptId));

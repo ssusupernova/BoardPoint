@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
@@ -11,11 +13,12 @@ import { SettingRow } from '@/components/renter/settings/SettingRow/SettingRow';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
 import { authService, useAuthSession } from '@/services/auth';
-import { useAvatarUrl } from '@/services/avatar';
+import { removeCover, uploadCover, useAvatarUrl, useCoverUrl } from '@/services/avatar';
 import { useRenterBillingState } from '@/services/renterBilling';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { MONTH_ABBRS, parseISODate } from '@/utils/date';
+import { toErrorMessage } from '@/utils/errors';
 import { useRouter } from 'expo-router';
 import { styles } from './ProfileScreen.styles';
 
@@ -41,8 +44,10 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
   const avatar = useAvatarUrl(session?.user.id ?? null);
+  const cover = useCoverUrl(session?.user.id ?? null);
   const { tenancy, loading } = useRenterBillingState();
   const [signingOut, setSigningOut] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
 
   if (!session) return null;
 
@@ -58,12 +63,65 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleCoverPress = () => {
-    Alert.alert(
-      'Cover photo',
-      'Cover photo upload is being enabled and needs a small backend approval. Your profile photo can be updated now.',
-      [{ text: 'OK' }],
-    );
+  const handleCoverPress = async () => {
+    if (coverBusy) return;
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Photos permission needed',
+        'Allow BoardPoint to access your photos so you can choose a cover photo.',
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.85,
+      base64: true,
+    });
+    if (result.canceled || !result.assets[0]) return;
+
+    const asset = result.assets[0];
+    if (!asset.base64) {
+      Alert.alert('Cover photo', 'Could not read that photo. Please choose a different one.');
+      return;
+    }
+
+    setCoverBusy(true);
+    try {
+      await uploadCover({
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+      });
+    } catch (error) {
+      Alert.alert('Cover photo', toErrorMessage(error));
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const handleCoverRemove = () => {
+    if (coverBusy || !cover.url) return;
+    Alert.alert('Remove cover photo', 'Restore the default BoardPoint cover?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          setCoverBusy(true);
+          try {
+            await removeCover();
+          } catch (error) {
+            Alert.alert('Cover photo', toErrorMessage(error));
+          } finally {
+            setCoverBusy(false);
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -75,19 +133,47 @@ export default function ProfileScreen() {
           end={{ x: 1, y: 1 }}
           style={styles.cover}
         >
+          {cover.url ? (
+            <Image source={{ uri: cover.url }} style={styles.coverImage} contentFit="cover" />
+          ) : null}
           <Ionicons
             name="home"
             size={120}
             color="rgba(255, 253, 249, 0.08)"
             style={styles.coverWatermark}
           />
+          {cover.url ? (
+            <Pressable
+              onPress={handleCoverRemove}
+              disabled={coverBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Remove cover photo"
+              style={({ pressed }) => [
+                styles.coverAction,
+                styles.coverActionLeft,
+                pressed && styles.controlPressed,
+                coverBusy && styles.controlDisabled,
+              ]}
+            >
+              <Ionicons name="trash-outline" size={15} color={colors.primary} />
+            </Pressable>
+          ) : null}
           <Pressable
-            onPress={handleCoverPress}
+            onPress={() => void handleCoverPress()}
+            disabled={coverBusy}
             accessibilityRole="button"
-            accessibilityLabel="Change cover photo"
-            style={({ pressed }) => [styles.coverCamera, pressed && styles.controlPressed]}
+            accessibilityLabel={cover.url ? 'Change cover photo' : 'Add cover photo'}
+            style={({ pressed }) => [
+              styles.coverAction,
+              pressed && styles.controlPressed,
+              coverBusy && styles.controlDisabled,
+            ]}
           >
-            <Ionicons name="camera-outline" size={16} color={colors.primary} />
+            {coverBusy ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons name="camera-outline" size={16} color={colors.primary} />
+            )}
           </Pressable>
         </LinearGradient>
 
