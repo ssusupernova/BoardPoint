@@ -1,216 +1,120 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { useRouter } from 'expo/router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BrandHeader } from '@/components/landlord/BrandHeader';
-import { authService, useAuthSession } from '@/services/auth';
-import { landlordMockListings } from '@/data/mock';
-import { routes, landlordRoomForm, landlordRoomList, landlordTenantList } from '@/routes';
-import { landlordColors } from '@/theme';
-import { formatNumber } from '@/utils/date';
+import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
+import { GlassIconButton } from '@/components/glass';
+import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
+import { PaymentOverviewCard } from '@/components/renter/dashboard/PaymentOverviewCard/PaymentOverviewCard';
+import { PropertyCard } from '@/components/renter/dashboard/PropertyCard/PropertyCard';
+import { MaintenanceCard } from '@/components/renter/dashboard/MaintenanceCard/MaintenanceCard';
+import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
+import { routes } from '@/routes';
+import { useAuthSession } from '@/services/auth';
+import { useLandlordData } from '@/services/landlordData';
+import { useUnreadCount } from '@/services/notifications';
+import { colors } from '@/theme';
 import { styles } from './LandlordDashboardScreen.styles';
 
-const TOTAL_UNITS = landlordMockListings.reduce((sum, listing) => sum + listing.totalUnits, 0);
-const OCCUPIED_UNITS = landlordMockListings.reduce(
-  (sum, listing) => sum + listing.occupiedUnits,
-  0
-);
-const OCCUPANCY = Math.round((OCCUPIED_UNITS / TOTAL_UNITS) * 100);
+const SHORTCUTS = [
+  { label: 'Record Payment', icon: 'cash-outline', route: routes.landlordPayments },
+  { label: 'Create Bill', icon: 'receipt-outline', route: routes.landlordBills },
+  { label: 'Add Tenant', icon: 'user-plus-outline', route: routes.landlordTenants },
+  { label: 'Add Property', icon: 'home-outline', route: routes.landlordAddProperty },
+];
 
 export default function LandlordDashboardScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { session } = useAuthSession();
-  const [signingOut, setSigningOut] = useState(false);
-
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    try {
-      await authService.signOut();
-    } finally {
-      setSigningOut(false);
-    }
-  };
+  const { properties, tenants, bills, payments } = useLandlordData();
+  const unread = useUnreadCount();
 
   if (!session) return null;
 
-  const { fullName, email, username } = session.user;
-  const firstName = fullName.split(' ')[0] || username;
+  const displayName = session.user.username.trim() || session.user.fullName.split(' ')[0] || 'BoardPoint user';
 
-  const stats = [
-    { icon: 'business-outline', value: String(landlordMockListings.length), key: 'Listings' },
-    { icon: 'key-outline', value: `${OCCUPIED_UNITS}/${TOTAL_UNITS}`, key: 'Units rented' },
-    { icon: 'pulse-outline', value: `${OCCUPANCY}%`, key: 'Occupancy' },
-  ] as const;
+  const propertyCount = properties?.length ?? 0;
+  const activeTenancies = tenants?.length ?? 0;
+  const outstandingBills = bills?.filter((b) => b.kind !== 'expense') ?? [];
+  const recentPayments = payments?.slice(0, 3) ?? [];
 
   return (
-    <View style={styles.root}>
+    <View style={styles.container}>
       <StatusBar style="dark" />
-      <View style={styles.decorativeShape} />
 
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + 26, paddingBottom: insets.bottom + 24 },
-        ]}
-        bounces={false}
-      >
-        <View style={styles.inner}>
-          <BrandHeader />
-
-          <View style={styles.card}>
-            <Text style={styles.greeting}>Welcome back, {firstName}.</Text>
-            <Text style={styles.subtitle}>
-              Manage your boarding-house listings, units and occupancy from one place.
-            </Text>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.push(routes.landlordProfile)} accessibilityRole="button" accessibilityLabel="Open profile" style={styles.profileRow}>
+          <ProfileAvatar name={session.user.fullName} uri={null} avatarUrl={null} size={44} />
+          <View style={styles.profileCopy}>
+            <Text style={styles.username} numberOfLines={1}>{displayName}</Text>
+            <Text style={styles.subtitle}>Manage your rentals today.</Text>
           </View>
+        </Pressable>
 
-          <View style={styles.stats}>
-            {stats.map((stat) => (
-              <View key={stat.key} style={styles.stat}>
-                <View style={styles.statIcon}>
-                  <Ionicons name={stat.icon} size={16} color="#C17D3F" />
-                </View>
-                <Text style={styles.statValue}>{stat.value}</Text>
-                <Text style={styles.statKey}>{stat.key}</Text>
-              </View>
-            ))}
-          </View>
+        <GlassIconButton icon="notifications-outline" iconColor={colors.primary} badgeCount={unread} onPress={() => router.push(routes.landlordNotifications)} accessibilityLabel="Open notifications" size={44} />
+      </View>
 
-          <Pressable
-            onPress={() => router.push(routes.landlordAddProperty)}
-            accessibilityRole="button"
-            accessibilityLabel="List a new room"
-            style={({ pressed }) => [styles.listCta, pressed && styles.listCtaPressed]}
-          >
-            <View style={styles.listCtaIcon}>
-              <Ionicons name="add-outline" size={22} color="#FFFFFF" />
+      <View style={styles.shortcutsRow}>
+        {SHORTCUTS.map((item) => (
+          <Pressable key={item.label} onPress={() => router.push(item.route)} accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => [styles.shortcutItem, pressed && styles.shortcutPressed]}>
+            <View style={styles.shortcutCircle}>
+              <Ionicons name={item.icon} size={21} color={colors.primary} />
             </View>
-            <View style={styles.listCtaCopy}>
-              <Text style={styles.listCtaTitle}>List a new space</Text>
-              <Text style={styles.listCtaDetail}>
-                Submit a property for verification to start renting it out.
-              </Text>
-            </View>
-            <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+            <Text style={styles.shortcutLabel} numberOfLines={1}>{item.label}</Text>
           </Pressable>
+        ))}
+      </View>
 
-          <View style={styles.roomActions}>
-            <Pressable
-              onPress={() => router.push(landlordTenantList())}
-              accessibilityRole="button"
-              accessibilityLabel="Manage tenants"
-              style={({ pressed }) => [
-                styles.roomAction,
-                pressed && styles.roomActionPressed,
-              ]}
-            >
-              <Ionicons name="people-outline" size={17} color="#C17D3F" />
-              <Text style={styles.roomActionText}>Tenants</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push(landlordRoomList())}
-              accessibilityRole="button"
-              accessibilityLabel="Manage rooms"
-              style={({ pressed }) => [
-                styles.roomAction,
-                pressed && styles.roomActionPressed,
-              ]}
-            >
-              <Ionicons name="bed-outline" size={17} color="#C17D3F" />
-              <Text style={styles.roomActionText}>Rooms</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push(landlordRoomForm())}
-              accessibilityRole="button"
-              accessibilityLabel="Add a room"
-              style={({ pressed }) => [
-                styles.roomAction,
-                styles.roomActionPrimary,
-                pressed && styles.roomActionPressed,
-              ]}
-            >
-              <Ionicons name="add" size={17} color="#FFFFFF" />
-              <Text style={[styles.roomActionText, styles.roomActionTextPrimary]}>
-                Add Room
-              </Text>
-            </Pressable>
-          </View>
-
-          <Text style={styles.sectionLabel}>YOUR LISTINGS</Text>
-
-          <View style={styles.listings}>
-            {landlordMockListings.slice(0, 3).map((listing) => (
-              <View key={listing.id} style={styles.listing}>
-                <View style={styles.listingIcon}>
-                  <Ionicons name="home-outline" size={22} color="#C17D3F" />
-                </View>
-                <View style={styles.listingCopy}>
-                  <Text style={styles.listingTitle} numberOfLines={1}>
-                    {listing.propertyName}
-                  </Text>
-                  <Text style={styles.listingMeta} numberOfLines={1}>
-                    {listing.occupiedUnits}/{listing.totalUnits} units · ₱
-                    {formatNumber(String(listing.monthlyRent))}/mo
-                  </Text>
-                </View>
-                <View style={styles.statusBadge}>
-                  <Text style={styles.statusBadgeText}>{listing.status}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-
-          <Text style={styles.sectionLabel}>ACCOUNT</Text>
-
-          <View style={styles.card}>
-            <View style={styles.accountRow}>
-              <Ionicons name="person-outline" size={18} color={landlordColors.textSecondary} />
-              <View style={styles.accountCopy}>
-                <Text style={styles.accountValue}>{fullName}</Text>
-                <Text style={styles.accountKey}>Name</Text>
-              </View>
+      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} bounces={true} showsVerticalScrollIndicator={false}>
+        <View style={styles.section}>
+          <SectionHeader title="My Properties" />
+          {propertyCount > 0 ? (
+            <View style={styles.list}>
+              <Text>{propertyCount} property{propertyCount > 1 ? 's' : ''}</Text>
             </View>
-            <View style={styles.divider} />
-            <View style={styles.accountRow}>
-              <Ionicons name="mail-outline" size={18} color={landlordColors.textSecondary} />
-              <View style={styles.accountCopy}>
-                <Text style={styles.accountValue}>{email}</Text>
-                <Text style={styles.accountKey}>Email</Text>
-              </View>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.accountRow}>
-              <Ionicons name="at-outline" size={18} color={landlordColors.textSecondary} />
-              <View style={styles.accountCopy}>
-                <Text style={styles.accountValue}>{username}</Text>
-                <Text style={styles.accountKey}>Username</Text>
-              </View>
-            </View>
-          </View>
+          ) : (
+            <Text style={styles.emptyText}>No properties.</Text>
+          )}
+        </View>
 
-          <Pressable
-            onPress={() => void handleSignOut()}
-            disabled={signingOut}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out of your BoardPoint account"
-            accessibilityState={{ disabled: signingOut, busy: signingOut }}
-            style={({ pressed }) => [
-              styles.signOut,
-              pressed && !signingOut && styles.signOutPressed,
-              signingOut && styles.signOutDisabled,
-            ]}
-          >
-            <Ionicons name="log-out-outline" size={18} color={landlordColors.textPrimary} />
-            <Text style={styles.signOutLabel}>
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </Text>
-          </Pressable>
+        <View style={styles.section}>
+          <SectionHeader title="Rental Overview" />
+          {activeTenancies > 0 ? (
+            <View style={styles.list}>
+              {bills?.filter((b) => b.kind !== 'expense')?.length > 0 ? (
+                <OutlineButton key={bills?.filter((b) => b.kind !== 'expense')?.length > 0 ? 1 : 0} label="test" />
+              ) : (
+                <Text style={styles.emptyText}>No outstanding tasks.</Text>
+              )}
+            </View>
+          ) : (
+            <Text style={styles.emptyText}>No active tenants.</Text>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader title="Needs Attention" actionLabel="View all" />
+          {bills?.filter((b) => b.kind !== 'expense')?.length > 0 ? null : (
+            <Text style={styles.emptyText}>No outstanding tasks.</Text>
+          )}
+          <OutlineButton label="Report a maintenance issue" icon="construct-outline" onPress={() => router.push(routes.landlordMaintenance)} />
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader title="Recent Transactions" actionLabel="View all" />
+          {recentPayments.length > 0 ? recentPayments.slice(0, 3).map((p) => (
+            <OutlineButton key={p.id} label={String(p.amount)} disabled />
+          )) : null}
+          {recentPayments.length === 0 && <Text style={styles.emptyText}>No recent transactions.</Text>}
+          <OutlineButton label="View all transactions" icon="search-outline" onPress={() => router.push(routes.landlordBills)} />
         </View>
       </ScrollView>
+
+      <View style={styles.bottomNavContainer}>
+        <LandlordBottomBar active="home" />
+      </View>
     </View>
   );
 }

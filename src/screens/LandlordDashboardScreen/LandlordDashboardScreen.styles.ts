@@ -1,260 +1,127 @@
-import { StyleSheet } from 'react-native';
-import { landlordColors, radii, spacing } from '@/theme';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { colors, fonts, shadows, spacing } from '@/theme';
+
+const webBlurStyle: ViewStyle | undefined = Platform.select<ViewStyle | undefined>({
+  web: {
+    backdropFilter: 'blur(14px)',
+    WebkitBackdropFilter: 'blur(14px)',
+  } as unknown as ViewStyle,
+  default: undefined,
+});
 
 export const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    backgroundColor: landlordColors.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  decorativeShape: {
-    position: 'absolute',
-    top: -132,
-    right: -112,
-    width: 264,
-    height: 264,
-    borderRadius: 132,
-    backgroundColor: landlordColors.decorativeShape,
-    pointerEvents: 'none',
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-  },
-  inner: {
-    width: '100%',
-    maxWidth: 440,
-    alignSelf: 'center',
-  },
-  card: {
-    marginTop: spacing.xl,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    backgroundColor: landlordColors.surface,
-    borderWidth: 1,
-    borderColor: landlordColors.border,
-  },
-  greeting: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: landlordColors.textPrimary,
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    marginTop: spacing.sm,
-    fontSize: 14,
-    lineHeight: 20,
-    color: landlordColors.textSecondary,
-  },
-  sectionLabel: {
-    marginTop: spacing.xl,
-    marginBottom: -spacing.xs,
-    fontSize: 11,
-    fontWeight: '700',
-    color: landlordColors.textSecondary,
-    letterSpacing: 1.4,
-  },
-  stats: {
-    marginTop: spacing.lg,
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  stat: {
-    flex: 1,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: landlordColors.surface,
-    borderWidth: 1,
-    borderColor: landlordColors.border,
-  },
-  statIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.full,
-    backgroundColor: '#F7EFE3',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statValue: {
-    marginTop: spacing.sm,
-    fontSize: 20,
-    fontWeight: '800',
-    color: landlordColors.textPrimary,
-    letterSpacing: -0.3,
-  },
-  statKey: {
-    marginTop: 1,
-    fontSize: 11,
-    fontWeight: '700',
-    color: landlordColors.textSecondary,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  listCta: {
-    marginTop: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: landlordColors.primary,
-    gap: spacing.md,
-  },
-  listCtaPressed: {
-    backgroundColor: landlordColors.primaryPressed,
-  },
-  listCtaIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listCtaCopy: {
-    flex: 1,
-    flexShrink: 1,
-  },
-  listCtaTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: landlordColors.onPrimary,
-  },
-  listCtaDetail: {
-    marginTop: 2,
-    fontSize: 13,
-    lineHeight: 18,
-    color: 'rgba(255, 255, 255, 0.88)',
-  },
-  listings: {
-    marginTop: spacing.md,
-    gap: spacing.sm,
-  },
-  listing: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: landlordColors.surface,
-    borderWidth: 1,
-    borderColor: landlordColors.border,
-  },
-  listingIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    backgroundColor: '#F7EFE3',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listingCopy: {
-    marginLeft: spacing.md,
-    flex: 1,
-    flexShrink: 1,
-  },
-  listingTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: landlordColors.textPrimary,
-  },
-  listingMeta: {
-    marginTop: 2,
-    fontSize: 13,
-    color: landlordColors.textSecondary,
-  },
-  statusBadge: {
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    backgroundColor: '#FBE3D0',
-  },
-  statusBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#A9662F',
-  },
-  accountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  accountCopy: {
-    marginLeft: spacing.md,
-    flexShrink: 1,
-  },
-  accountValue: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: landlordColors.textPrimary,
-  },
-  accountKey: {
-    marginTop: 1,
-    fontSize: 11,
-    fontWeight: '700',
-    color: landlordColors.textSecondary,
-    letterSpacing: 1,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: landlordColors.border,
-    marginVertical: spacing.md,
-  },
-  signOut: {
-    marginTop: spacing.xl,
-    height: 52,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: landlordColors.borderStrong,
-    backgroundColor: landlordColors.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  signOutPressed: {
-    backgroundColor: landlordColors.surfacePressed,
-  },
-  signOutDisabled: {
-    opacity: 0.55,
-  },
-  signOutLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: landlordColors.textPrimary,
-    letterSpacing: 0.2,
+    backgroundColor: colors.background,
   },
 
-  roomActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  roomAction: {
-    flex: 1,
-    height: 46,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: landlordColors.borderStrong,
-    backgroundColor: landlordColors.surface,
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+
+  profileCopy: {
+    flex: 1,
+  },
+
+  username: {
+    fontFamily: fonts.semibold,
+    fontSize: 16.5,
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+  },
+
+  subtitle: {
+    marginTop: 1,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    color: colors.textSecondary,
+  },
+
+  shortcutsRow: {
+    marginTop: spacing.lg,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+
+  shortcutItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 7,
+    minHeight: 44,
+  },
+
+  shortcutPressed: {
+    opacity: 0.72,
+    transform: [{ scale: 0.96 }],
+  },
+
+  shortcutCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    overflow: 'hidden',
+    ...shadows.subtle,
+    ...webBlurStyle,
   },
-  roomActionPrimary: {
-    backgroundColor: landlordColors.primary,
-    borderColor: landlordColors.primary,
+
+  shortcutLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    textAlign: 'center',
   },
-  roomActionPressed: {
-    opacity: 0.88,
+
+  section: {
+    marginTop: spacing.xl,
   },
-  roomActionText: {
+
+  loading: {
+    marginTop: spacing.xl,
+    alignItems: 'center',
+  },
+
+  list: {
+    gap: spacing.sm,
+  },
+
+  maintenanceAction: {
+    marginTop: spacing.md,
+  },
+
+  emptyText: {
+    marginTop: spacing.sm,
+    fontFamily: fonts.regular,
     fontSize: 13,
-    fontWeight: '700',
-    color: landlordColors.primary,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
-  roomActionTextPrimary: {
-    color: '#FFFFFF',
+
+  content: {
+    flex: 1,
+  },
+
+  scrollContent: {
+    paddingHorizontal: spacing.md,
+  },
+
+  bottomNavContainer: {
+    paddingBottom: spacing.xl + 12,
   },
 });
