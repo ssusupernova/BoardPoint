@@ -11,6 +11,10 @@ const webBlurStyle = Platform.select<ViewStyle | undefined>({
 
 export const styles = StyleSheet.create({
   wrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 8,
@@ -31,27 +35,32 @@ export const styles = StyleSheet.create({
     ...shadows.floating,
     ...webBlurStyle,
   },
+  indicator: {
+    position: 'absolute',
+    top: 7,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 253, 249, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    boxShadow: '0 4px 12px rgba(34, 21, 13, 0.22)',
+    elevation: 4,
+  },
   item: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
     height: 54,
   },
   itemPressed: {
     opacity: 0.76,
   },
   iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 26,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconWrapActive: {
-    backgroundColor: 'rgba(191, 126, 70, 0.24)',
-    borderWidth: 1,
-    borderColor: 'rgba(191, 126, 70, 0.55)',
   },
   label: {
     fontFamily: fonts.regular,
@@ -61,7 +70,7 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
   },
   labelActive: {
-    fontFamily: fonts.medium,
-    color: colors.cream,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
   },
 });
