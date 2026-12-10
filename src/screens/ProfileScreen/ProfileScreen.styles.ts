@@ -13,6 +13,16 @@ export const styles = StyleSheet.create({
   },
   cover: {
     height: 108,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  coverImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+  coverGradient: {
+    ...StyleSheet.absoluteFill,
     justifyContent: 'flex-start',
     alignItems: 'flex-end',
     padding: spacing.md,
@@ -23,6 +33,9 @@ export const styles = StyleSheet.create({
     bottom: -26,
   },
   coverCamera: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md,
     width: 34,
     height: 34,
     borderRadius: 17,

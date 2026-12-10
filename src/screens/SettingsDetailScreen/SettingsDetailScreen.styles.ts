@@ -1,40 +1,125 @@
 import { StyleSheet } from 'react-native';
-import { cardSoft, colors, fonts, spacing } from '@/theme';
+import { card, colors, fonts, radii, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  panel: {
-    marginTop: spacing.xl,
-    ...cardSoft,
-    paddingVertical: spacing.sm,
-  },
-  toggleRow: {
+  noteCard: {
+    ...card,
+    marginTop: spacing.lg,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    alignItems: 'flex-start',
   },
-  toggleCopy: {
-    flex: 1,
-    flexShrink: 1,
+  noteIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.selectedBg,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  toggleLabel: {
+  noteCopy: { flex: 1 },
+  noteTitle: {
     fontFamily: fonts.semibold,
     fontSize: 15,
     color: colors.textPrimary,
   },
-  toggleHelper: {
+  noteText: {
+    marginTop: 4,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  panel: {
+    marginTop: spacing.lg,
+    ...card,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  panelTitle: {
+    marginBottom: 2,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 52,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  rowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flex: 1,
+  },
+  rowIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.selectedBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowCopy: { flex: 1 },
+  rowLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  rowValue: {
     marginTop: 2,
     fontFamily: fonts.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: colors.textSecondary,
   },
-  note: {
+  toggleCard: {
+    ...card,
+    borderRadius: radii.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginTop: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  toggleCopy: { flex: 1 },
+  toggleLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  toggleHelper: {
+    marginTop: 3,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  error: {
+    marginTop: spacing.sm,
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.error,
+  },
+  footnote: {
     marginTop: spacing.lg,
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: colors.textSecondary,
+    textAlign: 'center',
   },
 });

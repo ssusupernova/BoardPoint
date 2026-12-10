@@ -1,70 +1,46 @@
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useLocalSearchParams } from 'expo-router';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
-import { DetailRow } from '@/components/renter/settings/DetailRow/DetailRow';
-import { SettingRow } from '@/components/renter/settings/SettingRow/SettingRow';
 import { routes } from '@/routes';
+import { useAuthSession } from '@/services/auth';
 import { storageGet, storageSet } from '@/services/storage';
 import { colors } from '@/theme';
-import { styles } from './SettingsDetailScreen.styles';
 import { goBackOr } from '@/utils/navigation';
+import { styles } from './SettingsDetailScreen.styles';
 
-type Prefs = {
-  rentReminders: boolean;
-  maintenanceUpdates: boolean;
-  billingReceipts: boolean;
-};
-
-const DEFAULT_PREFS: Prefs = {
-  rentReminders: true,
-  maintenanceUpdates: true,
-  billingReceipts: true,
-};
-
+type Prefs = { rentReminders: boolean; maintenanceUpdates: boolean; billingReceipts: boolean; };
+const DEFAULT_PREFS: Prefs = { rentReminders: true, maintenanceUpdates: true, billingReceipts: true };
 const STORAGE_KEY = 'prefs.notifications';
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
-  password: { title: 'Password & security', subtitle: 'How your account stays protected' },
-  notifications: { title: 'Notification preferences', subtitle: 'Choose what you hear about' },
+  password: { title: 'Password & Security', subtitle: 'Manage how your account is protected' },
+  notifications: { title: 'Notification Preferences', subtitle: 'Choose the updates you want to receive' },
   help: { title: 'Help & support', subtitle: "We're here when you need us" },
 };
 
-function ToggleRow({
-  label,
-  helper,
-  value,
-  onChange,
-}: {
-  label: string;
-  helper: string;
-  value: boolean;
-  onChange: (next: boolean) => void;
-}) {
+function ToggleRow({ icon, label, helper, value, onChange }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; helper: string; value: boolean; onChange: (next: boolean) => void; }) {
   return (
-    <View style={styles.toggleRow}>
+    <View style={styles.toggleCard}>
+      <View style={styles.rowIcon}><Ionicons name={icon} size={18} color={colors.primary} /></View>
       <View style={styles.toggleCopy}>
         <Text style={styles.toggleLabel}>{label}</Text>
         <Text style={styles.toggleHelper}>{helper}</Text>
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.primary }}
-        thumbColor={colors.onPrimary}
-      />
+      <Switch value={value} onValueChange={onChange} trackColor={{ false: 'rgba(74,52,37,0.18)', true: colors.primary }} thumbColor={colors.ivory} ios_backgroundColor="rgba(74,52,37,0.18)" />
     </View>
   );
 }
 
 export default function SettingsDetailScreen() {
-  const router = useRouter();
+  const { session } = useAuthSession();
   const { section: rawSection } = useLocalSearchParams<{ section: string }>();
   const section = TITLES[rawSection] ? rawSection : 'help';
   const meta = TITLES[section];
-
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,21 +50,24 @@ export default function SettingsDetailScreen() {
         const parsed = JSON.parse(raw) as Partial<Prefs>;
         setPrefs({ ...DEFAULT_PREFS, ...parsed });
       } catch {
-        // Keep the defaults on malformed cache.
+        // Keep defaults on malformed cache.
       }
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const updatePref = (key: keyof Prefs) => (next: boolean) => {
-    setPrefs((current) => {
-      const updated = { ...current, [key]: next };
-      void storageSet(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
+    const previous = prefs;
+    const updated = { ...prefs, [key]: next };
+    setPrefs(updated);
+    setSaveError(null);
+    void storageSet(STORAGE_KEY, JSON.stringify(updated)).catch(() => {
+      setPrefs(previous);
+      setSaveError('Could not save your preference. Please try again.');
     });
   };
+
+  const email = session?.user.email ?? 'Not available';
 
   return (
     <ScreenContainer>
@@ -96,68 +75,51 @@ export default function SettingsDetailScreen() {
 
       {section === 'password' ? (
         <>
-          <View style={styles.panel}>
-            <DetailRow label="Sign-in method" value="On-device account" />
-            <DetailRow label="Password" value="Managed on this device" />
-            <DetailRow label="Active session" value="This device" />
+          <View style={styles.noteCard}>
+            <View style={styles.noteIcon}><Ionicons name="shield-checkmark-outline" size={22} color={colors.primary} /></View>
+            <View style={styles.noteCopy}>
+              <Text style={styles.noteTitle}>Account security</Text>
+              <Text style={styles.noteText}>Your BoardPoint account uses Supabase sign-in. We only show security details this app can confirm.</Text>
+            </View>
           </View>
-          <Text style={styles.note}>
-            Your BoardPoint account is secured on this device. You&apos;ll be asked to sign in
-            again if your session expires.
-          </Text>
+
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Account</Text>
+            <View style={styles.row}>
+              <View style={styles.rowLeft}><View style={styles.rowIcon}><Ionicons name="mail-outline" size={18} color={colors.primary} /></View><View style={styles.rowCopy}><Text style={styles.rowLabel}>Email</Text><Text style={styles.rowValue}>{email}</Text></View></View>
+            </View>
+            <View style={[styles.row, styles.rowDivider]}>
+              <View style={styles.rowLeft}><View style={styles.rowIcon}><Ionicons name="log-in-outline" size={18} color={colors.primary} /></View><View style={styles.rowCopy}><Text style={styles.rowLabel}>Sign-in method</Text><Text style={styles.rowValue}>Email/username and password, or Google (if linked)</Text></View></View>
+            </View>
+            <View style={[styles.row, styles.rowDivider]}>
+              <View style={styles.rowLeft}><View style={styles.rowIcon}><Ionicons name="key-outline" size={18} color={colors.primary} /></View><View style={styles.rowCopy}><Text style={styles.rowLabel}>Password</Text><Text style={styles.rowValue}>Managed by your BoardPoint account. Use Forgot password on sign-in to reset it.</Text></View></View>
+            </View>
+            <View style={[styles.row, styles.rowDivider]}>
+              <View style={styles.rowLeft}><View style={styles.rowIcon}><Ionicons name="phone-portrait-outline" size={18} color={colors.primary} /></View><View style={styles.rowCopy}><Text style={styles.rowLabel}>This session</Text><Text style={styles.rowValue}>Signed in on this device. Sign out from Profile if you need to end access.</Text></View></View>
+            </View>
+          </View>
+
+          <Text style={styles.footnote}>Password change inside the app is not enabled for this account flow yet. For a reset, use “Forgot password” on the sign-in screen.</Text>
         </>
       ) : null}
 
       {section === 'notifications' ? (
-        <View style={styles.panel}>
-          <ToggleRow
-            label="Rent reminders"
-            helper="A nudge before your rent is due"
-            value={prefs.rentReminders}
-            onChange={updatePref('rentReminders')}
-          />
-          <ToggleRow
-            label="Maintenance updates"
-            helper="Changes to your reported issues"
-            value={prefs.maintenanceUpdates}
-            onChange={updatePref('maintenanceUpdates')}
-          />
-          <ToggleRow
-            label="Billing & receipts"
-            helper="When bills are ready and payments clear"
-            value={prefs.billingReceipts}
-            onChange={updatePref('billingReceipts')}
-          />
-        </View>
+        <>
+          <View style={{ marginTop: 8 }}>
+            <ToggleRow icon="calendar-outline" label="Rent reminders" helper="A nudge before your rent is due" value={prefs.rentReminders} onChange={updatePref('rentReminders')} />
+            <ToggleRow icon="construct-outline" label="Maintenance updates" helper="Changes to your reported issues" value={prefs.maintenanceUpdates} onChange={updatePref('maintenanceUpdates')} />
+            <ToggleRow icon="receipt-outline" label="Billing & receipts" helper="When bills are ready and payments clear" value={prefs.billingReceipts} onChange={updatePref('billingReceipts')} />
+          </View>
+          {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
+          <Text style={styles.footnote}>Preferences are saved on this device. Some notifications may still appear when required for your account.</Text>
+        </>
       ) : null}
 
       {section === 'help' ? (
-        <>
-          <View style={styles.panel}>
-            <SettingRow
-              icon="notifications-outline"
-              label="Go to notifications"
-              supporting="Bills, maintenance and rent updates"
-              onPress={() => router.push(routes.renterAlerts)}
-            />
-            <SettingRow
-              icon="construct-outline"
-              label="Report a maintenance issue"
-              supporting="Tell your landlord what needs fixing"
-              onPress={() => router.push(routes.renterMaintenance)}
-            />
-            <SettingRow
-              icon="card-outline"
-              label="Bills & payments"
-              supporting="Review balances and past receipts"
-              onPress={() => router.push(routes.renterBills)}
-            />
-          </View>
-          <Text style={styles.note}>
-            For anything urgent, reach out to your landlord directly — they&apos;ll get your
-            maintenance updates right away.
-          </Text>
-        </>
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Need help?</Text>
+          <Text style={styles.rowValue}>For urgent issues, contact your landlord directly. You can also report maintenance or check bills from your dashboard.</Text>
+        </View>
       ) : null}
     </ScreenContainer>
   );

@@ -96,4 +96,16 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
   },
+  emptyInline: {
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+  },
+  browseAllWrap: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
 });

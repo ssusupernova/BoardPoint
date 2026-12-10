@@ -1,11 +1,5 @@
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors
-} from '@/theme';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { colors } from '@/theme';
 import { formatNumber } from '@/utils/date';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { styles } from './MoneyInput.styles';
@@ -39,15 +33,8 @@ export function MoneyInput({ label, value, onChangeText, placeholder = '0', erro
           inputMode="numeric"
           accessibilityLabel={label}
         />
-        <Ionicons
-          name="cash-outline"
-          size={18}
-          color={colors.textDisabled}
-          style={styles.icon}
-        />
       </View>
       <FieldError error={error} />
     </View>
   );
 }
-

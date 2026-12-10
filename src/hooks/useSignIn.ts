@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import { authService, useAuthSession } from '@/services/auth';
 import { loadChecklist } from '@/services/checklist';
-import { dashboardForRole, routes } from '@/routes';
+import { routes } from '@/routes';
 import { toErrorMessage } from '@/utils/errors';
 import type { UserRole } from '@/services/auth';
 import { getLandlordVerification } from '@/services/landlordVerification';
@@ -11,8 +11,8 @@ import { getLandlordVerification } from '@/services/landlordVerification';
 /** Where a signed-in role lands after auth. */
 export function homeForRole(role: UserRole) {
   if (role === 'super_admin') return routes.admin;
-  if (role === 'user') return routes.home;
-  return dashboardForRole(role);
+  if (role === 'landlord') return routes.landlordDashboard;
+  return routes.renterDashboard;
 }
 
 /** Sign-in form state and side effects, kept out of the LoginScreen view. */
@@ -106,7 +106,7 @@ export function useSignIn() {
 
   const handleForgotPassword = useCallback(() => {
     if (!identifier.trim()) {
-      setErrorMessage('Enter your email or username above, then tap “Forgot password?”.');
+      setErrorMessage('Enter your email or username above, then tap â€œForgot password?â€.');
       return;
     }
     setErrorMessage(null);
@@ -146,3 +146,4 @@ export function useSignIn() {
     handleSignUp,
   };
 }
+
