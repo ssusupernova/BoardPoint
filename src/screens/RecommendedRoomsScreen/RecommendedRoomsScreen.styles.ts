@@ -1,75 +1,91 @@
 import { StyleSheet } from 'react-native';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  summary: {
-    marginTop: spacing.md,
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  banner: {
-    marginTop: spacing.lg,
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.peach,
-    borderRadius: radii.lg,
-    padding: spacing.md,
+    justifyContent: 'space-between',
+    minHeight: 50,
+    gap: 12,
   },
-  bannerIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-  },
-  bannerCopy: {
+  headerTitle: {
     flex: 1,
+    textAlign: 'center',
+    fontFamily: fonts.semibold,
+    fontSize: 20,
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
   },
-  bannerTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 14,
+  chipsScroll: {
+    marginTop: spacing.md,
+  },
+  chipsContent: {
+    gap: 8,
+    paddingRight: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    minHeight: 36,
+    borderRadius: radii.md,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    justifyContent: 'center',
+    ...shadows.subtle,
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
     color: colors.textPrimary,
   },
-  bannerText: {
-    marginTop: 2,
+  chipTextActive: {
+    color: colors.ivory,
+  },
+  summary: {
+    marginTop: spacing.md,
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 12.5,
     color: colors.textSecondary,
+  },
+  masonryWrap: {
+    marginTop: spacing.md,
   },
   loading: {
     marginTop: spacing.xxl,
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   loadingText: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
+    fontFamily: fonts.regular,
+    fontSize: 13.5,
     color: colors.textSecondary,
   },
   empty: {
     marginTop: spacing.xxl,
     alignItems: 'center',
-    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
   },
   emptyTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
+    fontFamily: fonts.semibold,
+    fontSize: 17,
     color: colors.textPrimary,
+    textAlign: 'center',
   },
   emptyText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: 'center',
+    fontSize: 13.5,
     color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   emptyAction: {
     marginTop: spacing.sm,
-    alignSelf: 'stretch',
   },
 });

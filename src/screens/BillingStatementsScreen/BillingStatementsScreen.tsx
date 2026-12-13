@@ -133,7 +133,7 @@ export default function BillingStatementsScreen() {
 
     Alert.alert(
       'Generate draft bills?',
-      `${formatPeriodLabel(startStr, endStr)}\nDue: ${formatDisplayDate(dueStr)}\n\nDrafts are estimates — nothing is billed to tenants until you finalize each statement.`,
+      `${formatPeriodLabel(startStr, endStr)}\nDue: ${formatDisplayDate(dueStr)}\n\nDrafts are estimates â€” nothing is billed to tenants until you finalize each statement.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -179,7 +179,7 @@ export default function BillingStatementsScreen() {
         <StatusBar style="dark" />
         <View style={exp.loadingBox}>
           <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
-          <Text style={exp.loadingText}>Loading…</Text>
+          <Text style={exp.loadingText}>Loadingâ€¦</Text>
         </View>
       </View>
     );
@@ -198,7 +198,7 @@ export default function BillingStatementsScreen() {
             {item.tenantName}
           </Text>
           <Text style={exp.statementMeta} numberOfLines={1}>
-            {item.propertyName} · {item.roomLabel}
+            {item.propertyName} Â· {item.roomLabel}
           </Text>
           <Text style={exp.statementPeriod}>
             {formatPeriodLabel(item.periodStart, item.periodEnd)}
@@ -291,8 +291,8 @@ export default function BillingStatementsScreen() {
           <View style={exp.genCard}>
             <Text style={exp.genTitle}>Generate tenant bills</Text>
             <Text style={exp.genHint}>
-              Creates itemised draft statements — rent, shared utilities, and carried balances
-              — for every eligible tenant. Drafts stay estimates until you finalize them.
+              Creates itemised draft statements â€” rent, shared utilities, and carried balances
+              â€” for every eligible tenant. Drafts stay estimates until you finalize them.
             </Text>
 
             <View style={exp.genFields}>
@@ -411,7 +411,8 @@ export default function BillingStatementsScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+

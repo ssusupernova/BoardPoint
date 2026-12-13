@@ -25,26 +25,27 @@ const webInputBackgroundReset =
     ? ({
         backgroundColor: 'transparent',
         WebkitTapHighlightColor: 'transparent',
-        boxShadow: `inset 0 0 0 1000px ${colors.surface}`,
+        boxShadow: `inset 0 0 0 1000px ${colors.ivory}`,
       } as unknown as ViewStyle)
     : {};
 
 export const styles = StyleSheet.create({
   label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
     marginBottom: 8,
   },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 56,
+    height: 54,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.glassBorder,
+    boxShadow: '0 4px 14px rgba(74, 52, 37, 0.04)',
     ...webFieldStyle,
   },
   fieldFocused: {

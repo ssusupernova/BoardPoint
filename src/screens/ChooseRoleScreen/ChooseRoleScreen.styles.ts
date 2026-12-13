@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
   root: {
@@ -9,30 +9,9 @@ export const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  decorativeTopRight: {
-    position: 'absolute',
-    top: -80,
-    right: -100,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.decorativeCircle,
-    pointerEvents: 'none',
-  },
-  decorativeBottomLeft: {
-    position: 'absolute',
-    bottom: -80,
-    left: -100,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: '#F5E6D3',
-    opacity: 0.85,
-    pointerEvents: 'none',
-  },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
   },
   inner: {
     width: '100%',
@@ -44,26 +23,27 @@ export const styles = StyleSheet.create({
     marginTop: spacing.xxl + 4,
   },
   title: {
-    fontSize: 32,
-    fontWeight: '800',
-    lineHeight: 40,
+    fontFamily: fonts.semibold,
+    fontSize: 28,
+    lineHeight: 36,
     color: colors.textPrimary,
-    letterSpacing: -0.6,
+    letterSpacing: -0.4,
   },
   subtitle: {
     marginTop: 12,
-    fontSize: 15,
+    fontFamily: fonts.regular,
+    fontSize: 14.5,
     lineHeight: 22,
     color: colors.textSecondary,
   },
   section: {
-    marginTop: 34,
+    marginTop: 32,
   },
   sectionLabel: {
+    fontFamily: fonts.semibold,
     fontSize: 15,
-    fontWeight: '800',
     color: colors.textPrimary,
-    letterSpacing: -0.2,
+    letterSpacing: -0.1,
     marginBottom: 14,
   },
   rolesRow: {
@@ -74,22 +54,21 @@ export const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   continueButton: {
-    height: 52,
-    borderRadius: radii.lg,
+    height: 54,
+    borderRadius: radii.full,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    boxShadow: '0 4px 10px rgba(168, 95, 60, 0.22)',
-    elevation: 3,
+    ...shadows.subtle,
   },
   continueButtonPressed: {
     backgroundColor: colors.primaryPressed,
   },
   continueButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontFamily: fonts.medium,
+    fontSize: 15.5,
     color: colors.onPrimary,
     letterSpacing: 0.2,
   },

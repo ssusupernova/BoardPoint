@@ -111,7 +111,7 @@ export default function SharedExpensesScreen() {
         <StatusBar style="dark" />
         <View style={exp.loadingBox}>
           <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
-          <Text style={exp.loadingText}>Loading…</Text>
+          <Text style={exp.loadingText}>Loadingâ€¦</Text>
         </View>
       </View>
     );
@@ -183,8 +183,8 @@ export default function SharedExpensesScreen() {
             <Text style={exp.totalCardLabel}>TOTAL THIS PERIOD</Text>
             <Text style={exp.totalCardValue}>{formatPeso(summary.total)}</Text>
             <Text style={exp.totalCardCaption}>
-              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} ·{' '}
-              {summary.tenantCount} {summary.tenantCount === 1 ? 'tenant' : 'tenants'} ·{' '}
+              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} Â·{' '}
+              {summary.tenantCount} {summary.tenantCount === 1 ? 'tenant' : 'tenants'} Â·{' '}
               {summary.periodLabel}
             </Text>
           </View>
@@ -256,7 +256,7 @@ export default function SharedExpensesScreen() {
               <Ionicons name="receipt-outline" size={26} color={LANDLORD_THEME.primary} />
               <Text style={exp.emptyTitle}>No shared expenses here yet</Text>
               <Text style={exp.emptyBody}>
-                Record water, electricity, internet, or repairs once — BoardPoint splits the
+                Record water, electricity, internet, or repairs once â€” BoardPoint splits the
                 cost across your tenants and turns it into itemised bills.
               </Text>
             </View>
@@ -281,9 +281,9 @@ export default function SharedExpensesScreen() {
                 </View>
 
                 <Text style={exp.expenseMeta}>
-                  {expense.propertyName} · {expense.periodLabel}
+                  {expense.propertyName} Â· {expense.periodLabel}
                   {'\n'}
-                  Due {formatShortDate(expense.dueDate)} · {expense.tenantCount}{' '}
+                  Due {formatShortDate(expense.dueDate)} Â· {expense.tenantCount}{' '}
                   {expense.tenantCount === 1 ? 'tenant' : 'tenants'}
                 </Text>
 
@@ -297,7 +297,8 @@ export default function SharedExpensesScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+

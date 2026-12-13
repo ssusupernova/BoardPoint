@@ -13,10 +13,10 @@ export type BrandPalette = {
 type Props = {
   /** Small uppercase strap-line under the wordmark. */
   subtitle?: string;
-  /** Optional trailing slot (e.g. a profile avatar). */
+  /** Optional trailing slot (e.g. a profile avatar or icon button). */
   trailing?: ReactNode;
   size?: 'md' | 'sm';
-  /** Palette override; defaults to the global BoardPoint colors. */
+  /** Palette override; defaults to the official BoardPoint dark brown / muted brown colors. */
   palette?: BrandPalette;
 };
 

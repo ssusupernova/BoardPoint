@@ -1,1 +1,1 @@
-export { default } from '@/screens/LoginScreen/LoginScreen';
+export { default } from '@/screens/GetStartedScreen/GetStartedScreen';

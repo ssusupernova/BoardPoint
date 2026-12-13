@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassBackground } from '@/components/glass';
 import { AuthForm } from '@/components/auth/AuthForm/AuthForm';
 import { BrandHeader } from '@/components/auth/BrandHeader/BrandHeader';
 import { WelcomeHeader } from '@/components/auth/WelcomeHeader/WelcomeHeader';
@@ -35,9 +36,8 @@ export default function LoginScreen() {
   } = useSignIn();
 
   return (
-    <View style={styles.root}>
+    <GlassBackground style={styles.root}>
       <StatusBar style="dark" />
-      <View style={styles.decorativeCircle} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -111,6 +111,6 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </GlassBackground>
   );
 }
