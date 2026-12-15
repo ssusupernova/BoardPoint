@@ -1,28 +1,35 @@
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { GlassBackground } from '@/components/glass';
-import { AuthForm } from '@/components/auth/AuthForm/AuthForm';
-import { BrandHeader } from '@/components/auth/BrandHeader/BrandHeader';
-import { WelcomeHeader } from '@/components/auth/WelcomeHeader/WelcomeHeader';
-import { LoginInput } from '@/components/auth/LoginInput/LoginInput';
-import { PasswordInput } from '@/components/auth/PasswordInput/PasswordInput';
-import { ErrorBanner } from '@/components/auth/ErrorBanner/ErrorBanner';
-import { LoginButton } from '@/components/auth/LoginButton/LoginButton';
-import { SocialDivider } from '@/components/auth/SocialDivider/SocialDivider';
-import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton/GoogleLoginButton';
-import { SignupPrompt } from '@/components/auth/SignupPrompt/SignupPrompt';
-import { useSignUp, type SignUpRole } from '@/hooks/useSignUp';
-import { colors } from '@/theme';
-import { routes } from '@/routes';
-import { styles } from './SignUpScreen.styles';
+﻿import { AuthForm } from "@/components/auth/AuthForm/AuthForm";
+import { BrandHeader } from "@/components/auth/BrandHeader/BrandHeader";
+import { ErrorBanner } from "@/components/auth/ErrorBanner/ErrorBanner";
+import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton/GoogleLoginButton";
+import { LoginButton } from "@/components/auth/LoginButton/LoginButton";
+import { LoginInput } from "@/components/auth/LoginInput/LoginInput";
+import { PasswordInput } from "@/components/auth/PasswordInput/PasswordInput";
+import { SignupPrompt } from "@/components/auth/SignupPrompt/SignupPrompt";
+import { SocialDivider } from "@/components/auth/SocialDivider/SocialDivider";
+import { WelcomeHeader } from "@/components/auth/WelcomeHeader/WelcomeHeader";
+import { GlassBackground } from "@/components/glass";
+import { useSignUp, type SignUpRole } from "@/hooks/useSignUp";
+import { routes } from "@/routes";
+import { colors } from "@/theme";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { styles } from "./SignUpScreen.styles";
 
 export default function SignUpScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ role?: string }>();
-  const role: SignUpRole = params.role === 'landlord' ? 'landlord' : 'renter';
+  const role: SignUpRole = params.role === "landlord" ? "landlord" : "renter";
 
   const {
     fullName,
@@ -85,7 +92,7 @@ export default function SignUpScreen() {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           style={styles.flex}
@@ -107,12 +114,14 @@ export default function SignUpScreen() {
                 style={styles.roleBadge}
               >
                 <Ionicons
-                  name={role === 'landlord' ? 'home-outline' : 'briefcase-outline'}
+                  name={
+                    role === "landlord" ? "home-outline" : "briefcase-outline"
+                  }
                   size={14}
                   color={colors.primary}
                 />
                 <Text style={styles.roleBadgeText}>
-                  Signing up as {role === 'landlord' ? 'Landlord' : 'Renter'}
+                  Signing up as {role === "landlord" ? "Landlord" : "Renter"}
                 </Text>
                 <Text style={styles.roleBadgeChange}>Change</Text>
               </Pressable>
@@ -121,13 +130,15 @@ export default function SignUpScreen() {
             <View style={styles.welcome}>
               <WelcomeHeader
                 lines={[
-                  'Create Your',
-                  role === 'landlord' ? 'Landlord Account.' : 'BoardPoint Account.',
+                  "Create Your",
+                  role === "landlord"
+                    ? "Landlord Account."
+                    : "BoardPoint Account.",
                 ]}
                 subtitle={
-                  role === 'landlord'
-                    ? 'Set up your landlord account to start managing and listing boarding-houses.'
-                    : 'Set up your account to start mapping rental operations in minutes.'
+                  role === "landlord"
+                    ? "Set up your landlord account to start managing and listing boarding-houses."
+                    : "Set up your account to start mapping rental operations in minutes."
                 }
               />
             </View>
@@ -140,7 +151,7 @@ export default function SignUpScreen() {
                   icon="person-outline"
                   value={fullName}
                   onChangeText={setFullName}
-                  onBlur={() => markTouched('fullName')}
+                  onBlur={() => markTouched("fullName")}
                   error={fullNameError}
                   valid={fullNameValid}
                   textContentType="name"
@@ -154,7 +165,7 @@ export default function SignUpScreen() {
                   icon="at-outline"
                   value={username}
                   onChangeText={setUsername}
-                  onBlur={() => markTouched('username')}
+                  onBlur={() => markTouched("username")}
                   error={usernameError}
                   valid={usernameValid}
                   helperText={usernameHelper}
@@ -169,7 +180,7 @@ export default function SignUpScreen() {
                   icon="mail-outline"
                   value={email}
                   onChangeText={setEmail}
-                  onBlur={() => markTouched('email')}
+                  onBlur={() => markTouched("email")}
                   error={emailError}
                   valid={emailValid}
                   keyboardType="email-address"
@@ -184,7 +195,7 @@ export default function SignUpScreen() {
                   placeholder="Create a password"
                   value={password}
                   onChangeText={setPassword}
-                  onBlur={() => markTouched('password')}
+                  onBlur={() => markTouched("password")}
                   error={passwordError}
                   valid={passwordValid}
                   helperText={passwordHelper}
@@ -199,7 +210,7 @@ export default function SignUpScreen() {
                   placeholder="Re-enter your password"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  onBlur={() => markTouched('confirmPassword')}
+                  onBlur={() => markTouched("confirmPassword")}
                   error={confirmPasswordError}
                   valid={confirmPasswordValid}
                   successText={confirmPasswordSuccess}
@@ -209,13 +220,13 @@ export default function SignUpScreen() {
                   onSubmitEditing={() => void handleCreateAccount()}
                 />
 
-                {role === 'renter' ? (
+                {role === "renter" ? (
                   <>
                     <View style={styles.emergencyHeader}>
                       <Text style={styles.sectionLabel}>Emergency contact</Text>
                       <Text style={styles.sectionHint}>
-                        Optional, but recommended. Shared only with your landlord in an
-                        emergency.
+                        Optional, but recommended. Shared only with your
+                        landlord in an emergency.
                       </Text>
                     </View>
 
@@ -225,7 +236,7 @@ export default function SignUpScreen() {
                       icon="people-outline"
                       value={emergencyContactName}
                       onChangeText={setEmergencyContactName}
-                      onBlur={() => markTouched('emergencyContactName')}
+                      onBlur={() => markTouched("emergencyContactName")}
                       valid={emergencyContactNameValid}
                       autoCapitalize="words"
                       returnKeyType="next"
@@ -247,7 +258,7 @@ export default function SignUpScreen() {
                       icon="call-outline"
                       value={emergencyContactPhone}
                       onChangeText={setEmergencyContactPhone}
-                      onBlur={() => markTouched('emergencyContactPhone')}
+                      onBlur={() => markTouched("emergencyContactPhone")}
                       error={emergencyContactPhoneError}
                       valid={emergencyContactPhoneValid}
                       keyboardType="phone-pad"
@@ -265,7 +276,9 @@ export default function SignUpScreen() {
                   accessibilityLabel="Register your BoardPoint account"
                   onPress={() => void handleCreateAccount()}
                   loading={submitting}
-                  disabled={googleLoading || submitting || cooldownRemaining > 0}
+                  disabled={
+                    googleLoading || submitting || cooldownRemaining > 0
+                  }
                 />
                 <SocialDivider />
                 <GoogleLoginButton

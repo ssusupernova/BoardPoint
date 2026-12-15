@@ -94,4 +94,16 @@ export const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
+  emptyInline: {
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+  },
+  browseAllWrap: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
 });

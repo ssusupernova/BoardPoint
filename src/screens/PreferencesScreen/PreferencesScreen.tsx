@@ -1,26 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { ErrorBanner } from "@/components/auth/ErrorBanner/ErrorBanner";
+import { BoardPointLogo } from "@/components/common/BoardPointLogo";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ErrorBanner } from '@/components/auth/ErrorBanner/ErrorBanner';
-import { BoardPointLogo } from '@/components/common/BoardPointLogo';
-import { GlassBackground, GlassCard, GlassIconButton, StepProgressIndicator } from '@/components/glass';
-import { SaveConfirmationModal } from '@/components/renter/SaveConfirmationModal/SaveConfirmationModal';
-import { EssentialsSection } from '@/components/renter/sections/EssentialsSection/EssentialsSection';
-import { LocationSection } from '@/components/renter/sections/LocationSection/LocationSection';
-import { PreferencesSection } from '@/components/renter/sections/PreferencesSection/PreferencesSection';
-import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
-import { routes } from '@/routes';
-import { useAuthSession } from '@/services/auth';
+  GlassBackground,
+  GlassCard,
+  GlassIconButton,
+  StepProgressIndicator,
+} from "@/components/glass";
+import { SaveConfirmationModal } from "@/components/renter/SaveConfirmationModal/SaveConfirmationModal";
+import { EssentialsSection } from "@/components/renter/sections/EssentialsSection/EssentialsSection";
+import { LocationSection } from "@/components/renter/sections/LocationSection/LocationSection";
+import { PreferencesSection } from "@/components/renter/sections/PreferencesSection/PreferencesSection";
+import { PrimaryButton } from "@/components/ui/PrimaryButton/PrimaryButton";
+import { routes } from "@/routes";
+import { useAuthSession } from "@/services/auth";
 import {
   AMENITY_OPTIONS,
   HOUSE_RULE_OPTIONS,
@@ -37,50 +29,68 @@ import {
   validateChecklist,
   type ChecklistErrors,
   type ChecklistForm,
-} from '@/services/checklist';
+} from "@/services/checklist";
 import {
   DAPITAN_CENTER,
   DAPITAN_OUTSIDE_MESSAGE,
   findNearestDapitanLocation,
   findVerifiedDapitanLocationByLabel,
   isWithinDapitanBoundary,
-} from '@/services/dapitanGeography';
-import { formatDisplayDate, formatNumber } from '@/utils/date';
-import { toErrorMessage } from '@/utils/errors';
-import { goBackOr } from '@/utils/navigation';
-import { styles } from './PreferencesScreen.styles';
+} from "@/services/dapitanGeography";
+import { formatDisplayDate, formatNumber } from "@/utils/date";
+import { toErrorMessage } from "@/utils/errors";
+import { goBackOr } from "@/utils/navigation";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { styles } from "./PreferencesScreen.styles";
 
-const STEPS = ['Location', 'Budget & Room', 'Preferences', 'Review'] as const;
+const STEPS = ["Location", "Budget & Room", "Preferences", "Review"] as const;
 
 const STEP_COPY: readonly { title: string; subtitle: string }[] = [
   {
-    title: 'Where would you like to live?',
-    subtitle: 'Pick a verified area in Dapitan City and set your commute radius.',
+    title: "Where would you like to live?",
+    subtitle:
+      "Pick a verified area in Dapitan City and set your commute radius.",
   },
   {
-    title: 'Find a room that fits your budget',
-    subtitle: 'Tell us what you can spend and how you prefer to live.',
+    title: "Find a room that fits your budget",
+    subtitle: "Tell us what you can spend and how you prefer to live.",
   },
   {
-    title: 'Amenities and house rules',
-    subtitle: 'Toggle the essentials and lifestyle guidelines that matter most.',
+    title: "Amenities and house rules",
+    subtitle:
+      "Toggle the essentials and lifestyle guidelines that matter most.",
   },
   {
     title: "You're almost ready",
-    subtitle: 'Review your preferences before we find rooms for you.',
+    subtitle: "Review your preferences before we find rooms for you.",
   },
 ];
 
 const STEP_ERROR_KEYS: Record<number, (keyof ChecklistErrors)[]> = {
-  0: ['originLabel', 'radiusKm'],
-  1: ['minRent', 'maxRent', 'roomType', 'occupants', 'moveInDate'],
+  0: ["originLabel", "radiusKm"],
+  1: ["minRent", "maxRent", "roomType", "occupants", "moveInDate"],
 };
 
-function labelsFor(options: { id: string; label: string }[], ids: string[]): string {
+function labelsFor(
+  options: { id: string; label: string }[],
+  ids: string[],
+): string {
   const names = ids
     .map((id) => optionLabel(options, id))
     .filter((name): name is string => Boolean(name));
-  return names.length > 0 ? names.join(', ') : 'None selected';
+  return names.length > 0 ? names.join(", ") : "None selected";
 }
 
 export default function PreferencesScreen() {
@@ -93,7 +103,7 @@ export default function PreferencesScreen() {
     const nearest = findNearestDapitanLocation(DAPITAN_CENTER);
     return {
       ...initial,
-      originLabel: nearest ? nearest.location.label : '',
+      originLabel: nearest ? nearest.location.label : "",
       originPoint: DAPITAN_CENTER,
     };
   });
@@ -112,7 +122,10 @@ export default function PreferencesScreen() {
     void loadChecklist(userId).then((saved) => {
       if (cancelled || !saved) return;
       const loadedForm = toForm(saved);
-      if (loadedForm.originPoint && !isWithinDapitanBoundary(loadedForm.originPoint)) {
+      if (
+        loadedForm.originPoint &&
+        !isWithinDapitanBoundary(loadedForm.originPoint)
+      ) {
         setBoundaryError(DAPITAN_OUTSIDE_MESSAGE);
       }
       setForm(loadedForm);
@@ -153,7 +166,10 @@ export default function PreferencesScreen() {
       if (!resolvedPoint && form.originLabel.trim()) {
         const matched = findVerifiedDapitanLocationByLabel(form.originLabel);
         if (matched) {
-          resolvedPoint = { latitude: matched.latitude, longitude: matched.longitude };
+          resolvedPoint = {
+            latitude: matched.latitude,
+            longitude: matched.longitude,
+          };
           onPatch({ originPoint: resolvedPoint, originLabel: matched.label });
         }
       }
@@ -222,17 +238,20 @@ export default function PreferencesScreen() {
 
   const copy = STEP_COPY[step];
   const roomLabel =
-    ROOM_TYPE_OPTIONS.find((option) => option.value === form.roomType)?.label ?? 'Private room';
+    ROOM_TYPE_OPTIONS.find((option) => option.value === form.roomType)?.label ??
+    "Private room";
   const occupantsLabel =
-    OCCUPANT_OPTIONS.find((option) => option.value === form.occupants)?.label ?? form.occupants;
-  const minDigits = form.minRent.replace(/[^0-9]/g, '');
-  const maxDigits = form.maxRent.replace(/[^0-9]/g, '');
+    OCCUPANT_OPTIONS.find((option) => option.value === form.occupants)?.label ??
+    form.occupants;
+  const minDigits = form.minRent.replace(/[^0-9]/g, "");
+  const maxDigits = form.maxRent.replace(/[^0-9]/g, "");
   const budgetText =
     minDigits && maxDigits
       ? `₱${formatNumber(minDigits)} – ₱${formatNumber(maxDigits)} / month`
-      : 'Not set';
+      : "Not set";
 
-  const hasVisibleError = hasErrors(errors) || Boolean(boundaryError) || Boolean(submitError);
+  const hasVisibleError =
+    hasErrors(errors) || Boolean(boundaryError) || Boolean(submitError);
 
   return (
     <GlassBackground style={styles.root}>
@@ -240,7 +259,7 @@ export default function PreferencesScreen() {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           ref={scrollRef}
@@ -258,7 +277,7 @@ export default function PreferencesScreen() {
               <GlassIconButton
                 icon="chevron-back"
                 onPress={handleBack}
-                accessibilityLabel={step > 0 ? 'Previous step' : 'Go back'}
+                accessibilityLabel={step > 0 ? "Previous step" : "Go back"}
                 size={44}
                 iconSize={20}
               />
@@ -298,7 +317,11 @@ export default function PreferencesScreen() {
                   onBoundaryError={setBoundaryError}
                 />
               ) : step === 1 ? (
-                <EssentialsSection form={form} errors={errors} onPatch={onPatch} />
+                <EssentialsSection
+                  form={form}
+                  errors={errors}
+                  onPatch={onPatch}
+                />
               ) : step === 2 ? (
                 <PreferencesSection form={form} onPatch={onPatch} />
               ) : (
@@ -307,7 +330,7 @@ export default function PreferencesScreen() {
                     <View style={styles.reviewCopy}>
                       <Text style={styles.reviewLabel}>Search origin</Text>
                       <Text style={styles.reviewValue}>
-                        {form.originLabel.trim() || 'Not set'}
+                        {form.originLabel.trim() || "Not set"}
                       </Text>
                     </View>
                     <Pressable
@@ -327,7 +350,9 @@ export default function PreferencesScreen() {
                   <View style={styles.reviewRow}>
                     <View style={styles.reviewCopy}>
                       <Text style={styles.reviewLabel}>Search radius</Text>
-                      <Text style={styles.reviewValue}>Within {form.radiusKm} km</Text>
+                      <Text style={styles.reviewValue}>
+                        Within {form.radiusKm} km
+                      </Text>
                     </View>
                     <Pressable
                       onPress={() => {
@@ -364,10 +389,12 @@ export default function PreferencesScreen() {
 
                   <View style={styles.reviewRow}>
                     <View style={styles.reviewCopy}>
-                      <Text style={styles.reviewLabel}>Room type & occupants</Text>
+                      <Text style={styles.reviewLabel}>
+                        Room type & occupants
+                      </Text>
                       <Text style={styles.reviewValue}>
-                        {roomLabel} • {occupantsLabel}{' '}
-                        {form.occupants === '1' ? 'occupant' : 'occupants'}
+                        {roomLabel} • {occupantsLabel}{" "}
+                        {form.occupants === "1" ? "occupant" : "occupants"}
                       </Text>
                     </View>
                     <Pressable
@@ -386,9 +413,11 @@ export default function PreferencesScreen() {
 
                   <View style={styles.reviewRow}>
                     <View style={styles.reviewCopy}>
-                      <Text style={styles.reviewLabel}>Earliest move-in date</Text>
+                      <Text style={styles.reviewLabel}>
+                        Earliest move-in date
+                      </Text>
                       <Text style={styles.reviewValue}>
-                        {formatDisplayDate(form.moveInDate) || 'Not set'}
+                        {formatDisplayDate(form.moveInDate) || "Not set"}
                       </Text>
                     </View>
                     <Pressable
@@ -407,7 +436,9 @@ export default function PreferencesScreen() {
 
                   <View style={styles.reviewRow}>
                     <View style={styles.reviewCopy}>
-                      <Text style={styles.reviewLabel}>Must-have amenities</Text>
+                      <Text style={styles.reviewLabel}>
+                        Must-have amenities
+                      </Text>
                       <Text style={styles.reviewValue}>
                         {labelsFor(AMENITY_OPTIONS, form.mustHave)}
                       </Text>
@@ -449,7 +480,9 @@ export default function PreferencesScreen() {
 
                   <View style={styles.reviewRow}>
                     <View style={styles.reviewCopy}>
-                      <Text style={styles.reviewLabel}>Preferred house rules</Text>
+                      <Text style={styles.reviewLabel}>
+                        Preferred house rules
+                      </Text>
                       <Text style={styles.reviewValue}>
                         {labelsFor(HOUSE_RULE_OPTIONS, form.rules)}
                       </Text>

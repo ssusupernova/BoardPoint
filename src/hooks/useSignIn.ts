@@ -1,24 +1,24 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert } from 'react-native';
-import { router } from 'expo-router';
-import { authService, useAuthSession } from '@/services/auth';
-import { resolvePostAuthRoute } from '@/services/authNavigation';
-import { dashboardForRole, routes } from '@/routes';
-import { toErrorMessage } from '@/utils/errors';
-import type { UserRole } from '@/services/auth';
+﻿import { dashboardForRole, routes } from "@/routes";
+import type { UserRole } from "@/services/auth";
+import { authService, useAuthSession } from "@/services/auth";
+import { resolvePostAuthRoute } from "@/services/authNavigation";
+import { toErrorMessage } from "@/utils/errors";
+import { router } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Alert } from "react-native";
 
 /** Where a signed-in role lands after auth. */
 export function homeForRole(role: UserRole) {
-  if (role === 'super_admin') return routes.admin;
-  if (role === 'user') return routes.home;
+  if (role === "super_admin") return routes.admin;
+  if (role === "user") return routes.home;
   return dashboardForRole(role);
 }
 
 /** Sign-in form state and side effects, kept out of the LoginScreen view. */
 export function useSignIn() {
   const { error: authError } = useAuthSession();
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -32,7 +32,7 @@ export function useSignIn() {
       !googleLoading &&
       identifier.trim().length > 0 &&
       password.length > 0,
-    [submitting, googleLoading, identifier, password]
+    [submitting, googleLoading, identifier, password],
   );
 
   const runLogin = useCallback(async () => {
@@ -58,11 +58,11 @@ export function useSignIn() {
   const handleLogin = useCallback(() => {
     if (submittingRef.current) return;
     if (!identifier.trim()) {
-      setErrorMessage('Please enter your email or username.');
+      setErrorMessage("Please enter your email or username.");
       return;
     }
     if (!password) {
-      setErrorMessage('Please enter your password.');
+      setErrorMessage("Please enter your password.");
       return;
     }
     void runLogin();
@@ -88,7 +88,9 @@ export function useSignIn() {
 
   const handleForgotPassword = useCallback(() => {
     if (!identifier.trim()) {
-      setErrorMessage('Enter your email or username above, then tap “Forgot password?”.');
+      setErrorMessage(
+        "Enter your email or username above, then tap “Forgot password?”.",
+      );
       return;
     }
     setErrorMessage(null);
@@ -96,12 +98,12 @@ export function useSignIn() {
       .resetPassword(identifier.trim())
       .then(() => {
         Alert.alert(
-          'Password reset sent',
-          'Check your inbox for instructions to reset your password.'
+          "Password reset sent",
+          "Check your inbox for instructions to reset your password.",
         );
       })
       .catch((err) => {
-        Alert.alert('Password recovery', toErrorMessage(err));
+        Alert.alert("Password recovery", toErrorMessage(err));
       });
   }, [identifier]);
 

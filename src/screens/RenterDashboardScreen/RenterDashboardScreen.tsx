@@ -1,4 +1,24 @@
-import { useState, type ComponentProps } from 'react';
+import { ProfileAvatar } from "@/components/common/ProfileAvatar/ProfileAvatar";
+import { GlassIconButton, GlassSearchBar } from "@/components/glass";
+import { RenterScreen } from "@/components/navigation/RenterScreen/RenterScreen";
+import { SectionHeader } from "@/components/renter/SectionHeader/SectionHeader";
+import { FindRoomDashboard } from "@/components/renter/dashboard/FindRoomDashboard/FindRoomDashboard";
+import { MaintenanceCard } from "@/components/renter/dashboard/MaintenanceCard/MaintenanceCard";
+import { PaymentOverviewCard } from "@/components/renter/dashboard/PaymentOverviewCard/PaymentOverviewCard";
+import { PropertyCard } from "@/components/renter/dashboard/PropertyCard/PropertyCard";
+import { ReminderCard } from "@/components/renter/dashboard/ReminderCard/ReminderCard";
+import { OutlineButton } from "@/components/ui/OutlineButton/OutlineButton";
+import { routes } from "@/routes";
+import { useAuthSession } from "@/services/auth";
+import { useAvatarUrl } from "@/services/avatar";
+import { useMaintenanceTickets } from "@/services/maintenance";
+import { useUnreadCount } from "@/services/notifications";
+import { useRenterBillingState } from "@/services/renterBilling";
+import { colors } from "@/theme";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { BlurView } from "expo-blur";
+import { useRouter, type Href } from "expo-router";
+import { useState, type ComponentProps } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -6,58 +26,50 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
-import { useRouter, type Href } from 'expo-router';
-import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
-import { GlassIconButton, GlassSearchBar } from '@/components/glass';
-import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
-import { SectionHeader } from '@/components/renter/SectionHeader/SectionHeader';
-import { FindRoomDashboard } from '@/components/renter/dashboard/FindRoomDashboard/FindRoomDashboard';
-import { MaintenanceCard } from '@/components/renter/dashboard/MaintenanceCard/MaintenanceCard';
-import { PaymentOverviewCard } from '@/components/renter/dashboard/PaymentOverviewCard/PaymentOverviewCard';
-import { PropertyCard } from '@/components/renter/dashboard/PropertyCard/PropertyCard';
-import { ReminderCard } from '@/components/renter/dashboard/ReminderCard/ReminderCard';
-import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import { routes } from '@/routes';
-import { useAuthSession } from '@/services/auth';
-import { useMaintenanceTickets } from '@/services/maintenance';
-import { useUnreadCount } from '@/services/notifications';
-import { useRenterBillingState } from '@/services/renterBilling';
-import { colors } from '@/theme';
-import { styles } from './RenterDashboardScreen.styles';
+} from "react-native";
+import { styles } from "./RenterDashboardScreen.styles";
 
 const SHORTCUTS: {
   label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: ComponentProps<typeof Ionicons>["name"];
   route: Href;
 }[] = [
-  { label: 'Maintenance', icon: 'build-outline', route: routes.renterMaintenance },
-  { label: 'Due Date', icon: 'calendar-outline', route: routes.renterBills },
-  { label: 'Nearby', icon: 'location-outline', route: routes.renterRoomsNearby },
-  { label: 'Preferences', icon: 'options-outline', route: routes.preferences },
+  {
+    label: "Maintenance",
+    icon: "build-outline",
+    route: routes.renterMaintenance,
+  },
+  { label: "Due Date", icon: "calendar-outline", route: routes.renterBills },
+  {
+    label: "Nearby",
+    icon: "location-outline",
+    route: routes.renterRoomsNearby,
+  },
+  { label: "Preferences", icon: "options-outline", route: routes.preferences },
 ];
 
 export default function RenterDashboardScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
+  const avatar = useAvatarUrl(session?.user.id ?? null);
   const unread = useUnreadCount();
   const tickets = useMaintenanceTickets();
   const billing = useRenterBillingState();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   if (!session) return null;
 
   const displayName =
     session.user.username.trim() ||
-    session.user.fullName.split(' ')[0] ||
-    'BoardPoint user';
+    session.user.fullName.split(" ")[0] ||
+    "BoardPoint user";
   const tenancy = billing.tenancy;
 
   const handleSearchSubmit = () => {
     const trimmed = searchQuery.trim();
-    router.push(trimmed ? routes.renterRoomsSearch(trimmed) : routes.renterRooms);
+    router.push(
+      trimmed ? routes.renterRoomsSearch(trimmed) : routes.renterRooms,
+    );
   };
 
   return (
@@ -71,7 +83,8 @@ export default function RenterDashboardScreen() {
         >
           <ProfileAvatar
             name={session.user.fullName}
-            avatarUrl={session.user.avatarUrl}
+            uri={avatar.url}
+            avatarUrl={null}
             size={44}
           />
           <View style={styles.profileCopy}>
@@ -79,7 +92,9 @@ export default function RenterDashboardScreen() {
               {displayName}
             </Text>
             <Text style={styles.greeting} numberOfLines={1}>
-              {tenancy ? 'Welcome back home today' : 'Find your next home today'}
+              {tenancy
+                ? "Welcome back home today"
+                : "Find your next home today"}
             </Text>
           </View>
         </Pressable>
@@ -117,7 +132,7 @@ export default function RenterDashboardScreen() {
             ]}
           >
             <View style={styles.shortcutCircle}>
-              {Platform.OS !== 'web' ? (
+              {Platform.OS !== "web" ? (
                 <BlurView
                   intensity={24}
                   tint="light"
@@ -142,7 +157,9 @@ export default function RenterDashboardScreen() {
         <FindRoomDashboard userId={session.user.id} />
       ) : (
         <>
-          {billing.error ? <Text style={styles.emptyText}>{billing.error}</Text> : null}
+          {billing.error ? (
+            <Text style={styles.emptyText}>{billing.error}</Text>
+          ) : null}
 
           <View style={styles.section}>
             <SectionHeader title="Your Home" />
@@ -160,7 +177,9 @@ export default function RenterDashboardScreen() {
                 onViewBills={() => router.push(routes.renterBills)}
               />
             ) : (
-              <Text style={styles.emptyText}>You&apos;re all paid up for now.</Text>
+              <Text style={styles.emptyText}>
+                You&apos;re all paid up for now.
+              </Text>
             )}
           </View>
 

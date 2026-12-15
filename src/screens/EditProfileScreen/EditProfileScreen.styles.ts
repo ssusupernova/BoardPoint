@@ -1,128 +1,155 @@
-import { Platform, StyleSheet, type TextStyle } from 'react-native';
-import { colors, fonts, radii, shadows, spacing } from '@/theme';
+import { StyleSheet } from 'react-native';
+import { card, colors, fonts, radii, shadows, spacing } from '@/theme';
 
-
-/** Web-only: remove browser default focus outline; keep container styling. */
-const webInputReset =
-  Platform.OS === 'web'
-    ? ({
-        outlineStyle: 'solid',
-        outlineWidth: 0,
-        outlineColor: 'transparent',
-        boxShadow: 'none',
-      } as unknown as TextStyle)
-    : {};
 export const styles = StyleSheet.create({
-  form: {
-    marginTop: spacing.xl,
-    gap: spacing.lg,
-  },
-  avatarRow: {
-    flexDirection: 'row',
+  hero: {
+    marginTop: spacing.lg,
     alignItems: 'center',
-    gap: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
   },
-  avatarRowPressed: {
-    opacity: 0.8,
+  avatarWrap: {
+    width: 96,
+    height: 96,
   },
-  avatarCopy: {
-    flex: 1,
+  avatarRing: {
+    borderRadius: 48,
+    padding: 3,
+    backgroundColor: colors.ivory,
+    ...shadows.card,
   },
-  avatarAction: {
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.ivory,
+  },
+  changePhoto: {
+    marginTop: spacing.sm,
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.primary,
   },
-  avatarHint: {
-    marginTop: 3,
-    fontFamily: fonts.regular,
-    fontSize: 12,
+  changePhotoPressed: {
+    opacity: 0.7,
+  },
+  section: {
+    marginTop: spacing.xl,
+  },
+  sectionLabel: {
+    marginBottom: spacing.sm,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
     color: colors.textSecondary,
+    letterSpacing: 0.2,
   },
-  readonly: {
-    borderRadius: radii.md,
-    backgroundColor: colors.glassCream,
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
+  card: {
+    ...card,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  field: {
+    gap: 8,
+  },
+  label: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  input: {
+    minHeight: 50,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(255,255,255,0.72)',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.textPrimary,
   },
-  readonlyLabel: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    letterSpacing: 0.4,
+  inputReadonly: {
+    backgroundColor: colors.surfacePressed,
     color: colors.textSecondary,
   },
   readonlyValue: {
-    marginTop: 3,
     fontFamily: fonts.medium,
     fontSize: 15,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
   },
-  label: {
-    marginBottom: 8,
-    fontFamily: fonts.medium,
-    fontSize: 13.5,
-    color: colors.textPrimary,
+  readonlyBox: {
+    minHeight: 50,
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+    backgroundColor: colors.surfacePressed,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  fieldHint: {
-    marginTop: 6,
+  helper: {
     fontFamily: fonts.regular,
     fontSize: 12,
+    lineHeight: 17,
     color: colors.textSecondary,
   },
-  emergencySection: {
-    marginTop: spacing.sm,
+  emergencyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
-  sectionLabel: {
-    fontFamily: fonts.bold,
+  emergencyTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
+  },
+  emergencyIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.selectedBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emergencyTitle: {
+    fontFamily: fonts.semibold,
     fontSize: 15,
     color: colors.textPrimary,
   },
-  sectionHint: {
-    marginTop: 4,
+  emergencyHint: {
+    marginTop: 2,
     fontFamily: fonts.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     color: colors.textSecondary,
   },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
   error: {
+    marginTop: spacing.md,
     fontFamily: fonts.medium,
     fontSize: 12.5,
     lineHeight: 18,
     color: colors.error,
   },
-  input: {
-    minHeight: 54,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.glassStrong,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    color: colors.textPrimary,
-    ...shadows.subtle,
-    ...webInputReset,
-  },
   submit: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xl,
   },
   note: {
+    marginTop: spacing.md,
     fontFamily: fonts.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: colors.textSecondary,
-  },
-  link: {
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    color: colors.primary,
+    textAlign: 'center',
   },
 });
