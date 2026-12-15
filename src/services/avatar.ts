@@ -410,7 +410,7 @@ export async function uploadCover(input: CoverUploadInput): Promise<string> {
   if (selectError && missingCoverColumn(selectError)) {
     await supabase.storage.from(AVATAR_BUCKET).remove([path]);
     throw new Error(
-      'Cover photos are not available right now because the database cover-photo column is unavailable.',
+      'Cover photos are not enabled yet. A pending database migration (cover_photo_path) must be approved before this works.',
     );
   }
   const previousPath = profile?.cover_photo_path ?? null;
@@ -424,7 +424,7 @@ export async function uploadCover(input: CoverUploadInput): Promise<string> {
     await supabase.storage.from(AVATAR_BUCKET).remove([path]);
     if (missingCoverColumn(updateError)) {
       throw new Error(
-        'Cover photos are not available right now because the database cover-photo column is unavailable.',
+        'Cover photos are not enabled yet. A pending database migration (cover_photo_path) must be approved before this works.',
       );
     }
     throw updateError;
@@ -453,7 +453,7 @@ export async function removeCover(): Promise<void> {
     .maybeSingle<{ cover_photo_path: string | null }>();
   if (selectError && missingCoverColumn(selectError)) {
     throw new Error(
-      'Cover photos are not available right now because the database cover-photo column is unavailable.',
+      'Cover photos are not enabled yet. A pending database migration (cover_photo_path) must be approved before this works.',
     );
   }
   const previousPath = profile?.cover_photo_path ?? null;
@@ -465,7 +465,7 @@ export async function removeCover(): Promise<void> {
   if (updateError) {
     if (missingCoverColumn(updateError)) {
       throw new Error(
-        'Cover photos are not available right now because the database cover-photo column is unavailable.',
+        'Cover photos are not enabled yet. A pending database migration (cover_photo_path) must be approved before this works.',
       );
     }
     throw updateError;
