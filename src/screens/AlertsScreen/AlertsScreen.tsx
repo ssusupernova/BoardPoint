@@ -1,64 +1,69 @@
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { GlassIconButton } from '@/components/glass';
-import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
-import { FilterTabs } from '@/components/renter/FilterTabs/FilterTabs';
-import { NotificationCard } from '@/components/renter/notifications/NotificationCard/NotificationCard';
-import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
-import type { AppNotification, NotificationAction } from '@/data/types';
-import { routes } from '@/routes';
+import { GlassIconButton } from "@/components/glass";
+import { RenterScreen } from "@/components/navigation/RenterScreen/RenterScreen";
+import { FilterTabs } from "@/components/renter/FilterTabs/FilterTabs";
+import { NotificationCard } from "@/components/renter/notifications/NotificationCard/NotificationCard";
+import { OutlineButton } from "@/components/ui/OutlineButton/OutlineButton";
+import type { AppNotification, NotificationAction } from "@/data/types";
+import { routes } from "@/routes";
 import {
   markAllNotificationsRead,
   markNotificationRead,
   useNotificationsState,
-} from '@/services/notifications';
-import { colors } from '@/theme';
-import { styles } from './AlertsScreen.styles';
+} from "@/services/notifications";
+import { colors } from "@/theme";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
+import { styles } from "./AlertsScreen.styles";
 
 const FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'bills', label: 'Bills' },
-  { key: 'maintenance', label: 'Maintenance' },
-  { key: 'requests', label: 'Requests' },
+  { key: "all", label: "All" },
+  { key: "bills", label: "Bills" },
+  { key: "maintenance", label: "Maintenance" },
+  { key: "requests", label: "Requests" },
 ];
 
-type Bucket = 'today' | 'yesterday' | 'earlier';
+type Bucket = "today" | "yesterday" | "earlier";
 
 function bucketOf(notification: AppNotification): Bucket {
-  if (!notification.createdAt) return notification.day === 'today' ? 'today' : 'earlier';
+  if (!notification.createdAt)
+    return notification.day === "today" ? "today" : "earlier";
   const date = new Date(notification.createdAt);
-  if (Number.isNaN(date.getTime())) return 'earlier';
+  if (Number.isNaN(date.getTime())) return "earlier";
   const today = new Date();
   const startOf = (value: Date) =>
     new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
   const diffDays = Math.round((startOf(today) - startOf(date)) / 86_400_000);
-  if (diffDays <= 0) return 'today';
-  if (diffDays === 1) return 'yesterday';
-  return 'earlier';
+  if (diffDays <= 0) return "today";
+  if (diffDays === 1) return "yesterday";
+  return "earlier";
 }
 
 function matchesFilter(notification: AppNotification, filter: string): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'bills') return notification.category === 'bills';
-  if (filter === 'maintenance') return notification.category === 'maintenance';
-  if (filter === 'requests') {
-    return notification.category === 'request' || notification.category === 'rent';
+  if (filter === "all") return true;
+  if (filter === "bills") {
+    return (
+      notification.category === "bills" || notification.category === "rent"
+    );
   }
+  if (filter === "maintenance") return notification.category === "maintenance";
   return false;
 }
 
 const GROUP_ORDER: { key: Bucket; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: 'yesterday', label: 'Yesterday' },
-  { key: 'earlier', label: 'Earlier' },
+  { key: "today", label: "Today" },
+  { key: "yesterday", label: "Yesterday" },
+  { key: "earlier", label: "Earlier" },
 ];
 
 export default function AlertsScreen() {
   const router = useRouter();
   const { notifications, loading, error, reload } = useNotificationsState();
-  const [filter, setFilter] = useState('all');
-  const unread = notifications.reduce((count, item) => (item.read ? count : count + 1), 0);
+  const [filter, setFilter] = useState("all");
+  const unread = notifications.reduce(
+    (count, item) => (item.read ? count : count + 1),
+    0,
+  );
 
   const groups = useMemo(
     () =>
@@ -76,16 +81,13 @@ export default function AlertsScreen() {
   const openNotification = (action?: NotificationAction) => {
     if (!action) return;
     switch (action.kind) {
-      case 'maintenance':
+      case "maintenance":
         router.push(routes.renterMaintenance);
         break;
-      case 'bills':
+      case "bills":
         router.push(routes.renterBills);
         break;
-      case 'request':
-        router.push(routes.renterApplications);
-        break;
-      case 'receipt':
+      case "receipt":
         router.push(routes.renterReceipt(action.receiptId));
         break;
     }
@@ -135,12 +137,17 @@ export default function AlertsScreen() {
         <View style={styles.state}>
           <Text style={styles.emptyText}>{error}</Text>
           <View style={styles.stateAction}>
-            <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
+            <OutlineButton
+              label="Try again"
+              icon="refresh-outline"
+              onPress={reload}
+            />
           </View>
         </View>
       ) : total === 0 ? (
         <Text style={styles.emptyText}>
-          Nothing here yet. Updates about bills, requests, and maintenance will appear here.
+          Nothing here yet. Updates about bills, requests, and maintenance will
+          appear here.
         </Text>
       ) : (
         groups.map((group) =>
