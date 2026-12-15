@@ -1,3 +1,4 @@
+import '../global.css';
 import { useAuthSession } from '@/services/auth';
 import { needsRenterProfileCompletion } from '@/services/authNavigation';
 import {

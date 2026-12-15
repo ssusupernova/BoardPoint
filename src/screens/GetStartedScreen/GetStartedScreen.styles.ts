@@ -13,6 +13,15 @@ export const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#2B1E16',
+    alignItems: 'center',
+  },
+  stage: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    backgroundColor: '#2B1E16',
   },
   photo: {
     position: 'absolute',
@@ -27,6 +36,13 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 150,
+  },
+  bottomVeil: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '48%',
   },
   topBar: {
     paddingHorizontal: 22,

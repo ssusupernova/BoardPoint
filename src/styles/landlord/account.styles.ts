@@ -1,5 +1,6 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { webFieldBorderColor } from '@/styles/webInput';
 
 /**
  * Browsers paint their default focus outline on inputs. `TextInput` on
@@ -260,7 +261,7 @@ export const accountStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
   },
   fieldFocused: {
     borderColor: LANDLORD_THEME.primary,

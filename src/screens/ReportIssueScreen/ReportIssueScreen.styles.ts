@@ -1,5 +1,6 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { colors, fonts, radii, spacing } from '@/theme';
+import { webFieldBorderColor } from '@/styles/webInput';
 
 
 /** Web-only: remove browser default focus outline; keep container styling. */
@@ -30,7 +31,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: webFieldBorderColor(colors.border),
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,

@@ -9,33 +9,33 @@
  * migrated; records with the seed IDs are intentionally excluded.
  */
 
+import { supabase } from '@/backend/config/supabase';
 import { renterMockRooms } from '@/data/renter';
-import { pushNotification } from '@/services/notifications';
+import { getAuthState, useAuthSession } from '@/services/auth';
+import { DEFAULT_MAP_POINT } from '@/services/geocode';
 import {
   inferNotificationKind,
   isNotificationKindEnabled,
   type LandlordNotificationKind,
   type LandlordNotificationLink,
 } from '@/services/landlordNotifications';
-import { mirrorRentalRequest } from '@/services/rentalRequests';
-import { storageGet, storageSet } from '@/services/storage';
-import { DEFAULT_MAP_POINT } from '@/services/geocode';
-import { formatPeso } from '@/utils/currency';
-import { formatDisplayDate, formatShortDate, parseISODate, toISODate, MONTH_ABBRS } from '@/utils/date';
-import * as Crypto from 'expo-crypto';
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { getAuthState, useAuthSession } from '@/services/auth';
-import { supabase } from '@/backend/config/supabase';
-import { assertLandlordWriteAccess } from '@/services/landlordVerification';
 import {
   createPropertyRecord,
   createRoomRecord,
   deleteRoomRecord,
-  listLandlordProperties,
+  propertyFromRow,
   setListingStatusRecord,
   updatePropertyRecord,
-  updateRoomRecord,
+  updateRoomRecord
 } from '@/services/landlordProperties';
+import { assertLandlordWriteAccess } from '@/services/landlordVerification';
+import { pushNotification } from '@/services/notifications';
+import { mirrorRentalRequest } from '@/services/rentalRequests';
+import { storageGet, storageSet } from '@/services/storage';
+import { formatPeso } from '@/utils/currency';
+import { formatDisplayDate, formatShortDate, MONTH_ABBRS, parseISODate, toISODate } from '@/utils/date';
+import * as Crypto from 'expo-crypto';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'landlord.data';
 
@@ -225,7 +225,10 @@ export interface LandlordProperty {
 }
 
 export interface LandlordTenant {
+  /** Internal tenancy record id (matches the `tenancies.id` primary key). */
   id: string;
+  /** Auth profile id of the renter attached to this tenancy. */
+  renterId?: string;
   fullName: string;
   /** Contact details are only surfaced to the landlord who owns the property. */
   email?: string;
@@ -1032,6 +1035,132 @@ async function saveRemoteWorkspace(
   return revision;
 }
 
+interface DbTenancyRow {
+  id: string;
+  landlord_id: string;
+  renter_id: string;
+  property_id: string;
+  room_id: string | null;
+  rental_request_id: string | null;
+  status: string | null;
+  monthly_rent: number | string | null;
+  security_deposit: number | string | null;
+  lease_start: string | null;
+  lease_end: string | null;
+  rent_due_day: number | null;
+  move_in_at: string | null;
+  move_out_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string | null;
+}
+
+interface DbBillRow {
+  id: string;
+  tenancy_id: string;
+  property_id: string;
+  amount: number | string;
+  due_date: string;
+  billing_period_start: string | null;
+  billing_period_end: string | null;
+  status: string | null;
+  created_at: string;
+  updated_at: string | null;
+}
+
+interface DbPaymentRow {
+  id: string;
+  tenancy_id: string;
+  bill_id: string | null;
+  amount: number | string;
+  method: string | null;
+  reference_number: string | null;
+  status: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+interface DbSharedExpenseRow {
+  id: string;
+  property_id: string;
+  category: string;
+  description: string | null;
+  amount: number | string;
+  incurred_on: string;
+  created_at: string;
+}
+
+interface DbExpenseAllocationRow {
+  id: string;
+  expense_id: string;
+  tenancy_id: string;
+  amount: number | string;
+}
+
+interface DbStatementRow {
+  id: string;
+  property_id: string;
+  tenancy_id: string;
+  renter_id: string;
+  period_start: string;
+  period_end: string;
+  status: string | null;
+  created_at: string;
+}
+
+interface DbRentalRequestRow {
+  id: string;
+  room_id: string;
+  renter_id: string;
+  message: string | null;
+  status: string;
+  submitted_at: string;
+  decided_at: string | null;
+}
+
+interface DbProfileRow {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  phone: string | null;
+}
+
+function numberValue(value: unknown, fallback = 0): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function tenancyStatusFromDb(status: string | null | undefined): TenantStatus {
+  switch ((status ?? '').toLowerCase()) {
+    case 'active':
+      return 'Active';
+    case 'ended':
+      return 'Former';
+    case 'pending':
+      return 'Requested';
+    default:
+      return 'Requested';
+  }
+}
+
+function tenancyStatusToDb(status: TenantStatus): 'active' | 'ended' | 'pending' {
+  if (status === 'Active') return 'active';
+  if (status === 'Former' || status === 'Declined') return 'ended';
+  return 'pending';
+}
+
+function paymentMethodFromDb(method: string | null): PaymentMethod {
+  if (method === 'Bank Transfer' || method === 'E-wallet') return method;
+  return 'Cash';
+}
+
+function monthBounds(isoDate: string): { start: string; end: string } {
+  const parsed = parseISODate(isoDate) ?? new Date();
+  const start = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+  const end = new Date(parsed.getFullYear(), parsed.getMonth() + 1, 0);
+  return { start: toISODate(start), end: toISODate(end) };
+}
+
 async function hydrateLandlordData(
   userId: string | null,
   shouldSync: boolean,
@@ -1075,24 +1204,30 @@ async function hydrateLandlordData(
       .order('created_at', { ascending: false });
     if (propError) throw new Error(`Unable to load landlord properties: ${propError.message}`);
 
-    let loadedProperties: LandlordProperty[] = [];
-    if (propertyData) {
-      loadedProperties = (propertyData as any as LandlordProperty[]);
-    }
+    const loadedProperties: LandlordProperty[] = (propertyData ?? []).map((row) =>
+      propertyFromRow(row as Parameters<typeof propertyFromRow>[0])
+    );
 
-    // 2) Tenancies — the canonical tenancy records
+    // 2) Tenancies — the canonical tenancy records. The deployed schema links
+    // renters through `renter_id`; there is no `tenant_id` column.
     const { data: tenantData, error: tenantError } = await supabase
       .from('tenancies')
       .select(`
         id,
+        landlord_id,
+        renter_id,
         property_id,
         room_id,
-        tenant_id,
+        rental_request_id,
         status,
+        monthly_rent,
+        security_deposit,
         lease_start,
         lease_end,
+        rent_due_day,
+        move_in_at,
         move_out_at,
-        deposit,
+        notes,
         created_at,
         updated_at
       `)
@@ -1100,185 +1235,273 @@ async function hydrateLandlordData(
       .order('created_at', { ascending: false });
     if (tenantError) throw new Error(`Unable to load landlord tenancies: ${tenantError.message}`);
 
-    // Build LandlordTenant records from tenancies + property/room lookups
+    const tenantRows = (tenantData ?? []) as DbTenancyRow[];
+
+    // 3) Rental requests for rooms owned by this landlord.
+    const ownedRoomIds = loadedProperties.flatMap((property) =>
+      property.rooms.map((room) => room.id),
+    );
+    let requestRows: DbRentalRequestRow[] = [];
+    if (ownedRoomIds.length > 0) {
+      const { data: requestData, error: requestError } = await supabase
+        .from('rental_requests')
+        .select('id, room_id, renter_id, message, status, submitted_at, decided_at')
+        .in('room_id', ownedRoomIds)
+        .order('submitted_at', { ascending: false });
+      if (requestError) throw new Error(`Unable to load rental requests: ${requestError.message}`);
+      requestRows = (requestData ?? []) as DbRentalRequestRow[];
+    }
+
+    // Resolve renter display details in one authorized profiles read.
+    const renterIds = [
+      ...new Set([
+        ...tenantRows.map((row) => row.renter_id),
+        ...requestRows.map((row) => row.renter_id),
+      ]),
+    ].filter(Boolean);
+    let profileRows: DbProfileRow[] = [];
+    if (renterIds.length > 0) {
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, full_name, username, phone')
+        .in('id', renterIds);
+      if (profileError) throw new Error(`Unable to load tenant profiles: ${profileError.message}`);
+      profileRows = (profileData ?? []) as DbProfileRow[];
+    }
+    const profileById = new Map(profileRows.map((profile) => [profile.id, profile]));
+    const displayNameFor = (renterId: string) => {
+      const profile = profileById.get(renterId);
+      const name = (profile?.full_name ?? '').trim();
+      const username = (profile?.username ?? '').trim();
+      return name || (username ? `@${username}` : 'Tenant');
+    };
+
+    // Build LandlordTenant records keyed by the tenancy id.
     const tenantMap = new Map<string, LandlordTenant>();
     const propsMap = new Map<string, LandlordProperty>();
-
-    // Index properties by ID for tenant lookups
     loadedProperties.forEach((prop) => propsMap.set(prop.id, prop));
 
-    if (tenantData) {
-      ;(tenantData as any).forEach((t: any) => {
-        const prop = propsMap.get(t.property_id);
-        const status = t.status ?? 'Requested';
-        const monthlyRent = (prop?.rooms.find((r) => r.id === t.room_id)?.rent ?? 0);
-        const tenant: LandlordTenant = {
-          id: t.tenant_id,
-          fullName: '', // profile service provides name; kept empty for neutrality
-          email: '',
-          phone: '',
-          propertyId: t.property_id,
-          roomId: t.room_id ?? undefined,
-          monthlyRent,
+    for (const row of tenantRows) {
+      const prop = propsMap.get(row.property_id);
+      const roomRent = prop?.rooms.find((room) => room.id === row.room_id)?.rent ?? 0;
+      const tenant: LandlordTenant = {
+        id: row.id,
+        renterId: row.renter_id,
+        fullName: displayNameFor(row.renter_id),
+        email: '',
+        phone: profileById.get(row.renter_id)?.phone ?? '',
+        propertyId: row.property_id,
+        roomId: row.room_id ?? undefined,
+        monthlyRent: numberValue(row.monthly_rent, roomRent),
+        status: tenancyStatusFromDb(row.status),
+        leaseStart: row.lease_start ?? undefined,
+        leaseEnd: row.lease_end ?? undefined,
+        moveInAt: row.move_in_at ?? undefined,
+        moveOutAt: row.move_out_at ?? undefined,
+        deposit: row.security_deposit != null ? numberValue(row.security_deposit) : undefined,
+        notes: row.notes ?? undefined,
+      };
+      tenantMap.set(row.id, tenant);
+    }
+    const tenancyIds = [...tenantMap.keys()];
+    const propertyIds = loadedProperties.map((property) => property.id);
+    const roomProperty = new Map<string, string>();
+    loadedProperties.forEach((property) => {
+      property.rooms.forEach((room) => roomProperty.set(room.id, property.id));
+    });
+
+    // 4) Rent bills. RLS limits rows to the landlord's properties.
+    let loadedBills: RentBill[] = [];
+    if (propertyIds.length > 0) {
+      const { data: billData, error: billError } = await supabase
+        .from('rent_bills')
+        .select(`
+          id,
+          tenancy_id,
+          property_id,
+          amount,
+          due_date,
+          billing_period_start,
+          billing_period_end,
           status,
-          leaseStart: t.lease_start ?? null,
-          leaseEnd: t.lease_end ?? null,
-          moveOutAt: t.move_out_at ?? null,
-          deposit: t.deposit ?? null,
+          created_at,
+          updated_at
+        `)
+        .in('property_id', propertyIds)
+        .order('due_date', { ascending: false });
+      if (billError) throw new Error(`Unable to load landlord bills: ${billError.message}`);
+
+      loadedBills = ((billData ?? []) as DbBillRow[]).map((row) => {
+        const tenant = tenantMap.get(row.tenancy_id);
+        const period = row.billing_period_start && row.billing_period_end
+          ? `${formatShortDate(row.billing_period_start)} – ${formatShortDate(row.billing_period_end)}`
+          : periodFor(row.due_date);
+        return {
+          id: row.id,
+          tenantId: row.tenancy_id,
+          propertyId: row.property_id,
+          roomId: tenant?.roomId ?? '',
+          amount: numberValue(row.amount),
+          dueDate: row.due_date,
+          period,
+          kind: 'rent',
+          paidAt: row.status === 'paid'
+            ? (row.updated_at ?? row.created_at ?? '').slice(0, 10)
+            : undefined,
         };
-        tenantMap.set(t.tenant_id, tenant);
       });
     }
 
-    // 3) Rent bills from relational table
-    const { data: billData, error: billError } = await supabase
-      .from('rent_bills')
-      .select(`
-        id,
-        tenant_id,
-        property_id,
-        room_id,
-        amount,
-        due_date,
-        period,
-        kind,
-        note,
-        paid_at,
-        created_at
-      `)
-      .eq('landlord_id', workspaceKey)
-      .order('due_date', { ascending: false });
-    if (billError) throw new Error(`Unable to load landlord bills: ${billError.message}`);
+    // 5) Payments scoped to the landlord's tenancies.
+    let loadedPayments: PaymentEntry[] = [];
+    if (tenancyIds.length > 0) {
+      const { data: paymentData, error: payError } = await supabase
+        .from('payments')
+        .select('id, tenancy_id, bill_id, amount, method, reference_number, status, paid_at, created_at')
+        .in('tenancy_id', tenancyIds)
+        .order('created_at', { ascending: false });
+      if (payError) throw new Error(`Unable to load landlord payments: ${payError.message}`);
 
-    const loadedBills: RentBill[] = [];
-    const loadedPayments: PaymentEntry[] = [];
+      loadedPayments = ((paymentData ?? []) as DbPaymentRow[])
+        .filter((row) => row.status !== 'rejected')
+        .map((row) => {
+          const tenant = tenantMap.get(row.tenancy_id);
+          return {
+            id: row.id,
+            billId: row.bill_id ?? '',
+            tenantId: row.tenancy_id,
+            propertyId: tenant?.propertyId ?? '',
+            roomId: tenant?.roomId ?? '',
+            amount: numberValue(row.amount),
+            paidAt: (row.paid_at ?? row.created_at).slice(0, 10),
+            method: paymentMethodFromDb(row.method),
+            reference: row.reference_number ?? '',
+            notes: '',
+            createdAt: row.created_at,
+          };
+        });
+    }
 
-    if (billData) {
-      ;(billData as any).forEach((b: any) => {
-        const bill: RentBill = {
-          id: b.id,
-          tenantId: b.tenant_id,
-          propertyId: b.property_id,
-          roomId: b.room_id,
-          amount: b.amount,
-          dueDate: b.due_date,
-          period: b.period,
-          kind: b.kind ?? 'rent',
-          note: b.note,
-          paidAt: b.paid_at,
+    // 6) Shared expenses + normalized allocations.
+    let loadedSharedExpenses: SharedExpense[] = [];
+    if (propertyIds.length > 0) {
+      const { data: expData, error: expError } = await supabase
+        .from('shared_expenses')
+        .select('id, property_id, category, description, amount, incurred_on, created_at')
+        .in('property_id', propertyIds)
+        .order('created_at', { ascending: false });
+      if (expError) throw new Error(`Unable to load shared expenses: ${expError.message}`);
+
+      const expenseRows = (expData ?? []) as DbSharedExpenseRow[];
+      let allocationRows: DbExpenseAllocationRow[] = [];
+      if (expenseRows.length > 0) {
+        const { data: allocData, error: allocError } = await supabase
+          .from('expense_allocations')
+          .select('id, expense_id, tenancy_id, amount')
+          .in('expense_id', expenseRows.map((row) => row.id));
+        if (allocError) throw new Error(`Unable to load expense allocations: ${allocError.message}`);
+        allocationRows = (allocData ?? []) as DbExpenseAllocationRow[];
+      }
+
+      const allocationsByExpense = new Map<string, DbExpenseAllocationRow[]>();
+      allocationRows.forEach((row) => {
+        const list = allocationsByExpense.get(row.expense_id) ?? [];
+        list.push(row);
+        allocationsByExpense.set(row.expense_id, list);
+      });
+
+      const expenseCategories: readonly ExpenseCategory[] = EXPENSE_CATEGORIES;
+
+      loadedSharedExpenses = expenseRows.map((row) => {
+        const allocations = allocationsByExpense.get(row.id) ?? [];
+        const tenantIds = allocations.map((allocation) => allocation.tenancy_id);
+        const bounds = monthBounds(row.incurred_on);
+        const category = expenseCategories.includes(row.category as ExpenseCategory)
+          ? (row.category as ExpenseCategory)
+          : 'Other';
+        return {
+          id: row.id,
+          propertyId: row.property_id,
+          category,
+          description: row.description ?? '',
+          periodStart: bounds.start,
+          periodEnd: bounds.end,
+          amount: numberValue(row.amount),
+          billDate: row.incurred_on,
+          dueDate: row.incurred_on,
+          allocationMethod: 'equal',
+          tenantIds,
+          allocations: allocations.map((allocation) => ({
+            tenantId: allocation.tenancy_id,
+            amount: numberValue(allocation.amount),
+          })),
+          createdAt: row.created_at,
         };
-        loadedBills.push(bill);
       });
     }
 
-    // 4) Payments from relational table
-    const { data: paymentData, error: payError } = await supabase
-      .from('payments')
-      .select('*')
-      .eq('landlord_id', workspaceKey)
-      .order('created_at', { ascending: false });
-    if (payError) throw new Error(`Unable to load landlord payments: ${payError.message}`);
+    // 7) Tenant statements (normalized schema).
+    let loadedStatements: TenantStatement[] = [];
+    if (propertyIds.length > 0) {
+      const { data: stmtData, error: stmtError } = await supabase
+        .from('tenant_statements')
+        .select('id, property_id, tenancy_id, renter_id, period_start, period_end, status, created_at')
+        .in('property_id', propertyIds)
+        .order('created_at', { ascending: false });
+      if (stmtError) throw new Error(`Unable to load tenant statements: ${stmtError.message}`);
 
-    if (paymentData) {
-      ;(paymentData as any).forEach((p: any) => {
-        const entry: PaymentEntry = {
-          id: p.id,
-          billId: p.bill_id,
-          tenantId: p.tenant_id,
-          propertyId: p.property_id,
-          roomId: p.room_id,
-          amount: p.amount,
-          paidAt: p.paid_at,
-          method: p.method,
-          reference: p.reference,
-          notes: p.notes,
-          createdAt: p.created_at,
-        };
-        loadedPayments.push(entry);
-      });
-    }
-
-    // 5) Shared expenses from relational table
-    const { data: expData, error: expError } = await supabase
-      .from('shared_expenses')
-      .select('*')
-      .eq('landlord_id', workspaceKey)
-      .order('created_at', { ascending: false });
-    if (expError) throw new Error(`Unable to load shared expenses: ${expError.message}`);
-
-    const loadedSharedExpenses: SharedExpense[] = [];
-    if (expData) {
-      ;(expData as any).forEach((e: any) => {
-        const expense: SharedExpense = {
-          id: e.id,
-          propertyId: e.property_id,
-          category: e.category,
-          description: e.description,
-          periodStart: e.period_start,
-          periodEnd: e.period_end,
-          amount: e.amount,
-          billDate: e.bill_date,
-          dueDate: e.due_date,
-          attachmentName: e.attachment_name,
-          attachmentUri: e.attachment_uri,
-          allocationMethod: e.allocation_method,
-          tenantIds: e.tenant_ids?.split(',').filter(Boolean) ?? [],
-          allocations: e.allocations ? JSON.parse(e.allocations) : [],
-          createdAt: e.created_at,
-        };
-        loadedSharedExpenses.push(expense);
-      });
-    }
-
-    // 6) Tenant statements from relational table
-    const { data: stmtData, error: stmtError } = await supabase
-      .from('tenant_statements')
-      .select(`
-        id,
-        property_id,
-        tenant_id,
-        room_id,
-        period_start,
-        period_end,
-        due_date,
-        status,
-        previous_balance,
-        finalized_at,
-        created_at
-      `)
-      .eq('landlord_id', workspaceKey)
-      .order('created_at', { ascending: false });
-    if (stmtError) throw new Error(`Unable to load tenant statements: ${stmtError.message}`);
-
-    const loadedStatements: TenantStatement[] = [];
-    if (stmtData) {
-      ;(stmtData as any).forEach((s: any) => {
-        const statement: TenantStatement = {
-          id: s.id,
-          propertyId: s.property_id,
-          tenantId: s.tenant_id,
-          roomId: s.room_id ?? '',
-          periodStart: s.period_start,
-          periodEnd: s.period_end,
-          dueDate: s.due_date,
-          status: s.status ?? 'draft',
-          finalizedAt: s.finalized_at,
-          lines: [], // loaded on demand from statement_lines
-          previousBalance: s.previous_balance ?? 0,
+      loadedStatements = ((stmtData ?? []) as DbStatementRow[]).map((row) => {
+        const tenant = tenantMap.get(row.tenancy_id);
+        const finalized = row.status === 'closed' || row.status === 'finalized';
+        return {
+          id: row.id,
+          propertyId: row.property_id,
+          tenantId: row.tenancy_id,
+          roomId: tenant?.roomId ?? '',
+          periodStart: row.period_start,
+          periodEnd: row.period_end,
+          dueDate: row.period_end,
+          status: finalized ? 'finalized' : 'draft',
+          finalizedAt: finalized ? row.created_at : undefined,
+          lines: [],
+          previousBalance: 0,
           previousBalanceBillIds: [],
           corrections: [],
-          createdAt: s.created_at,
+          createdAt: row.created_at,
         };
-        loadedStatements.push(statement);
       });
     }
 
-    // 7) Activities + notifications — preserve existing in-memory state as fallback;
-    // they will be refreshed on next persist or explicit reload.
+    // 8) Rental requests mapped onto the landlord's rooms.
+    const loadedRequests: RentalRequest[] = requestRows
+      .filter((row) => roomProperty.has(row.room_id))
+      .map((row) => {
+        const propertyId = roomProperty.get(row.room_id) ?? '';
+        const room = propsMap.get(propertyId)?.rooms.find((item) => item.id === row.room_id);
+        const status: RentalRequestStatus = row.status === 'approved'
+          ? 'Approved'
+          : row.status === 'rejected'
+            ? 'Declined'
+            : 'Pending';
+        return {
+          id: row.id,
+          roomRefId: row.room_id,
+          roomId: row.room_id,
+          propertyId,
+          renterId: row.renter_id,
+          renterName: displayNameFor(row.renter_id),
+          monthlyRent: room?.rent ?? 0,
+          status,
+          createdAt: row.submitted_at,
+          decidedAt: row.decided_at ?? undefined,
+        };
+      });
+
+    // 9) Activities + notifications remain client-side until backed by a table.
     const preservedActivities = state.activities;
     const preservedNotifications = state.notifications;
 
-    // Assemble the loaded state from authoritative sources
+    // Assemble the loaded state from authoritative sources.
     const normalizedState: LandlordData = {
       properties: loadedProperties,
       tenants: Array.from(tenantMap.values()),
@@ -1286,7 +1509,7 @@ async function hydrateLandlordData(
       payments: loadedPayments,
       activities: preservedActivities,
       notifications: preservedNotifications,
-      requests: state.requests,
+      requests: loadedRequests,
       registrations: state.registrations,
       sharedExpenses: loadedSharedExpenses,
       statements: loadedStatements,
@@ -1350,106 +1573,164 @@ function persist(): Promise<void> {
     // and let commitRelationalState handle the DB write. For persist() we
     // persist whatever changes are in state by writing modified records.
 
-    // b) Tenancies — upsert each tenant's tenancy record
-    const tenantPromises = state.tenants.map(async (tenant) => {
+    // b) Tenancies — upsert each tenant's tenancy record. Only records linked
+    // to a real renter profile can be written; the deployed schema enforces
+    // `renter_id not null`.
+    const linkedTenants = state.tenants.filter(
+      (tenant): tenant is LandlordTenant & { renterId: string } => Boolean(tenant.renterId),
+    );
+    const persistedTenancyIds = new Set(linkedTenants.map((tenant) => tenant.id));
+    const tenantPromises = linkedTenants.map(async (tenant) => {
       const { error } = await supabase
         .from('tenancies')
         .upsert({
           id: tenant.id,
+          landlord_id: userId,
+          renter_id: tenant.renterId,
           property_id: tenant.propertyId,
           room_id: tenant.roomId ?? null,
-          tenant_id: tenant.id,
-          status: tenant.status,
+          monthly_rent: tenant.monthlyRent,
+          security_deposit: tenant.deposit ?? null,
+          status: tenancyStatusToDb(tenant.status),
           lease_start: tenant.leaseStart ?? null,
           lease_end: tenant.leaseEnd ?? null,
+          move_in_at: tenant.moveInAt ?? null,
           move_out_at: tenant.moveOutAt ?? null,
-          deposit: tenant.deposit ?? 0,
+          notes: tenant.notes ?? null,
         });
       if (error) throw error;
     });
     await Promise.all(tenantPromises);
 
-    // c) Rent bills — upsert each bill
-    const billPromises = state.bills.map(async (bill) => {
-      const { error } = await supabase
-        .from('rent_bills')
-        .upsert({
-          id: bill.id,
-          tenant_id: bill.tenantId,
-          property_id: bill.propertyId,
-          room_id: bill.roomId ?? null,
-          amount: bill.amount,
-          due_date: bill.dueDate,
-          period: bill.period,
-          kind: bill.kind ?? 'rent',
-          note: bill.note,
-          paid_at: bill.paidAt ?? null,
-        });
-      if (error) throw error;
-    });
+    // c) Rent bills. `period_start`/`period_end` are the only period columns.
+    const today = toISODate(new Date());
+    const billPromises = state.bills
+      .filter((bill) => persistedTenancyIds.has(bill.tenantId))
+      .map(async (bill) => {
+        const bounds = monthBounds(bill.dueDate);
+        const status = bill.paidAt ? 'paid' : bill.dueDate < today ? 'overdue' : 'unpaid';
+        const { error } = await supabase
+          .from('rent_bills')
+          .upsert({
+            id: bill.id,
+            tenancy_id: bill.tenantId,
+            property_id: bill.propertyId,
+            amount: bill.amount,
+            due_date: bill.dueDate,
+            period_start: bounds.start,
+            period_end: bounds.end,
+            status,
+          });
+        if (error) throw error;
+      });
     await Promise.all(billPromises);
 
-    // c) Payments — upsert each payment entry
-    const paymentPromises = state.payments.map(async (payment) => {
-      const { error } = await supabase
-        .from('payments')
-        .upsert({
-          id: payment.id,
-          bill_id: payment.billId,
-          tenant_id: payment.tenantId,
-          property_id: payment.propertyId,
-          room_id: payment.roomId ?? null,
-          amount: payment.amount,
-          paid_at: payment.paidAt,
-          method: payment.method,
-          reference: payment.reference,
-          notes: payment.notes,
-        });
-      if (error) throw error;
-    });
+    // d) Payments.
+    const paymentPromises = state.payments
+      .filter((payment) => persistedTenancyIds.has(payment.tenantId))
+      .map(async (payment) => {
+        const { error } = await supabase
+          .from('payments')
+          .upsert({
+            id: payment.id,
+            tenancy_id: payment.tenantId,
+            rent_bill_id: payment.billId || null,
+            amount: payment.amount,
+            method: payment.method,
+            reference: payment.reference || null,
+            status: 'confirmed',
+            paid_at: payment.paidAt ? new Date(payment.paidAt).toISOString() : new Date().toISOString(),
+          });
+        if (error) throw error;
+      });
     await Promise.all(paymentPromises);
 
-    // d) Shared expenses — upsert each expense
+    // e) Shared expenses + normalized allocations.
     const expensePromises = state.sharedExpenses.map(async (expense) => {
       const { error } = await supabase
         .from('shared_expenses')
         .upsert({
           id: expense.id,
           property_id: expense.propertyId,
-          category: expense.category,
+          category: expense.category.toLowerCase(),
           description: expense.description,
-          period_start: expense.periodStart,
-          period_end: expense.periodEnd,
           amount: expense.amount,
-          bill_date: expense.billDate,
-          due_date: expense.dueDate,
-          attachment_name: expense.attachmentName,
-          attachment_uri: expense.attachmentUri,
-          allocation_method: expense.allocationMethod,
-          tenant_ids: expense.tenantIds.join(','),
-          allocations: JSON.stringify(expense.allocations),
+          incurred_on: expense.billDate,
         });
       if (error) throw error;
+
+      const { error: clearError } = await supabase
+        .from('expense_allocations')
+        .delete()
+        .eq('expense_id', expense.id);
+      if (clearError) throw clearError;
+
+      const allocationRows = expense.allocations
+        .filter((allocation) => persistedTenancyIds.has(allocation.tenantId))
+        .map((allocation) => ({
+          expense_id: expense.id,
+          tenancy_id: allocation.tenantId,
+          amount: allocation.amount,
+        }));
+      if (allocationRows.length > 0) {
+        const { error: allocError } = await supabase
+          .from('expense_allocations')
+          .insert(allocationRows);
+        if (allocError) throw allocError;
+      }
     });
     await Promise.all(expensePromises);
 
-    // e) Tenant statements — upsert each statement
+    // f) Tenant statements, lines, and corrections.
+    const tenantById = new Map(state.tenants.map((tenant) => [tenant.id, tenant]));
     const statementPromises = state.statements.map(async (statement) => {
+      const renterId = tenantById.get(statement.tenantId)?.renterId;
+      if (!renterId) return;
+
       const { error } = await supabase
         .from('tenant_statements')
         .upsert({
           id: statement.id,
           property_id: statement.propertyId,
-          tenant_id: statement.tenantId,
-          room_id: statement.roomId,
+          tenancy_id: statement.tenantId,
+          renter_id: renterId,
           period_start: statement.periodStart,
           period_end: statement.periodEnd,
-          due_date: statement.dueDate,
-          status: statement.status,
-          previous_balance: statement.previousBalance,
-          finalized_at: statement.finalizedAt ?? null,
+          status: statement.status === 'finalized' ? 'closed' : 'open',
         });
       if (error) throw error;
+
+      const { error: lineClearError } = await supabase
+        .from('statement_lines')
+        .delete()
+        .eq('statement_id', statement.id);
+      if (lineClearError) throw lineClearError;
+      if (statement.lines.length > 0) {
+        const { error: lineError } = await supabase
+          .from('statement_lines')
+          .insert(statement.lines.map((line) => ({
+            statement_id: statement.id,
+            description: line.label,
+            amount: line.amount,
+          })));
+        if (lineError) throw lineError;
+      }
+
+      const { error: correctionClearError } = await supabase
+        .from('statement_corrections')
+        .delete()
+        .eq('statement_id', statement.id);
+      if (correctionClearError) throw correctionClearError;
+      if (statement.corrections.length > 0) {
+        const { error: correctionError } = await supabase
+          .from('statement_corrections')
+          .insert(statement.corrections.map((correction) => ({
+            statement_id: statement.id,
+            reason: correction.reason,
+            amount: correction.amount,
+          })));
+        if (correctionError) throw correctionError;
+      }
     });
     await Promise.all(statementPromises);
 

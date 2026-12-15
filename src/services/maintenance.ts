@@ -168,6 +168,134 @@ export function useMaintenanceTickets(): MaintenanceTicket[] {
   return useMaintenanceState().tickets;
 }
 
+/* ------------------------------------------------------- landlord tickets */
+
+export type LandlordMaintenanceStatus =
+  | 'submitted'
+  | 'scheduled'
+  | 'in_progress'
+  | 'completed'
+  | 'rejected';
+
+export interface LandlordMaintenanceTicket {
+  id: string;
+  propertyId: string;
+  roomId: string | null;
+  tenancyId: string | null;
+  renterId: string | null;
+  category: string;
+  details: string;
+  photoUri?: string;
+  status: LandlordMaintenanceStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const LANDLORD_STATUSES: readonly LandlordMaintenanceStatus[] = [
+  'submitted',
+  'scheduled',
+  'in_progress',
+  'completed',
+  'rejected',
+];
+
+function landlordStatusFromDb(status: string): LandlordMaintenanceStatus {
+  return LANDLORD_STATUSES.includes(status as LandlordMaintenanceStatus)
+    ? (status as LandlordMaintenanceStatus)
+    : 'submitted';
+}
+
+function mapLandlordRow(row: DbMaintenanceRow): LandlordMaintenanceTicket {
+  return {
+    id: row.id,
+    propertyId: row.property_id,
+    roomId: row.room_id,
+    tenancyId: row.tenancy_id,
+    renterId: row.renter_id,
+    category: row.category,
+    details: row.details ?? '',
+    photoUri: photoUrl(Array.isArray(row.photo_paths) ? row.photo_paths[0] : undefined),
+    status: landlordStatusFromDb(row.status),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function loadLandlordTickets(): Promise<LandlordMaintenanceTicket[]> {
+  const { data, error } = await supabase
+    .from('maintenance_tickets')
+    .select('*')
+    .order('updated_at', { ascending: false });
+  if (error) throw new Error(error.message || 'Could not load maintenance tickets.');
+  return ((data ?? []) as DbMaintenanceRow[]).map(mapLandlordRow);
+}
+
+/**
+ * Authorized renter-submitted maintenance tickets visible to the signed-in
+ * landlord. RLS scopes rows to properties the landlord owns.
+ */
+export function useLandlordMaintenanceState(): {
+  tickets: LandlordMaintenanceTicket[];
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+} {
+  const { session } = useAuthSession();
+  const userId = session?.user.id ?? null;
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{
+    ownerId: string | null;
+    revision: number;
+    tickets: LandlordMaintenanceTicket[];
+    error: string | null;
+  }>({ ownerId: null, revision: -1, tickets: [], error: null });
+
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) return () => { active = false; };
+    void loadLandlordTickets()
+      .then((rows) => {
+        if (!active) return;
+        setResult({ ownerId: userId, revision, tickets: rows, error: null });
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setResult({
+          ownerId: userId,
+          revision,
+          tickets: [],
+          error: cause instanceof Error ? cause.message : 'Could not load maintenance tickets.',
+        });
+      });
+    return () => { active = false; };
+  }, [userId, revision]);
+
+  const fresh = result.ownerId === userId && result.revision === revision;
+
+  return {
+    tickets: userId ? result.tickets : [],
+    loading: userId ? !fresh : false,
+    error: userId && fresh ? result.error : null,
+    reload,
+  };
+}
+
+export async function updateMaintenanceTicketStatus(
+  id: string,
+  status: LandlordMaintenanceStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('maintenance_tickets')
+    .update({
+      status,
+      resolved_at: status === 'completed' ? new Date().toISOString() : null,
+    })
+    .eq('id', id);
+  if (error) throw new Error(error.message || 'Could not update the maintenance ticket.');
+}
+
 function decodeBase64(value: string): ArrayBuffer {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
     throw new Error('The selected photo data is invalid.');

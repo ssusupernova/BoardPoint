@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 /** Shared styles for the Shared Expenses & Automated Billing module. */
 export const expenseStyles = StyleSheet.create({
@@ -405,8 +406,9 @@ export const expenseStyles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
     backgroundColor: LANDLORD_THEME.surface,
+    ...webInputReset,
   },
 
   /* Attachment picker */

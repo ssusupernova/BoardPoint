@@ -1,5 +1,6 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { colors, spacing, radii, fonts, shadows } from '@/theme';
+import { webFieldBorderColor } from '@/styles/webInput';
 
 const webInputReset =
   Platform.OS === 'web'
@@ -26,7 +27,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.glassStrong,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: webFieldBorderColor(colors.glassBorder),
     ...shadows.subtle,
   },
   fieldError: {

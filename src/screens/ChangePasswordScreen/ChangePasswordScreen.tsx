@@ -20,10 +20,18 @@ type RowProps = {
 };
 
 function PasswordRow({ label, value, onChangeText, placeholder, error, show, onToggle }: RowProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={acct.formGroup}>
       <Text style={acct.fieldLabel}>{label}</Text>
-      <View style={[acct.field, error ? acct.fieldError : null]}>
+      <View
+        style={[
+          acct.field,
+          focused && !error ? acct.fieldFocused : null,
+          error ? acct.fieldError : null,
+        ]}
+      >
         <Ionicons
           name="lock-closed-outline"
           size={17}
@@ -39,6 +47,8 @@ function PasswordRow({ label, value, onChangeText, placeholder, error, show, onT
           secureTextEntry={!show}
           autoCapitalize="none"
           autoCorrect={false}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={label}
         />
         <Pressable

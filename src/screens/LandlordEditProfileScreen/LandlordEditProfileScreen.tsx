@@ -1,24 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import * as ImagePicker from 'expo-image-picker';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  authService,
-  useAuthSession,
-} from '@/services/auth';
 import {
   saveAccountProfile,
   setProfileDraft,
   useAccountProfile,
   useProfileDraft,
 } from '@/services/accountProfile';
-import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
+import {
+  authService,
+  useAuthSession,
+} from '@/services/auth';
 import { accountStyles as acct } from '@/styles/landlord/account.styles';
+import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { toErrorMessage } from '@/utils/errors';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[+()\d\s-]{7,}$/;
@@ -59,10 +59,18 @@ function Field({
   onToggleSecure,
   showSecureToggle,
 }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={acct.formGroup}>
       <Text style={acct.fieldLabel}>{label}</Text>
-      <View style={[acct.field, error ? acct.fieldError : null]}>
+      <View
+        style={[
+          acct.field,
+          focused && !error ? acct.fieldFocused : null,
+          error ? acct.fieldError : null,
+        ]}
+      >
         {icon ? (
           <Ionicons
             name={icon}
@@ -81,6 +89,8 @@ function Field({
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
           secureTextEntry={secureTextEntry}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={label}
         />
         {showSecureToggle ? (

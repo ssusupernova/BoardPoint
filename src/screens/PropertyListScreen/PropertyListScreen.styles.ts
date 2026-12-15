@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 export const propertyListStyles = StyleSheet.create({
   headerTextCol: {
@@ -51,7 +52,7 @@ export const propertyListStyles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: LANDLORD_THEME.surface,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
   },
   searchInput: {
     flex: 1,
@@ -59,6 +60,7 @@ export const propertyListStyles = StyleSheet.create({
     fontSize: 14,
     color: LANDLORD_THEME.textPrimary,
     paddingVertical: 0,
+    ...webInputReset,
   },
 
   // Filter chips

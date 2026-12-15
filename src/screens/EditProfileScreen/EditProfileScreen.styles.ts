@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { card, colors, fonts, radii, shadows, spacing } from '@/theme';
+import { webFieldBorderColor } from '@/styles/webInput';
 
 export const styles = StyleSheet.create({
   hero: {
@@ -69,7 +70,7 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.72)',
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: webFieldBorderColor(colors.border),
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,

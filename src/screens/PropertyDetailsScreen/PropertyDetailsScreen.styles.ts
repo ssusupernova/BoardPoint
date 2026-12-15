@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 export const propertyDetailsStyles = StyleSheet.create({
   headerRow: {
@@ -217,13 +218,14 @@ export const propertyDetailsStyles = StyleSheet.create({
     minHeight: 140,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
     backgroundColor: LANDLORD_THEME.surface,
     padding: 14,
     fontSize: 14,
     lineHeight: 21,
     color: LANDLORD_THEME.textPrimary,
     textAlignVertical: 'top',
+    ...webInputReset,
   },
   rulesButtons: {
     flexDirection: 'row',

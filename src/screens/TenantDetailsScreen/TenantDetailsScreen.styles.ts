@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 export const tenantDetailsStyles = StyleSheet.create({
   centerFill: {
@@ -420,11 +421,12 @@ export const tenantDetailsStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.background,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13.5,
     color: LANDLORD_THEME.textPrimary,
+    ...webInputReset,
   },
   sendButton: {
     width: 42,

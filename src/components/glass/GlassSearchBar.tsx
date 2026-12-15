@@ -2,6 +2,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { colors, fonts, radii, shadows } from '@/theme';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 type Props = {
   value: string;
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: colors.glassStrong,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: webFieldBorderColor(colors.glassBorder),
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -96,6 +97,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     color: colors.textPrimary,
     paddingVertical: 0,
+    ...webInputReset,
   },
   clearButton: {
     width: 32,

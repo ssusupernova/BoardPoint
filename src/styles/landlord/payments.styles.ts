@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 /** Shared styles for the Rent & Payment Management module. */
 export const paymentStyles = StyleSheet.create({
@@ -219,7 +220,7 @@ export const paymentStyles = StyleSheet.create({
     gap: 8,
     backgroundColor: LANDLORD_THEME.surface,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 42,
@@ -230,6 +231,7 @@ export const paymentStyles = StyleSheet.create({
     fontSize: 13.5,
     color: LANDLORD_THEME.textPrimary,
     paddingVertical: 0,
+    ...webInputReset,
   },
   countLine: {
     fontSize: 12,

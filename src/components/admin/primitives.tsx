@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { adminColors, adminRadii, adminType, toneStyles, type AdminTone } from '@/theme/admin';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -405,7 +406,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: adminColors.surface,
     borderWidth: 1,
-    borderColor: adminColors.border,
+    borderColor: webFieldBorderColor(adminColors.border),
     borderRadius: adminRadii.md,
     paddingHorizontal: 14,
     minHeight: 48,
@@ -415,6 +416,7 @@ const styles = StyleSheet.create({
     fontSize: adminType.body,
     color: adminColors.textPrimary,
     paddingVertical: 10,
+    ...webInputReset,
   },
   searchClear: {
     padding: 2,

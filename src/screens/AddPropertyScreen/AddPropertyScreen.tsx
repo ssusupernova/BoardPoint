@@ -69,6 +69,8 @@ function Field({
   autoCapitalize = 'sentences',
   icon,
 }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={form.formGroup}>
       <Text style={form.fieldLabel}>{label}</Text>
@@ -76,6 +78,7 @@ function Field({
         style={[
           form.field,
           multiline && form.fieldMultiline,
+          focused && !error ? form.fieldFocused : null,
           error ? form.fieldError : null,
         ]}
       >
@@ -97,6 +100,8 @@ function Field({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={label}
         />
       </View>

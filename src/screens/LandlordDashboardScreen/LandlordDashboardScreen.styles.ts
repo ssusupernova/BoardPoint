@@ -1,5 +1,5 @@
-import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 type WebBlurStyle = ViewStyle & {
   backdropFilter?: string;
