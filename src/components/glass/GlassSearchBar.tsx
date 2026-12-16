@@ -44,7 +44,19 @@ export function GlassSearchBar({
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <Ionicons name="search-outline" size={20} color={colors.textSecondary} style={styles.icon} />
+      {onSubmitEditing ? (
+        <Pressable
+          onPress={onSubmitEditing}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Search"
+          style={styles.icon}
+        >
+          <Ionicons name="search-outline" size={20} color={colors.textSecondary} />
+        </Pressable>
+      ) : (
+        <Ionicons name="search-outline" size={20} color={colors.textSecondary} style={styles.icon} />
+      )}
       <TextInput
         value={value}
         onChangeText={onChangeText}

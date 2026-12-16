@@ -1,4 +1,4 @@
-﻿import { AuthForm } from "@/components/auth/AuthForm/AuthForm";
+import { AuthForm } from "@/components/auth/AuthForm/AuthForm";
 import { BrandHeader } from "@/components/auth/BrandHeader/BrandHeader";
 import { ErrorBanner } from "@/components/auth/ErrorBanner/ErrorBanner";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton/GoogleLoginButton";
@@ -9,6 +9,8 @@ import { SignupPrompt } from "@/components/auth/SignupPrompt/SignupPrompt";
 import { SocialDivider } from "@/components/auth/SocialDivider/SocialDivider";
 import { WelcomeHeader } from "@/components/auth/WelcomeHeader/WelcomeHeader";
 import { GlassBackground } from "@/components/glass";
+import { SelectField } from "@/components/renter/SelectField/SelectField";
+import { EMERGENCY_RELATIONSHIP_SELECT_OPTIONS } from "@/data/relationships";
 import { useSignUp, type SignUpRole } from "@/hooks/useSignUp";
 import { routes } from "@/routes";
 import { colors } from "@/theme";
@@ -42,12 +44,16 @@ export default function SignUpScreen() {
     setPassword,
     confirmPassword,
     setConfirmPassword,
+    phone,
+    setPhone,
     emergencyContactName,
     setEmergencyContactName,
     emergencyContactPhone,
     setEmergencyContactPhone,
-    emergencyContactRelationship,
-    setEmergencyContactRelationship,
+    emergencyRelSelected,
+    setEmergencyRelSelected,
+    emergencyRelCustom,
+    setEmergencyRelCustom,
     submitting,
     googleLoading,
     cooldownRemaining,
@@ -62,6 +68,9 @@ export default function SignUpScreen() {
     usernameHelper,
     emailError,
     emailValid,
+    phoneError,
+    phoneValid,
+    phoneHelper,
     passwordError,
     passwordValid,
     passwordHelper,
@@ -190,6 +199,21 @@ export default function SignUpScreen() {
                   returnKeyType="next"
                 />
 
+                <LoginInput
+                  label="Contact number"
+                  placeholder="09XXXXXXXXX"
+                  icon="call-outline"
+                  value={phone}
+                  onChangeText={setPhone}
+                  onBlur={() => markTouched("phone")}
+                  error={phoneError}
+                  valid={phoneValid}
+                  helperText={phoneHelper}
+                  keyboardType="phone-pad"
+                  maxLength={11}
+                  returnKeyType="next"
+                />
+
                 <PasswordInput
                   label="Password"
                   placeholder="Create a password"
@@ -242,19 +266,32 @@ export default function SignUpScreen() {
                       returnKeyType="next"
                     />
 
-                    <LoginInput
+                    <SelectField
                       label="Relationship"
-                      placeholder="e.g. Mother, Sibling, Friend"
-                      icon="heart-outline"
-                      value={emergencyContactRelationship}
-                      onChangeText={setEmergencyContactRelationship}
-                      autoCapitalize="words"
-                      returnKeyType="next"
+                      value={emergencyRelSelected}
+                      options={EMERGENCY_RELATIONSHIP_SELECT_OPTIONS}
+                      placeholder="Select relationship"
+                      onSelect={(value) => {
+                        setEmergencyRelSelected(value);
+                        if (value !== "Other") setEmergencyRelCustom("");
+                      }}
                     />
+
+                    {emergencyRelSelected === "Other" ? (
+                      <LoginInput
+                        label="Specify relationship"
+                        placeholder="Specify relationship"
+                        icon="heart-outline"
+                        value={emergencyRelCustom}
+                        onChangeText={setEmergencyRelCustom}
+                        autoCapitalize="words"
+                        returnKeyType="next"
+                      />
+                    ) : null}
 
                     <LoginInput
                       label="Contact number"
-                      placeholder="+63 9XX XXX XXXX"
+                      placeholder="09XXXXXXXXX"
                       icon="call-outline"
                       value={emergencyContactPhone}
                       onChangeText={setEmergencyContactPhone}
@@ -262,6 +299,7 @@ export default function SignUpScreen() {
                       error={emergencyContactPhoneError}
                       valid={emergencyContactPhoneValid}
                       keyboardType="phone-pad"
+                      maxLength={11}
                       returnKeyType="done"
                     />
                   </>

@@ -1,14 +1,20 @@
+import { resolveRelationshipValue } from "@/data/relationships";
 import { dashboardForRole, routes } from "@/routes";
 import { authService } from "@/services/auth";
 import { resolvePostAuthRoute } from "@/services/authNavigation";
 import { toErrorMessage } from "@/utils/errors";
+import {
+  PH_PHONE_ERROR,
+  PH_PHONE_PATTERN,
+  normalizePhPhoneForStorage,
+  sanitizePhPhoneInput,
+} from "@/utils/phone";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[A-Za-z0-9._-]+$/;
-const PHONE_PATTERN = /^[+()0-9\s-]{7,20}$/;
 const USERNAME_MIN = 3;
 const USERNAME_MAX = 30;
 const PASSWORD_MIN = 8;
@@ -17,8 +23,7 @@ const RATE_LIMIT_COOLDOWN_SECONDS = 60;
 const USERNAME_HELPER =
   "3-30 characters. Letters, numbers, dots, underscores, and hyphens.";
 const PASSWORD_HELPER = `Use at least ${PASSWORD_MIN} characters.`;
-const PHONE_HELPER =
-  "Philippine mobile number, e.g. 0917 123 4567 or +639171234567.";
+const PHONE_HELPER = "11-digit Philippine mobile number starting with 09.";
 
 export type SignUpRole = "renter" | "landlord";
 export type SignUpField =
@@ -66,15 +71,8 @@ function isSignUpRateLimitError(err: unknown): boolean {
     lower.includes("only request this after")
   );
 }
-function normalizePhone(value: string): string {
-  const trimmed = value.trim().replace(/[\s()-]/g, "");
-  if (/^09\d{9}$/.test(trimmed)) return `+63${trimmed.slice(1)}`;
-  if (/^639\d{9}$/.test(trimmed)) return `+${trimmed}`;
-  return value.trim();
-}
-function isValidPhone(value: string): boolean {
-  const normalized = normalizePhone(value).replace(/\s/g, "");
-  return /^(\+639|09)\d{9}$/.test(normalized);
+function isValidLocalPhPhone(value: string): boolean {
+  return PH_PHONE_PATTERN.test(value.trim());
 }
 function toFriendlySignUpError(err: unknown): string {
   const code = getAuthErrorCode(err);
@@ -129,11 +127,23 @@ export function useSignUp(role: SignUpRole) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhoneState] = useState("");
   const [emergencyContactName, setEmergencyContactName] = useState("");
-  const [emergencyContactPhone, setEmergencyContactPhone] = useState("");
-  const [emergencyContactRelationship, setEmergencyContactRelationship] =
-    useState("");
+  const [emergencyContactPhone, setEmergencyContactPhoneState] = useState("");
+  const [emergencyRelSelected, setEmergencyRelSelected] = useState("");
+  const [emergencyRelCustom, setEmergencyRelCustom] = useState("");
+  const emergencyContactRelationship = resolveRelationshipValue(
+    emergencyRelSelected,
+    emergencyRelCustom,
+  );
+
+  const setPhone = useCallback((value: string) => {
+    setPhoneState(sanitizePhPhoneInput(value));
+  }, []);
+
+  const setEmergencyContactPhone = useCallback((value: string) => {
+    setEmergencyContactPhoneState(sanitizePhPhoneInput(value));
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -210,16 +220,16 @@ export function useSignUp(role: SignUpRole) {
   const trimmedPhone = phone.trim();
   const phoneProblem = !trimmedPhone
     ? "Please enter your contact number."
-    : isValidPhone(trimmedPhone)
+    : isValidLocalPhPhone(trimmedPhone)
       ? null
-      : "Enter a valid Philippine mobile number (09XXXXXXXXX or +639XXXXXXXXX).";
+      : PH_PHONE_ERROR;
   const phoneValid = phoneProblem === null;
   const showPhoneError = touched.phone && phoneProblem !== null;
 
   const trimmedEmergencyPhone = emergencyContactPhone.trim();
   const emergencyPhoneProblem =
-    trimmedEmergencyPhone && !PHONE_PATTERN.test(trimmedEmergencyPhone)
-      ? "Enter a valid phone number, or leave this blank."
+    trimmedEmergencyPhone && !isValidLocalPhPhone(trimmedEmergencyPhone)
+      ? PH_PHONE_ERROR
       : null;
   const emergencyPhoneValid = trimmedEmergencyPhone
     ? emergencyPhoneProblem === null
@@ -236,19 +246,23 @@ export function useSignUp(role: SignUpRole) {
     if (!normalizedEmail) return "Please enter your email address.";
     if (!EMAIL_PATTERN.test(normalizedEmail))
       return "Please enter a valid email address.";
-    if (role === "renter") {
-      if (!phone.trim()) return "Please enter your contact number.";
-      if (!isValidPhone(phone.trim()))
-        return "Enter a valid Philippine mobile number (09XXXXXXXXX or +639XXXXXXXXX).";
-    }
+    if (!phone.trim()) return "Please enter your contact number.";
+    if (!isValidLocalPhPhone(phone)) return PH_PHONE_ERROR;
     if (!password) return "Please create a password.";
     if (password.length < PASSWORD_MIN)
       return `Use at least ${PASSWORD_MIN} characters for your password.`;
     if (!confirmPassword) return "Please re-enter your password.";
     if (password !== confirmPassword) return "Those passwords don't match.";
+    if (
+      role === "renter" &&
+      emergencyRelSelected === "Other" &&
+      !emergencyRelCustom.trim()
+    ) {
+      return "Please specify the emergency contact relationship.";
+    }
     const emergencyPhone = emergencyContactPhone.trim();
-    if (emergencyPhone && !PHONE_PATTERN.test(emergencyPhone))
-      return "Enter a valid emergency contact number, or leave it blank.";
+    if (emergencyPhone && !isValidLocalPhPhone(emergencyPhone))
+      return PH_PHONE_ERROR;
     if (emergencyPhone && !emergencyContactName.trim())
       return "Add the emergency contact's name along with their number.";
     return null;
@@ -261,6 +275,8 @@ export function useSignUp(role: SignUpRole) {
     confirmPassword,
     emergencyContactName,
     emergencyContactPhone,
+    emergencyRelSelected,
+    emergencyRelCustom,
     role,
   ]);
 
@@ -306,11 +322,13 @@ export function useSignUp(role: SignUpRole) {
         email: email.trim(),
         password,
         role,
-        phone: role === "renter" ? normalizePhone(phone) : undefined,
+        phone: normalizePhPhoneForStorage(phone),
         emergencyContactName:
           role === "renter" ? emergencyContactName.trim() : undefined,
         emergencyContactPhone:
-          role === "renter" ? emergencyContactPhone.trim() : undefined,
+          role === "renter" && emergencyContactPhone.trim()
+            ? normalizePhPhoneForStorage(emergencyContactPhone)
+            : undefined,
         emergencyContactRelationship:
           role === "renter" ? emergencyContactRelationship.trim() : undefined,
       });
@@ -417,7 +435,10 @@ export function useSignUp(role: SignUpRole) {
     emergencyContactPhone,
     setEmergencyContactPhone,
     emergencyContactRelationship,
-    setEmergencyContactRelationship,
+    emergencyRelSelected,
+    setEmergencyRelSelected,
+    emergencyRelCustom,
+    setEmergencyRelCustom,
     submitting,
     googleLoading,
     cooldownRemaining,

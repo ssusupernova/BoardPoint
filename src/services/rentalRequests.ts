@@ -11,6 +11,7 @@
  * cache only avoids an empty flash while the first fetch is in flight.
  */
 
+import * as Crypto from 'expo-crypto';
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
 import type { RentalRequest, RentalRequestStatus } from '@/data/renter';
@@ -154,29 +155,44 @@ async function bind(nextUserId: string | null): Promise<void> {
   base = mergeLedger(base, nextUserId);
 
   const { data, error } = await supabase
-    .from('renter_rental_requests')
+    .from('rental_requests')
     .select(
-      'id, room_id, room_title, property_name, address, monthly_rent, status, submitted_at, decided_at',
+      'id, room_id, renter_id, status, submitted_at, decided_at, rooms(id, label, monthly_rent, rent, properties(name, address))',
     )
     .eq('renter_id', nextUserId)
+    .neq('status', 'withdrawn')
     .order('submitted_at', { ascending: false });
+
   if (!error && data) {
-    const remote = data.map((row) => ({
-      id: row.id,
-      roomId: row.room_id,
-      roomTitle: row.room_title,
-      propertyName: row.property_name,
-      address: row.address ?? '',
-      monthlyRent: Number(row.monthly_rent),
-      status:
-        row.status === 'confirmed'
-          ? ('Confirmed' as const)
-          : row.status === 'declined'
-            ? ('Declined' as const)
-            : ('Pending' as const),
-      submittedAt: row.submitted_at,
-      decidedAt: row.decided_at ?? undefined,
-    }));
+    type JoinedRoom = {
+      id: string;
+      label: string | null;
+      monthly_rent?: number | string | null;
+      rent?: number | string | null;
+      properties?: { name?: string | null; address?: string | null } | { name?: string | null; address?: string | null }[] | null;
+    };
+    const remote: RentalRequest[] = data.map((row) => {
+      const joinedRoom = (Array.isArray(row.rooms) ? row.rooms[0] : row.rooms) as JoinedRoom | null;
+      const joinedProp = Array.isArray(joinedRoom?.properties)
+        ? joinedRoom?.properties[0]
+        : joinedRoom?.properties;
+      return {
+        id: row.id,
+        roomId: row.room_id,
+        roomTitle: (joinedRoom?.label ?? 'Room').trim(),
+        propertyName: (joinedProp?.name ?? 'Property').trim(),
+        address: (joinedProp?.address ?? '').trim(),
+        monthlyRent: Number(joinedRoom?.monthly_rent ?? joinedRoom?.rent ?? 0) || 0,
+        status:
+          row.status === 'approved'
+            ? ('Confirmed' as const)
+            : row.status === 'rejected'
+              ? ('Declined' as const)
+              : ('Pending' as const),
+        submittedAt: (row.submitted_at ?? '').slice(0, 10) || toISODate(new Date()),
+        decidedAt: row.decided_at ? row.decided_at.slice(0, 10) : undefined,
+      };
+    });
     setRequests(remote);
   } else {
     setRequests(base);
@@ -302,37 +318,63 @@ export async function submitRentalRequest(
   const existing = requestFor(requests, input.roomId);
   if (existing && existing.status !== 'Declined') return existing;
 
+  const requestId = Crypto.randomUUID();
+  const submittedIso = new Date().toISOString();
+
+  if (userId) {
+    const { data: existingDb, error: checkError } = await supabase
+      .from('rental_requests')
+      .select('id, status, submitted_at, decided_at')
+      .eq('renter_id', userId)
+      .eq('room_id', input.roomId)
+      .in('status', ['pending', 'approved'])
+      .limit(1)
+      .maybeSingle();
+    if (checkError) throw checkError;
+
+    if (existingDb) {
+      const existingReq: RentalRequest = {
+        id: existingDb.id,
+        roomId: input.roomId,
+        roomTitle: input.roomTitle,
+        propertyName: input.propertyName,
+        address: input.address,
+        monthlyRent: input.monthlyRent,
+        status: existingDb.status === 'approved' ? 'Confirmed' : 'Pending',
+        submittedAt: (existingDb.submitted_at ?? submittedIso).slice(0, 10),
+        decidedAt: existingDb.decided_at ? existingDb.decided_at.slice(0, 10) : undefined,
+      };
+      setRequests([...requests.filter((entry) => entry.roomId !== input.roomId), existingReq]);
+      await persist();
+      return existingReq;
+    }
+
+    const { error } = await supabase
+      .from('rental_requests')
+      .insert({
+        id: requestId,
+        renter_id: userId,
+        room_id: input.roomId,
+        message: '',
+        status: 'pending',
+        submitted_at: submittedIso,
+      });
+    if (error) throw error;
+  }
+
   const request: RentalRequest = {
-    id: `req-${Date.now()}`,
+    id: requestId,
     roomId: input.roomId,
     roomTitle: input.roomTitle,
     propertyName: input.propertyName,
     address: input.address,
     monthlyRent: input.monthlyRent,
     status: 'Pending' satisfies RentalRequestStatus,
-    submittedAt: toISODate(new Date()),
+    submittedAt: toISODate(new Date(submittedIso)),
   };
 
   setRequests([...requests.filter((entry) => entry.roomId !== input.roomId), request]);
   await persist();
-  if (userId) {
-    const { error } = await supabase
-      .from('renter_rental_requests')
-      .upsert({
-        id: request.id,
-        renter_id: userId,
-        room_id: request.roomId,
-        room_title: request.roomTitle,
-        property_name: request.propertyName,
-        address: request.address,
-        monthly_rent: request.monthlyRent,
-        status: 'pending',
-        submitted_at: request.submittedAt,
-        decided_at: null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'renter_id,id' });
-    if (error) throw error;
-  }
   try {
     await pushNotification({
       category: 'request',
@@ -452,10 +494,11 @@ export async function cancelRentalRequest(id: string): Promise<void> {
   await persist();
   if (boundUserId) {
     const { error } = await supabase
-      .from('renter_rental_requests')
-      .delete()
+      .from('rental_requests')
+      .update({ status: 'withdrawn', updated_at: new Date().toISOString() })
       .eq('renter_id', boundUserId)
-      .eq('id', id);
+      .eq('id', id)
+      .eq('status', 'pending');
     if (error) throw error;
   }
 }

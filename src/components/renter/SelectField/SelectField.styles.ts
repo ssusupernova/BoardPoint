@@ -60,12 +60,16 @@ export const styles = StyleSheet.create({
   sheet: {
     marginHorizontal: spacing.lg,
     marginBottom: 44,
+    maxHeight: '72%',
     padding: spacing.sm,
     backgroundColor: colors.glassStrong,
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.glassBorder,
     ...shadows.floating,
+  },
+  optionsScroll: {
+    maxHeight: 360,
   },
   sheetTitle: {
     fontFamily: fonts.semibold,

@@ -39,10 +39,14 @@ const SHORTCUTS: {
     icon: "build-outline",
     route: routes.renterMaintenance,
   },
-  { label: "Due Date", icon: "calendar-outline", route: routes.renterBills },
   {
-    label: "Nearby",
-    icon: "location-outline",
+    label: "Rental Requests",
+    icon: "document-text-outline",
+    route: routes.renterApplications,
+  },
+  {
+    label: "Explore Map",
+    icon: "map-outline",
     route: routes.renterRoomsNearby,
   },
   { label: "Preferences", icon: "options-outline", route: routes.preferences },

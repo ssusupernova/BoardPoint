@@ -904,7 +904,7 @@ export const authService: AuthService = {
     const session = await loadBoardPointSession(data.session);
     await syncEmergencyContactFromMetadata();
 
-    if (role === "renter" && normalizedPhone) {
+    if (normalizedPhone) {
       const { error: phoneError } = await supabase
         .from("profiles")
         .update({ phone: normalizedPhone })
@@ -912,7 +912,7 @@ export const authService: AuthService = {
 
       if (phoneError) {
         console.warn(
-          "Renter phone was not synced after signup:",
+          "Account phone was not synced after signup:",
           phoneError.message,
         );
       }

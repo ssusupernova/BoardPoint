@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
+import { HelpSupportScreen } from '@/components/common/HelpSupportScreen/HelpSupportScreen';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
+import { BoardPointSwitch } from '@/components/ui/BoardPointSwitch/BoardPointSwitch';
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
 import { storageGet, storageSet } from '@/services/storage';
@@ -18,7 +20,9 @@ const STORAGE_KEY = 'prefs.notifications';
 const TITLES: Record<string, { title: string; subtitle: string }> = {
   password: { title: 'Password & Security', subtitle: 'Manage how your account is protected' },
   notifications: { title: 'Notification Preferences', subtitle: 'Choose the updates you want to receive' },
-  help: { title: 'Help & support', subtitle: "We're here when you need us" },
+  help: { title: 'Help & Support', subtitle: "We're here when you need us" },
+  privacy: { title: 'Privacy Policy', subtitle: 'How BoardPoint handles your account data' },
+  terms: { title: 'Terms & Conditions', subtitle: 'Guidelines for using BoardPoint' },
 };
 
 function ToggleRow({ icon, label, helper, value, onChange }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; helper: string; value: boolean; onChange: (next: boolean) => void; }) {
@@ -29,7 +33,7 @@ function ToggleRow({ icon, label, helper, value, onChange }: { icon: React.Compo
         <Text style={styles.toggleLabel}>{label}</Text>
         <Text style={styles.toggleHelper}>{helper}</Text>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ false: 'rgba(74,52,37,0.18)', true: colors.primary }} thumbColor={colors.ivory} ios_backgroundColor="rgba(74,52,37,0.18)" />
+      <BoardPointSwitch value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }
@@ -68,6 +72,15 @@ export default function SettingsDetailScreen() {
   };
 
   const email = session?.user.email ?? 'Not available';
+
+  if (section === 'help') {
+    return (
+      <HelpSupportScreen
+        role="renter"
+        onBack={() => goBackOr(routes.renterProfile)}
+      />
+    );
+  }
 
   return (
     <ScreenContainer>
@@ -115,10 +128,17 @@ export default function SettingsDetailScreen() {
         </>
       ) : null}
 
-      {section === 'help' ? (
+      {section === 'privacy' ? (
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Need help?</Text>
-          <Text style={styles.rowValue}>For urgent issues, contact your landlord directly. You can also report maintenance or check bills from your dashboard.</Text>
+          <Text style={styles.panelTitle}>Your privacy</Text>
+          <Text style={styles.rowValue}>BoardPoint stores your profile, contact details, and saved preferences securely in Supabase so only authorized parties in your rental workflow can view what is required.</Text>
+        </View>
+      ) : null}
+
+      {section === 'terms' ? (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Terms of use</Text>
+          <Text style={styles.rowValue}>Keep listing, rental request, and contact information accurate. BoardPoint administrators may moderate listings or accounts that violate platform guidelines.</Text>
         </View>
       ) : null}
     </ScreenContainer>

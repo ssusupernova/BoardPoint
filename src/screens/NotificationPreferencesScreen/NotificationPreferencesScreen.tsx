@@ -9,7 +9,8 @@ import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { BoardPointSwitch } from '@/components/ui/BoardPointSwitch/BoardPointSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
@@ -73,11 +74,9 @@ export default function NotificationPreferencesScreen() {
                   <Text style={notif.prefTitle}>{meta.label}</Text>
                   <Text style={notif.prefDesc}>{meta.description}</Text>
                 </View>
-                <Switch
+                <BoardPointSwitch
                   value={prefs[kind]}
                   onValueChange={(value) => void setNotificationPref(kind, value)}
-                  trackColor={{ false: LANDLORD_THEME.border, true: LANDLORD_THEME.primaryLight }}
-                  thumbColor={prefs[kind] ? LANDLORD_THEME.primary : '#FFFFFF'}
                   accessibilityLabel={`${meta.label} notifications`}
                 />
               </View>

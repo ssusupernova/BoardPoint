@@ -28,10 +28,13 @@ interface DbTenancyRow {
   renter_id: string;
   property_id: string;
   room_id: string | null;
-  rent: number | string;
+  monthly_rent?: number | string | null;
+  rent?: number | string | null;
   status: string;
-  start_date: string | null;
-  end_date: string | null;
+  lease_start?: string | null;
+  start_date?: string | null;
+  lease_end?: string | null;
+  end_date?: string | null;
   created_at: string;
 }
 
@@ -58,8 +61,10 @@ interface DbBillRow {
   property_id: string;
   amount: number | string;
   due_date: string;
-  period_start: string | null;
-  period_end: string | null;
+  billing_period_start?: string | null;
+  billing_period_end?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
   status: string;
   created_at: string;
 }
@@ -67,10 +72,12 @@ interface DbBillRow {
 interface DbPaymentRow {
   id: string;
   tenancy_id: string;
-  rent_bill_id: string | null;
+  bill_id?: string | null;
+  rent_bill_id?: string | null;
   amount: number | string;
   method: string | null;
-  reference: string | null;
+  reference_number?: string | null;
+  reference?: string | null;
   status: string;
   paid_at: string | null;
   created_at: string;
@@ -88,8 +95,11 @@ interface DbSharedExpenseRow {
   property_id: string;
   category: string;
   description: string;
-  amount: number | string;
-  incurred_on: string;
+  total_amount?: number | string | null;
+  amount?: number | string | null;
+  bill_date?: string | null;
+  due_date?: string | null;
+  incurred_on?: string | null;
 }
 
 export interface RenterTenancy extends Tenancy {
@@ -205,9 +215,9 @@ export async function fetchRenterTenancy(renterId: string): Promise<RenterTenanc
     propertyName: (property?.name ?? 'Your home').trim(),
     unitLabel: (room?.label ?? 'Room').trim(),
     address: addressOf(property),
-    monthlyRent: numberValue(row.rent),
-    leaseStartedAt: row.start_date ?? toISODate(new Date(row.created_at)),
-    leaseEndsAt: row.end_date ?? '',
+    monthlyRent: numberValue(row.monthly_rent ?? row.rent),
+    leaseStartedAt: row.lease_start ?? row.start_date ?? toISODate(new Date(row.created_at)),
+    leaseEndsAt: row.lease_end ?? row.end_date ?? '',
     status: 'Active',
     rentDueDay: undefined,
     depositHeld: undefined,
@@ -257,10 +267,11 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
 
   const paidByBill = new Map<string, number>();
   for (const payment of payments) {
-    if (payment.status !== 'confirmed' || !payment.rent_bill_id) continue;
+    const billId = payment.bill_id ?? payment.rent_bill_id;
+    if (payment.status !== 'confirmed' || !billId) continue;
     paidByBill.set(
-      payment.rent_bill_id,
-      roundMoney((paidByBill.get(payment.rent_bill_id) ?? 0) + numberValue(payment.amount)),
+      billId,
+      roundMoney((paidByBill.get(billId) ?? 0) + numberValue(payment.amount)),
     );
   }
 
@@ -283,7 +294,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       id: bill.id,
       label: 'Monthly rent',
       amount: remaining,
-      meta: `${monthLabel(bill.period_start ?? bill.due_date)} · Due ${formatDisplayDate(bill.due_date)}`,
+      meta: `${monthLabel(bill.billing_period_start ?? bill.period_start ?? bill.due_date)} · Due ${formatDisplayDate(bill.due_date)}`,
     });
   }
 
@@ -292,11 +303,12 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       if (allocation.tenancy_id !== activeRow.id) continue;
       const expense = expenseById.get(allocation.expense_id);
       if (!expense) continue;
+      const expDate = expense.bill_date ?? expense.due_date ?? expense.incurred_on ?? toISODate(new Date());
       lines.push({
         id: allocation.id,
         label: expense.category || 'Shared expense',
         amount: numberValue(allocation.amount),
-        meta: `${monthLabel(expense.incurred_on)} · Shared at ${formatDisplayDate(expense.incurred_on)}`,
+        meta: `${monthLabel(expDate)} · Shared at ${formatDisplayDate(expDate)}`,
       });
     }
   }
@@ -339,9 +351,9 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       propertyName: (property?.name ?? 'Your home').trim(),
       unitLabel: (room?.label ?? 'Room').trim(),
       address: addressOf(property),
-      monthlyRent: numberValue(activeTenancyRow.rent),
-      leaseStartedAt: activeTenancyRow.start_date ?? toISODate(new Date(activeTenancyRow.created_at)),
-      leaseEndsAt: activeTenancyRow.end_date ?? '',
+      monthlyRent: numberValue(activeTenancyRow.monthly_rent ?? activeTenancyRow.rent),
+      leaseStartedAt: activeTenancyRow.lease_start ?? activeTenancyRow.start_date ?? toISODate(new Date(activeTenancyRow.created_at)),
+      leaseEndsAt: activeTenancyRow.lease_end ?? activeTenancyRow.end_date ?? '',
       status: 'Active',
       rentDueDay: undefined,
       depositHeld: undefined,
@@ -355,8 +367,11 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
 
   for (const payment of payments) {
     if (payment.status !== 'confirmed') continue;
-    const bill = payment.rent_bill_id ? billById.get(payment.rent_bill_id) : undefined;
-    const period = monthLabel(bill?.period_start ?? bill?.due_date ?? payment.created_at);
+    const billId = payment.bill_id ?? payment.rent_bill_id;
+    const bill = billId ? billById.get(billId) : undefined;
+    const period = monthLabel(
+      bill?.billing_period_start ?? bill?.period_start ?? bill?.due_date ?? payment.created_at,
+    );
     const paidDate = toISODate(new Date(payment.paid_at ?? payment.created_at));
     const method = payment.method?.trim() || 'Payment';
     const amount = numberValue(payment.amount);
@@ -366,7 +381,9 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       amount,
       breakdown: bill ? `Rent for ${period}` : `Payment for ${period}`,
       timestampLabel: formatDisplayDate(paidDate),
-      reference: payment.reference?.trim() || `${method} · Ref: ${payment.id.slice(0, 8).toUpperCase()}`,
+      reference:
+        (payment.reference_number ?? payment.reference)?.trim() ||
+        `${method} · Ref: ${payment.id.slice(0, 8).toUpperCase()}`,
       method,
       status: 'Paid',
     });
@@ -386,7 +403,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       id: `bill-${item.billId}`,
       title: 'Rent due',
       detail: `₱${numberValue(item.amount).toLocaleString('en-PH')} · ${monthLabel(
-        bill?.period_start ?? item.dueDate,
+        bill?.billing_period_start ?? bill?.period_start ?? item.dueDate,
       )}`,
       date: item.dueDate,
       status: item.dueDate < today ? 'Unpaid' : 'Scheduled',

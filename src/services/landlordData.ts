@@ -1085,8 +1085,12 @@ interface DbSharedExpenseRow {
   property_id: string;
   category: string;
   description: string | null;
-  amount: number | string;
-  incurred_on: string;
+  period_start: string | null;
+  period_end: string | null;
+  total_amount: number | string;
+  bill_date: string | null;
+  due_date: string | null;
+  allocation_method: string | null;
   created_at: string;
 }
 
@@ -1311,165 +1315,183 @@ async function hydrateLandlordData(
     });
 
     // 4) Rent bills. RLS limits rows to the landlord's properties.
+    const domainErrors: string[] = [];
     let loadedBills: RentBill[] = [];
     if (propertyIds.length > 0) {
-      const { data: billData, error: billError } = await supabase
-        .from('rent_bills')
-        .select(`
-          id,
-          tenancy_id,
-          property_id,
-          amount,
-          due_date,
-          billing_period_start,
-          billing_period_end,
-          status,
-          created_at,
-          updated_at
-        `)
-        .in('property_id', propertyIds)
-        .order('due_date', { ascending: false });
-      if (billError) throw new Error(`Unable to load landlord bills: ${billError.message}`);
+      try {
+        const { data: billData, error: billError } = await supabase
+          .from('rent_bills')
+          .select(`
+            id,
+            tenancy_id,
+            property_id,
+            amount,
+            due_date,
+            billing_period_start,
+            billing_period_end,
+            status,
+            created_at,
+            updated_at
+          `)
+          .in('property_id', propertyIds)
+          .order('due_date', { ascending: false });
+        if (billError) throw new Error(billError.message);
 
-      loadedBills = ((billData ?? []) as DbBillRow[]).map((row) => {
-        const tenant = tenantMap.get(row.tenancy_id);
-        const period = row.billing_period_start && row.billing_period_end
-          ? `${formatShortDate(row.billing_period_start)} – ${formatShortDate(row.billing_period_end)}`
-          : periodFor(row.due_date);
-        return {
-          id: row.id,
-          tenantId: row.tenancy_id,
-          propertyId: row.property_id,
-          roomId: tenant?.roomId ?? '',
-          amount: numberValue(row.amount),
-          dueDate: row.due_date,
-          period,
-          kind: 'rent',
-          paidAt: row.status === 'paid'
-            ? (row.updated_at ?? row.created_at ?? '').slice(0, 10)
-            : undefined,
-        };
-      });
+        loadedBills = ((billData ?? []) as DbBillRow[]).map((row) => {
+          const tenant = tenantMap.get(row.tenancy_id);
+          const period = row.billing_period_start && row.billing_period_end
+            ? `${formatShortDate(row.billing_period_start)} – ${formatShortDate(row.billing_period_end)}`
+            : periodFor(row.due_date);
+          return {
+            id: row.id,
+            tenantId: row.tenancy_id,
+            propertyId: row.property_id,
+            roomId: tenant?.roomId ?? '',
+            amount: numberValue(row.amount),
+            dueDate: row.due_date,
+            period,
+            kind: 'rent',
+            paidAt: row.status === 'paid'
+              ? (row.updated_at ?? row.created_at ?? '').slice(0, 10)
+              : undefined,
+          };
+        });
+      } catch (cause) {
+        domainErrors.push(`Unable to load landlord bills: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+      }
     }
 
     // 5) Payments scoped to the landlord's tenancies.
     let loadedPayments: PaymentEntry[] = [];
     if (tenancyIds.length > 0) {
-      const { data: paymentData, error: payError } = await supabase
-        .from('payments')
-        .select('id, tenancy_id, bill_id, amount, method, reference_number, status, paid_at, created_at')
-        .in('tenancy_id', tenancyIds)
-        .order('created_at', { ascending: false });
-      if (payError) throw new Error(`Unable to load landlord payments: ${payError.message}`);
+      try {
+        const { data: paymentData, error: payError } = await supabase
+          .from('payments')
+          .select('id, tenancy_id, bill_id, amount, method, reference_number, status, paid_at, created_at')
+          .in('tenancy_id', tenancyIds)
+          .order('created_at', { ascending: false });
+        if (payError) throw new Error(payError.message);
 
-      loadedPayments = ((paymentData ?? []) as DbPaymentRow[])
-        .filter((row) => row.status !== 'rejected')
-        .map((row) => {
-          const tenant = tenantMap.get(row.tenancy_id);
-          return {
-            id: row.id,
-            billId: row.bill_id ?? '',
-            tenantId: row.tenancy_id,
-            propertyId: tenant?.propertyId ?? '',
-            roomId: tenant?.roomId ?? '',
-            amount: numberValue(row.amount),
-            paidAt: (row.paid_at ?? row.created_at).slice(0, 10),
-            method: paymentMethodFromDb(row.method),
-            reference: row.reference_number ?? '',
-            notes: '',
-            createdAt: row.created_at,
-          };
-        });
+        loadedPayments = ((paymentData ?? []) as DbPaymentRow[])
+          .filter((row) => row.status !== 'rejected')
+          .map((row) => {
+            const tenant = tenantMap.get(row.tenancy_id);
+            return {
+              id: row.id,
+              billId: row.bill_id ?? '',
+              tenantId: row.tenancy_id,
+              propertyId: tenant?.propertyId ?? '',
+              roomId: tenant?.roomId ?? '',
+              amount: numberValue(row.amount),
+              paidAt: (row.paid_at ?? row.created_at).slice(0, 10),
+              method: paymentMethodFromDb(row.method),
+              reference: row.reference_number ?? '',
+              notes: '',
+              createdAt: row.created_at,
+            };
+          });
+      } catch (cause) {
+        domainErrors.push(`Unable to load landlord payments: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+      }
     }
 
     // 6) Shared expenses + normalized allocations.
     let loadedSharedExpenses: SharedExpense[] = [];
     if (propertyIds.length > 0) {
-      const { data: expData, error: expError } = await supabase
-        .from('shared_expenses')
-        .select('id, property_id, category, description, amount, incurred_on, created_at')
-        .in('property_id', propertyIds)
-        .order('created_at', { ascending: false });
-      if (expError) throw new Error(`Unable to load shared expenses: ${expError.message}`);
+      try {
+        const { data: expData, error: expError } = await supabase
+          .from('shared_expenses')
+          .select('id, property_id, category, description, period_start, period_end, total_amount, bill_date, due_date, allocation_method, created_at')
+          .in('property_id', propertyIds)
+          .order('created_at', { ascending: false });
+        if (expError) throw new Error(expError.message);
 
-      const expenseRows = (expData ?? []) as DbSharedExpenseRow[];
-      let allocationRows: DbExpenseAllocationRow[] = [];
-      if (expenseRows.length > 0) {
-        const { data: allocData, error: allocError } = await supabase
-          .from('expense_allocations')
-          .select('id, expense_id, tenancy_id, amount')
-          .in('expense_id', expenseRows.map((row) => row.id));
-        if (allocError) throw new Error(`Unable to load expense allocations: ${allocError.message}`);
-        allocationRows = (allocData ?? []) as DbExpenseAllocationRow[];
+        const expenseRows = (expData ?? []) as DbSharedExpenseRow[];
+        let allocationRows: DbExpenseAllocationRow[] = [];
+        if (expenseRows.length > 0) {
+          const { data: allocData, error: allocError } = await supabase
+            .from('expense_allocations')
+            .select('id, expense_id, tenancy_id, amount')
+            .in('expense_id', expenseRows.map((row) => row.id));
+          if (allocError) throw new Error(allocError.message);
+          allocationRows = (allocData ?? []) as DbExpenseAllocationRow[];
+        }
+
+        const allocationsByExpense = new Map<string, DbExpenseAllocationRow[]>();
+        allocationRows.forEach((row) => {
+          const list = allocationsByExpense.get(row.expense_id) ?? [];
+          list.push(row);
+          allocationsByExpense.set(row.expense_id, list);
+        });
+
+        const expenseCategories: readonly ExpenseCategory[] = EXPENSE_CATEGORIES;
+
+        loadedSharedExpenses = expenseRows.map((row) => {
+          const allocations = allocationsByExpense.get(row.id) ?? [];
+          const tenantIds = allocations.map((allocation) => allocation.tenancy_id);
+          const fallbackDate = row.bill_date ?? row.due_date ?? row.created_at.slice(0, 10);
+          const bounds = monthBounds(fallbackDate);
+          const category = expenseCategories.includes(row.category as ExpenseCategory)
+            ? (row.category as ExpenseCategory)
+            : 'Other';
+          return {
+            id: row.id,
+            propertyId: row.property_id,
+            category,
+            description: row.description ?? '',
+            periodStart: row.period_start ?? bounds.start,
+            periodEnd: row.period_end ?? bounds.end,
+            amount: numberValue(row.total_amount),
+            billDate: row.bill_date ?? fallbackDate,
+            dueDate: row.due_date ?? row.bill_date ?? fallbackDate,
+            allocationMethod: row.allocation_method === 'custom' ? 'custom' : 'equal',
+            tenantIds,
+            allocations: allocations.map((allocation) => ({
+              tenantId: allocation.tenancy_id,
+              amount: numberValue(allocation.amount),
+            })),
+            createdAt: row.created_at,
+          };
+        });
+      } catch (cause) {
+        domainErrors.push(`Unable to load shared expenses: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
       }
-
-      const allocationsByExpense = new Map<string, DbExpenseAllocationRow[]>();
-      allocationRows.forEach((row) => {
-        const list = allocationsByExpense.get(row.expense_id) ?? [];
-        list.push(row);
-        allocationsByExpense.set(row.expense_id, list);
-      });
-
-      const expenseCategories: readonly ExpenseCategory[] = EXPENSE_CATEGORIES;
-
-      loadedSharedExpenses = expenseRows.map((row) => {
-        const allocations = allocationsByExpense.get(row.id) ?? [];
-        const tenantIds = allocations.map((allocation) => allocation.tenancy_id);
-        const bounds = monthBounds(row.incurred_on);
-        const category = expenseCategories.includes(row.category as ExpenseCategory)
-          ? (row.category as ExpenseCategory)
-          : 'Other';
-        return {
-          id: row.id,
-          propertyId: row.property_id,
-          category,
-          description: row.description ?? '',
-          periodStart: bounds.start,
-          periodEnd: bounds.end,
-          amount: numberValue(row.amount),
-          billDate: row.incurred_on,
-          dueDate: row.incurred_on,
-          allocationMethod: 'equal',
-          tenantIds,
-          allocations: allocations.map((allocation) => ({
-            tenantId: allocation.tenancy_id,
-            amount: numberValue(allocation.amount),
-          })),
-          createdAt: row.created_at,
-        };
-      });
     }
 
     // 7) Tenant statements (normalized schema).
     let loadedStatements: TenantStatement[] = [];
     if (propertyIds.length > 0) {
-      const { data: stmtData, error: stmtError } = await supabase
-        .from('tenant_statements')
-        .select('id, property_id, tenancy_id, renter_id, period_start, period_end, status, created_at')
-        .in('property_id', propertyIds)
-        .order('created_at', { ascending: false });
-      if (stmtError) throw new Error(`Unable to load tenant statements: ${stmtError.message}`);
+      try {
+        const { data: stmtData, error: stmtError } = await supabase
+          .from('tenant_statements')
+          .select('id, property_id, tenancy_id, renter_id, period_start, period_end, status, created_at')
+          .in('property_id', propertyIds)
+          .order('created_at', { ascending: false });
+        if (stmtError) throw new Error(stmtError.message);
 
-      loadedStatements = ((stmtData ?? []) as DbStatementRow[]).map((row) => {
-        const tenant = tenantMap.get(row.tenancy_id);
-        const finalized = row.status === 'closed' || row.status === 'finalized';
-        return {
-          id: row.id,
-          propertyId: row.property_id,
-          tenantId: row.tenancy_id,
-          roomId: tenant?.roomId ?? '',
-          periodStart: row.period_start,
-          periodEnd: row.period_end,
-          dueDate: row.period_end,
-          status: finalized ? 'finalized' : 'draft',
-          finalizedAt: finalized ? row.created_at : undefined,
-          lines: [],
-          previousBalance: 0,
-          previousBalanceBillIds: [],
-          corrections: [],
-          createdAt: row.created_at,
-        };
-      });
+        loadedStatements = ((stmtData ?? []) as DbStatementRow[]).map((row) => {
+          const tenant = tenantMap.get(row.tenancy_id);
+          const finalized = row.status === 'closed' || row.status === 'finalized';
+          return {
+            id: row.id,
+            propertyId: row.property_id,
+            tenantId: row.tenancy_id,
+            roomId: tenant?.roomId ?? '',
+            periodStart: row.period_start,
+            periodEnd: row.period_end,
+            dueDate: row.period_end,
+            status: finalized ? 'finalized' : 'draft',
+            finalizedAt: finalized ? row.created_at : undefined,
+            lines: [],
+            previousBalance: 0,
+            previousBalanceBillIds: [],
+            corrections: [],
+            createdAt: row.created_at,
+          };
+        });
+      } catch (cause) {
+        domainErrors.push(`Unable to load tenant statements: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+      }
     }
 
     // 8) Rental requests mapped onto the landlord's rooms.
@@ -1521,6 +1543,9 @@ async function hydrateLandlordData(
 
     // No workspace revision when using relational source
     remoteRevision = 0;
+    if (domainErrors.length > 0) {
+      dataError = domainErrors.join(' · ');
+    }
     dataReady = true;
     emit();
   } catch (error) {
@@ -1617,8 +1642,8 @@ function persist(): Promise<void> {
             property_id: bill.propertyId,
             amount: bill.amount,
             due_date: bill.dueDate,
-            period_start: bounds.start,
-            period_end: bounds.end,
+            billing_period_start: bounds.start,
+            billing_period_end: bounds.end,
             status,
           });
         if (error) throw error;
@@ -1634,10 +1659,10 @@ function persist(): Promise<void> {
           .upsert({
             id: payment.id,
             tenancy_id: payment.tenantId,
-            rent_bill_id: payment.billId || null,
+            bill_id: payment.billId || null,
             amount: payment.amount,
             method: payment.method,
-            reference: payment.reference || null,
+            reference_number: payment.reference || null,
             status: 'confirmed',
             paid_at: payment.paidAt ? new Date(payment.paidAt).toISOString() : new Date().toISOString(),
           });
@@ -1654,8 +1679,12 @@ function persist(): Promise<void> {
           property_id: expense.propertyId,
           category: expense.category.toLowerCase(),
           description: expense.description,
-          amount: expense.amount,
-          incurred_on: expense.billDate,
+          period_start: expense.periodStart,
+          period_end: expense.periodEnd,
+          total_amount: expense.amount,
+          bill_date: expense.billDate,
+          due_date: expense.dueDate,
+          allocation_method: expense.allocationMethod,
         });
       if (error) throw error;
 
@@ -3405,6 +3434,64 @@ export async function decideRentalRequest(
 
   const now = new Date().toISOString();
 
+  // Attempt atomic database-level decision & capacity enforcement first.
+  let atomicTenancyId: string | null = null;
+  let atomicAvailability: 'available' | 'occupied' | null = null;
+  const { data: rpcData, error: rpcError } = await supabase.rpc('decide_rental_request_atomic', {
+    p_request_id: requestId,
+    p_decision: decision,
+  });
+
+  if (rpcError) {
+    const code = rpcError.code ?? '';
+    const msg = rpcError.message ?? '';
+    const rpcMissing =
+      code === 'PGRST202' ||
+      code === '42883' ||
+      msg.toLowerCase().includes('decide_rental_request_atomic');
+
+    if (!rpcMissing) {
+      if (msg.includes('ROOM_CAPACITY_EXCEEDED')) {
+        throw new RentalRequestError(
+          'room-unavailable',
+          'This room has reached its maximum occupant capacity.',
+        );
+      }
+      if (msg.includes('ROOM_UNAVAILABLE')) {
+        throw new RentalRequestError(
+          'room-unavailable',
+          'This room is no longer available for the selected rental period.',
+        );
+      }
+      if (msg.includes('REQUEST_ALREADY_DECIDED')) {
+        throw new RentalRequestError(
+          'request-decided',
+          'Another reservation was confirmed before this request. Please refresh the available rooms.',
+        );
+      }
+      throw new RentalRequestError(
+        'room-unavailable',
+        'Could not process this rental request right now. Please refresh and try again.',
+      );
+    }
+
+    // Fallback when atomic RPC migration has not been applied yet:
+    // update rental_requests directly so both roles stay synchronized.
+    const nextDbStatus = decision === 'approve' ? 'approved' : 'rejected';
+    const { error: reqUpdateError } = await supabase
+      .from('rental_requests')
+      .update({ status: nextDbStatus, decided_at: now, updated_at: now })
+      .eq('id', requestId);
+    if (reqUpdateError) {
+      throw new RentalRequestError('request-decided', reqUpdateError.message);
+    }
+  } else if (rpcData && typeof rpcData === 'object') {
+    const result = rpcData as { tenancy_id?: string | null; room_availability?: string | null };
+    atomicTenancyId = result.tenancy_id ?? null;
+    if (result.room_availability === 'occupied') atomicAvailability = 'occupied';
+    else if (result.room_availability === 'available') atomicAvailability = 'available';
+  }
+
   if (decision === 'decline') {
     const declined: RentalRequest = { ...request, status: 'Declined', decidedAt: now };
     const activity: ActivityRecord = {
@@ -3445,14 +3532,25 @@ export async function decideRentalRequest(
     return declined;
   }
 
-  if (room.status !== 'Available') {
+  const activeInRoom = state.tenants.filter(
+    (tenant) => tenant.roomId === room.id && tenant.status === 'Active',
+  ).length;
+  const effectiveCapacity = room.roomType === 'Private Room' ? 1 : Math.max(1, room.maxCapacity);
+
+  if (room.status !== 'Available' || (!atomicTenancyId && activeInRoom >= effectiveCapacity)) {
     throw new RentalRequestError(
       'room-unavailable',
-      'This room was just taken, so the request can no longer be approved.'
+      effectiveCapacity > 1
+        ? 'This room has reached its maximum occupant capacity.'
+        : 'This room is no longer available for the selected rental period.',
     );
   }
 
-  const tenantId = Crypto.randomUUID();
+  const tenantId = atomicTenancyId ?? Crypto.randomUUID();
+  const nextRoomStatus: LandlordRoom['status'] =
+    atomicAvailability === 'occupied' || activeInRoom + 1 >= effectiveCapacity
+      ? 'Occupied'
+      : 'Available';
   const approved: RentalRequest = { ...request, status: 'Approved', decidedAt: now };
   const activity: ActivityRecord = {
     id: Crypto.randomUUID(),
@@ -3478,7 +3576,7 @@ export async function decideRentalRequest(
           ...item,
           rooms: item.rooms.map((candidate) =>
             candidate.id === room.id
-              ? { ...candidate, status: 'Occupied', tenantId }
+              ? { ...candidate, status: nextRoomStatus, tenantId }
               : candidate
           ),
         }
@@ -3488,6 +3586,7 @@ export async function decideRentalRequest(
       ...state.tenants,
       {
         id: tenantId,
+        renterId: request.renterId,
         fullName: request.renterName,
         propertyId: property.id,
         roomId: room.id,

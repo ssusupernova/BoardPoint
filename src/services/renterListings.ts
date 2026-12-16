@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { supabase } from '@/backend/config/supabase';
 import type { RenterListing, RoomCategory } from '@/data/renter';
 import type { GeoPoint } from '@/services/geocode';
@@ -46,6 +47,7 @@ interface DbPropertyRow {
   amenities?: string[] | null;
   house_rules?: string | string[] | null;
   listing_status: string | null;
+  moderation_status?: string | null;
   rooms: DbRoomRow[] | null;
 }
 
@@ -97,6 +99,21 @@ function propertyPhotos(property: DbPropertyRow): string[] {
 function isRoomAvailable(room: DbRoomRow): boolean {
   const availability = (room.availability ?? room.status ?? '').toLowerCase();
   return availability === 'available';
+}
+
+const BLOCKED_MODERATION_STATUSES = new Set([
+  'hidden',
+  'rejected',
+  'suspended',
+  'removed',
+]);
+
+function isPropertyVisible(property: DbPropertyRow): boolean {
+  if ((property.listing_status ?? '').toLowerCase() !== 'published') {
+    return false;
+  }
+  const moderation = (property.moderation_status ?? '').trim().toLowerCase();
+  return !BLOCKED_MODERATION_STATUSES.has(moderation);
 }
 
 function roomTypeLabel(room: DbRoomRow): RenterListing['roomType'] {
@@ -254,6 +271,7 @@ export async function fetchPublishedListings(
 
   const listings: RenterListing[] = [];
   for (const property of (data ?? []) as DbPropertyRow[]) {
+    if (!isPropertyVisible(property)) continue;
     const rooms = Array.isArray(property.rooms) ? property.rooms : [];
     for (const room of rooms) {
       if (!isRoomAvailable(room)) continue;
@@ -276,7 +294,7 @@ export async function fetchRoomListing(
   if (error) {
     throw new Error(error.message || 'Could not load that room.');
   }
-  if (!room) return null;
+  if (!room || !isRoomAvailable(room)) return null;
 
   const { data: property, error: propertyError } = await supabase
     .from('properties')
@@ -288,7 +306,7 @@ export async function fetchRoomListing(
   if (propertyError) {
     throw new Error(propertyError.message || 'Could not load that property.');
   }
-  if (!property) return null;
+  if (!property || !isPropertyVisible(property)) return null;
 
   return mapListing(property, room, origin);
 }
@@ -333,6 +351,17 @@ export function useRenterListingsState(): RenterListingsState {
   });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
+  const hasFocusedOnceRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 
   useEffect(() => {
     let active = true;

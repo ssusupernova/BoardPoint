@@ -624,6 +624,10 @@ export const styles = StyleSheet.create({
     opacity: 0.7,
   },
 
+  signOutButtonWrap: {
+    marginTop: 24,
+  },
+
   disabled: {
     opacity: 0.5,
   },

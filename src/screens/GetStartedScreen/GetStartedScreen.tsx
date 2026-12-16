@@ -1,12 +1,12 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoardPointLogo } from '@/components/common/BoardPointLogo';
 import { routes } from '@/routes';
+import { BlurView } from 'expo-blur';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from './GetStartedScreen.styles';
 
 const HERO_PHOTO = require('../../../assets/images/get-started-background.webp.jpg');
@@ -66,7 +66,7 @@ export default function GetStartedScreen() {
 
             <View style={[styles.overlayInner, { paddingBottom: Math.max(insets.bottom + 18, 28) }]}>
               <Text style={styles.headline}>
-                {'Find Your Perfect\nBoarding House'}
+                {'Connecting Spaces. Creating Homes.'}
               </Text>
 
               <Text style={styles.subtitle}>

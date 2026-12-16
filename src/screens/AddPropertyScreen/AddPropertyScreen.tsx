@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -179,6 +180,9 @@ export default function AddPropertyScreen() {
       : blankForm()
   );
   const [errors, setErrors] = useState<Partial<Record<PublishField, string>>>({});
+  const [submitting, setSubmitting] = useState<'draft' | 'publish' | 'save' | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const createdIdRef = useRef<string | null>(null);
   // New listings stage rooms locally; they are saved with the property.
   // Edit mode manages rooms directly against the store (tenant guards apply).
   const [localRooms, setLocalRooms] = useState<LandlordRoom[]>([]);
@@ -336,81 +340,104 @@ export default function AddPropertyScreen() {
   };
 
   const handleSaveDraft = async () => {
+    if (submitting) return;
+    setActionError(null);
     if (!formState.name.trim()) {
       setErrors({ name: 'Property name is required.' });
+      setActionError('Give this property a name before saving a draft.');
       Alert.alert('Name required', 'Give this property a name before saving a draft.');
       return;
     }
-    if (property) {
-      try {
-        await updateProperty(property.id, formState, landlordId);
-        Alert.alert('Draft saved', 'Your changes have been saved.');
-        router.back();
-      } catch (error) {
-        Alert.alert('Could not save draft', toErrorMessage(error));
-      }
-      return;
-    }
+    const targetId = property?.id ?? createdIdRef.current;
+    setSubmitting('draft');
     try {
+      if (targetId) {
+        await updateProperty(targetId, formState, landlordId);
+        Alert.alert('Draft saved', 'Your changes have been saved.');
+        if (property) router.back();
+        else router.replace(landlordPropertyDetails(targetId));
+        return;
+      }
       const id = await createProperty(formState, landlordId, 'Draft', localRooms);
+      createdIdRef.current = id;
       Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
       router.replace(landlordPropertyDetails(id));
     } catch (error) {
-      Alert.alert('Could not save draft', toErrorMessage(error));
+      const msg = toErrorMessage(error);
+      setActionError(msg);
+      Alert.alert('Could not save draft', msg);
+    } finally {
+      setSubmitting(null);
     }
   };
 
   const handlePublish = async () => {
+    if (submitting) return;
+    setActionError(null);
     const validation = publishValidationErrors(formState);
     if (Object.keys(validation).length > 0) {
       setErrors(validation);
+      const summary = Object.values(validation).filter(Boolean).join(' ');
+      setActionError(summary || 'Complete the highlighted fields before publishing this listing.');
       Alert.alert(
         'Almost there',
         'Complete the highlighted fields before publishing this listing.'
       );
       return;
     }
-    if (property) {
-      try {
-        await updateProperty(property.id, formState, landlordId);
-        await setListingStatus(property.id, 'Published', landlordId);
-        Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-        router.replace(landlordPropertyDetails(property.id));
-      } catch (error) {
-        Alert.alert('Could not publish', toErrorMessage(error));
-      }
-      return;
-    }
+    const targetId = property?.id ?? createdIdRef.current;
+    setSubmitting('publish');
     try {
+      if (targetId) {
+        await updateProperty(targetId, formState, landlordId);
+        await setListingStatus(targetId, 'Published', landlordId);
+        Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
+        router.replace(landlordPropertyDetails(targetId));
+        return;
+      }
       const id = await createProperty(formState, landlordId, 'Published', localRooms);
+      createdIdRef.current = id;
       Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
       router.replace(landlordPropertyDetails(id));
     } catch (error) {
-      Alert.alert('Could not publish', toErrorMessage(error));
+      const msg = toErrorMessage(error);
+      setActionError(msg);
+      Alert.alert('Could not publish', msg);
+    } finally {
+      setSubmitting(null);
     }
   };
 
   const handleSaveChanges = async () => {
-    if (!property) return;
+    const targetId = property?.id ?? createdIdRef.current;
+    if (!targetId || submitting) return;
+    setActionError(null);
     if (!formState.name.trim()) {
       setErrors({ name: 'Property name is required.' });
+      setActionError('Property name cannot be empty.');
       Alert.alert('Name required', 'Property name cannot be empty.');
       return;
     }
     if (!formState.mapLocationSet) {
       setErrors({ mapLocationSet: 'Confirm the property location before saving.' });
+      setActionError('Drag the pin to the right spot and tap Confirm Location so the saved coordinates are correct.');
       Alert.alert(
         'Confirm the location',
         'Drag the pin to the right spot and tap Confirm Location so the saved coordinates are correct.'
       );
       return;
     }
+    setSubmitting('save');
     try {
-      await updateProperty(property.id, formState, landlordId);
+      await updateProperty(targetId, formState, landlordId);
       Alert.alert('Changes saved', 'Property information has been updated.');
       router.back();
     } catch (error) {
-      Alert.alert('Could not save changes', toErrorMessage(error));
+      const msg = toErrorMessage(error);
+      setActionError(msg);
+      Alert.alert('Could not save changes', msg);
+    } finally {
+      setSubmitting(null);
     }
   };
 
@@ -702,41 +729,80 @@ export default function AddPropertyScreen() {
               </View>
             </View>
 
+            {actionError ? (
+              <Text style={[form.sectionHint, { color: '#A94438' }]}>
+                {actionError}
+              </Text>
+            ) : null}
+
             {/* Actions */}
             <View style={st.actions}>
               {showSaveDraft ? (
                 <Pressable
+                  disabled={submitting !== null}
                   onPress={() => void handleSaveDraft()}
-                  style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
+                  style={({ pressed }) => [
+                    form.secondaryButton,
+                    submitting !== null && form.primaryButtonDisabled,
+                    pressed && form.secondaryButtonPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Save draft"
                 >
-                  <Ionicons name="save-outline" size={17} color={LANDLORD_THEME.primaryDark} />
-                  <Text style={form.secondaryButtonText}>Save Draft</Text>
+                  {submitting === 'draft' ? (
+                    <ActivityIndicator size="small" color={LANDLORD_THEME.primaryDark} />
+                  ) : (
+                    <Ionicons name="save-outline" size={17} color={LANDLORD_THEME.primaryDark} />
+                  )}
+                  <Text style={form.secondaryButtonText}>
+                    {submitting === 'draft' ? 'Saving…' : 'Save Draft'}
+                  </Text>
                 </Pressable>
               ) : null}
 
               {showPublishButton ? (
                 <Pressable
+                  disabled={submitting !== null}
                   onPress={() => void handlePublish()}
-                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+                  style={({ pressed }) => [
+                    form.primaryButton,
+                    submitting !== null && form.primaryButtonDisabled,
+                    pressed && form.primaryButtonPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Publish listing"
                 >
-                  <Ionicons name="megaphone-outline" size={17} color={LANDLORD_THEME.onPrimary} />
-                  <Text style={form.primaryButtonText}>Publish Listing</Text>
+                  {submitting === 'publish' ? (
+                    <ActivityIndicator size="small" color={LANDLORD_THEME.onPrimary} />
+                  ) : (
+                    <Ionicons name="megaphone-outline" size={17} color={LANDLORD_THEME.onPrimary} />
+                  )}
+                  <Text style={form.primaryButtonText}>
+                    {submitting === 'publish' ? 'Publishing…' : 'Publish Listing'}
+                  </Text>
                 </Pressable>
               ) : null}
 
               {showSaveChanges ? (
                 <Pressable
+                  disabled={submitting !== null}
                   onPress={() => void handleSaveChanges()}
-                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+                  style={({ pressed }) => [
+                    form.primaryButton,
+                    submitting !== null && form.primaryButtonDisabled,
+                    pressed && form.primaryButtonPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Save changes"
                 >
-                  <Ionicons name="checkmark" size={18} color={LANDLORD_THEME.onPrimary} />
-                  <Text style={form.primaryButtonText}>Save Changes</Text>
+                  {submitting === 'save' ? (
+                    <ActivityIndicator size="small" color={LANDLORD_THEME.onPrimary} />
+                  ) : (
+                    <Ionicons name="checkmark" size={18} color={LANDLORD_THEME.onPrimary} />
+                  )}
+                  <Text style={form.primaryButtonText}>
+                    {submitting === 'save' ? 'Saving…' : 'Save Changes'}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>

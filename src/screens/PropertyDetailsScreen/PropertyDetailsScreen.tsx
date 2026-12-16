@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -99,6 +100,11 @@ export default function PropertyDetailsScreen() {
   const [locationConfirmed, setLocationConfirmed] = useState(property?.mapLocationSet ?? false);
   const [rulesDraft, setRulesDraft] = useState(property?.houseRules ?? '');
   const [editingRules, setEditingRules] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishFeedback, setPublishFeedback] = useState<{
+    tone: 'error' | 'success';
+    text: string;
+  } | null>(null);
 
   const handleRemoveRoom = (room: LandlordRoom) => {
     if (!property) return;
@@ -216,21 +222,33 @@ export default function PropertyDetailsScreen() {
   };
 
   const handlePublish = async () => {
-    if (!property) return;
+    if (!property || publishing) return;
+    setPublishFeedback(null);
     const errors = publishValidationErrors(property);
     const missing = CHECKLIST.filter((item) => errors[item.key]).map((item) => item.label);
     if (missing.length > 0) {
+      const msg = `Complete these first: ${missing.join(', ')}.`;
+      setPublishFeedback({ tone: 'error', text: msg });
       Alert.alert(
         'Not ready to publish',
         `Complete these first:\n${missing.map((label) => `• ${label}`).join('\n')}`
       );
       return;
     }
+    setPublishing(true);
     try {
       await setListingStatus(property.id, 'Published', landlordId);
+      setPublishFeedback({
+        tone: 'success',
+        text: `${property.name} is now published and visible to renters.`,
+      });
       Alert.alert('Listing published', `${property.name} is now visible to renters.`);
     } catch (error) {
-      Alert.alert('Could not publish', toErrorMessage(error));
+      const msg = toErrorMessage(error);
+      setPublishFeedback({ tone: 'error', text: msg });
+      Alert.alert('Could not publish', msg);
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -664,21 +682,39 @@ export default function PropertyDetailsScreen() {
                 </Text>
               </View>
 
+              {publishFeedback ? (
+                <Text
+                  style={[
+                    form.sectionHint,
+                    publishFeedback.tone === 'error' && { color: '#A94438' },
+                  ]}
+                >
+                  {publishFeedback.text}
+                </Text>
+              ) : null}
+
               <View style={st.settingsActions}>
                 {property.listingStatus !== 'Published' && property.listingStatus !== 'Archived' ? (
                   <Pressable
+                    disabled={publishing}
                     onPress={() => void handlePublish()}
                     style={({ pressed }) => [
                       form.primaryButton,
-                      !isComplete && form.primaryButtonDisabled,
+                      (!isComplete || publishing) && form.primaryButtonDisabled,
                       pressed && form.primaryButtonPressed,
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel="Publish listing"
-                    accessibilityState={{ disabled: !isComplete }}
+                    accessibilityState={{ disabled: !isComplete || publishing }}
                   >
-                    <Ionicons name="megaphone-outline" size={17} color={LANDLORD_THEME.onPrimary} />
-                    <Text style={form.primaryButtonText}>Publish Listing</Text>
+                    {publishing ? (
+                      <ActivityIndicator size="small" color={LANDLORD_THEME.onPrimary} />
+                    ) : (
+                      <Ionicons name="megaphone-outline" size={17} color={LANDLORD_THEME.onPrimary} />
+                    )}
+                    <Text style={form.primaryButtonText}>
+                      {publishing ? 'Publishing…' : 'Publish Listing'}
+                    </Text>
                   </Pressable>
                 ) : null}
 

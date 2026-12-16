@@ -40,10 +40,25 @@ export default function RoomsScreen() {
     isCategory(category) ? category : null,
   );
   const [searchQuery, setSearchQuery] = useState(() => (typeof q === 'string' ? q : ''));
-  const [showFilters, setShowFilters] = useState(() => Boolean(q) || sort === 'nearby');
+  const [showFilters, setShowFilters] = useState(() => sort === 'nearby');
   const [sortMode, setSortMode] = useState<SortMode>(() =>
     sort === 'nearby' ? 'nearby' : 'match',
   );
+
+  const [prevParams, setPrevParams] = useState({ q, category, sort });
+  if (prevParams.q !== q || prevParams.category !== category || prevParams.sort !== sort) {
+    setPrevParams({ q, category, sort });
+    if (prevParams.q !== q && typeof q === 'string') {
+      setSearchQuery(q);
+    }
+    if (prevParams.category !== category && category !== undefined) {
+      setSelectedCategory(isCategory(category) ? category : null);
+    }
+    if (prevParams.sort !== sort && sort === 'nearby') {
+      setSortMode('nearby');
+      setShowFilters(true);
+    }
+  }
 
   const { listings, checklist, loading, error, reload } = useRenterListingsState();
 
@@ -56,6 +71,8 @@ export default function RoomsScreen() {
         return [
           room.title,
           room.propertyName,
+          room.roomLabel ?? '',
+          room.addressLine ?? '',
           room.area,
           room.barangayLabel ?? '',
           room.roomType,
@@ -93,14 +110,15 @@ export default function RoomsScreen() {
         />
       </View>
 
-      {showFilters ? (
-        <View style={styles.searchWrap}>
-          <GlassSearchBar
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search Dapitan barangay or room"
-            accessibilityLabel="Search Dapitan barangay or room"
-          />
+      <View style={styles.searchWrap}>
+        <GlassSearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onSubmitEditing={reload}
+          placeholder="Search property, room, or barangay"
+          accessibilityLabel="Search property, room, or barangay"
+        />
+        {showFilters ? (
           <View style={styles.filterBar}>
             <View style={styles.sortRow}>
               {(
@@ -127,8 +145,8 @@ export default function RoomsScreen() {
               })}
             </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
       <ScrollView
         horizontal
@@ -179,14 +197,27 @@ export default function RoomsScreen() {
         <View style={styles.state}>
           <Text style={styles.stateTitle}>No rooms found</Text>
           <Text style={styles.stateText}>
-            Try clearing a filter or adjusting your search preferences.
+            {searchQuery.trim()
+              ? `No published rooms matched "${searchQuery.trim()}".`
+              : 'Try clearing a filter or adjusting your search preferences.'}
           </Text>
           <View style={styles.stateAction}>
-            <OutlineButton
-              label="Adjust preferences"
-              icon="options-outline"
-              onPress={() => router.push(routes.preferences)}
-            />
+            {searchQuery.trim() || selectedCategory ? (
+              <OutlineButton
+                label="Clear search"
+                icon="close-circle-outline"
+                onPress={() => {
+                  setSearchQuery('');
+                  setSelectedCategory(null);
+                }}
+              />
+            ) : (
+              <OutlineButton
+                label="Adjust preferences"
+                icon="options-outline"
+                onPress={() => router.push(routes.preferences)}
+              />
+            )}
           </View>
         </View>
       ) : (

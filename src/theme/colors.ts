@@ -32,6 +32,7 @@ export const colors = {
   textDisabled: '#B7A395',
   border: 'rgba(74, 52, 37, 0.10)',
   borderStrong: 'rgba(74, 52, 37, 0.18)',
+  switchTrackDisabled: '#DDD5CB',
   decorativeCircle: 'rgba(152, 197, 226, 0.24)',
 
   // Frosted glass tokens

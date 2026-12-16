@@ -79,6 +79,9 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surfacePressed,
     color: colors.textSecondary,
   },
+  inputFocused: {
+    borderColor: colors.primary,
+  },
   readonlyValue: {
     fontFamily: fonts.medium,
     fontSize: 15,

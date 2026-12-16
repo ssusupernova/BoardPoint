@@ -3,8 +3,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HelpSupportScreen } from '@/components/common/HelpSupportScreen/HelpSupportScreen';
+import { routes } from '@/routes';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { accountStyles as acct } from '@/styles/landlord/account.styles';
+import { goBackOr } from '@/utils/navigation';
 
 type InfoBlock = { title: string; body: string };
 
@@ -42,7 +45,7 @@ const INFO_SECTIONS: Record<string, InfoSection> = {
       },
     ],
     footer:
-      'Questions about your data? Contact support@boardpoint.app from the email on your account.',
+      'Your profile, listings, and tenancy records are managed securely through your BoardPoint account.',
   },
   terms: {
     title: 'Terms and conditions',
@@ -50,7 +53,7 @@ const INFO_SECTIONS: Record<string, InfoSection> = {
     blocks: [
       {
         title: 'Your account',
-        body: 'You are responsible for keeping your password private and for activity under your account. Contact support promptly if you believe your account was accessed without permission.',
+        body: 'You are responsible for keeping your password private and for activity under your account.',
       },
       {
         title: 'Accurate listings',
@@ -68,35 +71,8 @@ const INFO_SECTIONS: Record<string, InfoSection> = {
         title: 'Moderation',
         body: 'Administrators may request corrections, hide listings, or suspend accounts that break these terms. Moderation decisions are recorded in the app.',
       },
-      {
-        title: 'Local storage',
-        body: 'This build keeps data on your device. Removing the app can remove your local records — keep your own copies of anything critical.',
-      },
     ],
-    footer: 'Last updated for the BoardPoint demo build. Continued use means you accept these terms.',
-  },
-  help: {
-    title: 'Help and support',
-    subtitle: 'Get help with your landlord account.',
-    blocks: [
-      {
-        title: 'Contact us',
-        body: 'Email support@boardpoint.app with the email address on your account and a short description of the issue. Support replies within one business day.',
-      },
-      {
-        title: 'Signing in',
-        body: 'Email-based password recovery isn’t connected in this build. If you can’t sign in, use Change Password when signed in, or contact support from the email on your account.',
-      },
-      {
-        title: 'Verification questions',
-        body: 'Verification is handled by the admin team. Your current status is shown on your profile screen; updates appear once a decision is made.',
-      },
-      {
-        title: 'Listing problems',
-        body: 'If a listing looks wrong, open it from My Properties, correct it, and use Save Changes. Hidden listings show the reason on the property details screen.',
-      },
-    ],
-    footer: 'Support hours: Monday to Friday, 9:00–18:00 (Philippine time).',
+    footer: 'Continued use of BoardPoint means you accept these terms.',
   },
 };
 
@@ -110,6 +86,14 @@ export default function AccountInfoScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ section?: string }>();
   const sectionKey = typeof params.section === 'string' ? params.section : '';
+  if (sectionKey === 'help') {
+    return (
+      <HelpSupportScreen
+        role="landlord"
+        onBack={() => goBackOr(routes.landlordProfile)}
+      />
+    );
+  }
   const section = INFO_SECTIONS[sectionKey];
 
   return (

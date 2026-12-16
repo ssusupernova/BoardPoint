@@ -1,13 +1,10 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ComponentProps } from 'react';
 import {
-    ActivityIndicator,
-    Image,
     Modal,
     Pressable,
     ScrollView,
@@ -16,16 +13,18 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
+import { ProfileIdentityCard } from '@/components/common/ProfileIdentityCard/ProfileIdentityCard';
+import { SignOutConfirmation } from '@/components/common/SignOutConfirmation/SignOutConfirmation';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
 
 import { routes } from '@/routes';
 import {
+    setProfileDraft,
     useAccountProfile,
     useAccountStanding,
     useProfileDraft,
 } from '@/services/accountProfile';
-import { authService, useAuthSession } from '@/services/auth';
+import { useAuthSession } from '@/services/auth';
 
 import {
     removeCover,
@@ -216,12 +215,8 @@ export default function LandlordProfileScreen() {
   );
 
   const [coverBusy, setCoverBusy] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
 
   const [showCoverOptions, setShowCoverOptions] =
-    useState(false);
-
-  const [showSignOut, setShowSignOut] =
     useState(false);
 
   const [error, setError] = useState<string | null>(
@@ -325,38 +320,11 @@ export default function LandlordProfileScreen() {
     }
   };
 
-  const handleSignOut = async () => {
-    if (signingOut) return;
-
-    setSigningOut(true);
-    setError(null);
-    setNotice(null);
-
-    try {
-      await authService.signOut();
-
-      setShowSignOut(false);
-
-      router.replace(routes.signIn);
-    } catch (err) {
-      setShowSignOut(false);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to sign out. Please try again.',
-      );
-    } finally {
-      setSigningOut(false);
-    }
-  };
-
   const navigate = (route: Href) => {
     router.push(route);
   };
 
   const handleContinueEditing = () => {
-    setShowSignOut(false);
     router.push(routes.landlordProfileEdit);
   };
 
@@ -512,145 +480,29 @@ export default function LandlordProfileScreen() {
           ) : null}
 
           {/* PROFILE IDENTITY CARD */}
-          <View style={styles.identityCard}>
-            <View style={styles.cover}>
-              {cover.url ? (
-                <Image
-                  source={{ uri: cover.url }}
-                  style={styles.coverImage}
-                  resizeMode="cover"
-                />
-              ) : (
-                <LinearGradient
-                  colors={[
-                    '#E6C5A6',
-                    '#FDECD8',
-                    '#98C5E2',
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.coverImage}
-                >
-                  <View style={styles.coverCircleOne} />
-                  <View style={styles.coverCircleTwo} />
-                </LinearGradient>
-              )}
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Change cover photo"
-                disabled={coverBusy}
-                onPress={() =>
-                  setShowCoverOptions(true)
-                }
-                style={styles.coverCamera}
-              >
-                {coverBusy ? (
-                  <ActivityIndicator
-                    size="small"
-                    color="#BF7E46"
-                  />
-                ) : (
-                  <Ionicons
-                    name="camera-outline"
-                    size={19}
-                    color="#BF7E46"
-                  />
-                )}
-              </Pressable>
-            </View>
-
-            <View style={styles.identityContent}>
-              {/* AVATAR */}
-              <View style={styles.avatarContainer}>
-                <View style={styles.avatarBorder}>
-                  <ProfileAvatar
-                    name={fullName}
-                    uri={avatar.url}
-                    avatarUrl={accountProfile.photoUri}
-                    size={86}
-                  />
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit profile photo"
-                  onPress={() =>
-                    navigate(routes.landlordProfileEdit)
-                  }
-                  style={styles.avatarCamera}
-                >
-                  <Ionicons
-                    name="camera-outline"
-                    size={16}
-                    color="#FFFFFF"
-                  />
-                </Pressable>
-              </View>
-
-              <Text
-                style={styles.fullName}
-                numberOfLines={2}
-              >
-                {fullName}
-              </Text>
-
-              {username ? (
-                <Text
-                  style={styles.username}
-                  numberOfLines={1}
-                >
-                  @{username}
-                </Text>
-              ) : null}
-
-              <View
-                style={[
-                  styles.roleBadge,
-                  verificationTone.badge,
-                ]}
-              >
+          <ProfileIdentityCard
+            fullName={fullName}
+            username={username}
+            avatarUri={avatar.url}
+            fallbackAvatarUrl={accountProfile.photoUri}
+            coverUrl={cover.url}
+            coverBusy={coverBusy}
+            onPressCoverCamera={() => setShowCoverOptions(true)}
+            onPressAvatarCamera={() => navigate(routes.landlordProfileEdit)}
+            onPressEditProfile={() => navigate(routes.landlordProfileEdit)}
+            badge={
+              <View style={[styles.roleBadge, verificationTone.badge]}>
                 <Ionicons
                   name={verificationMeta.icon}
                   size={15}
                   color={verificationTone.color}
                 />
-
-                <Text
-                  style={[
-                    styles.roleBadgeText,
-                    verificationTone.text,
-                  ]}
-                >
-                  {standing.loading
-                    ? 'Checking status…'
-                    : verificationMeta.label}
+                <Text style={[styles.roleBadgeText, verificationTone.text]}>
+                  {standing.loading ? 'Checking status…' : verificationMeta.label}
                 </Text>
               </View>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit profile"
-                onPress={() =>
-                  navigate(routes.landlordProfileEdit)
-                }
-                style={({ pressed }) => [
-                  styles.editButton,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Ionicons
-                  name="create-outline"
-                  size={17}
-                  color="#BF7E46"
-                />
-
-                <Text style={styles.editButtonText}>
-                  Edit Profile
-                </Text>
-              </Pressable>
-            </View>
-          </View>
+            }
+          />
 
           {/* ACCOUNT SETTINGS */}
           <SettingsGroup
@@ -667,36 +519,15 @@ export default function LandlordProfileScreen() {
           />
 
           {/* SIGN OUT */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-            disabled={signingOut}
-            onPress={() => setShowSignOut(true)}
-            style={({ pressed }) => [
-              styles.signOutButton,
-              pressed && styles.pressed,
-              signingOut && styles.disabled,
-            ]}
-          >
-            {signingOut ? (
-              <ActivityIndicator
-                size="small"
-                color="#B75C51"
-              />
-            ) : (
-              <Ionicons
-                name="log-out-outline"
-                size={21}
-                color="#B75C51"
-              />
-            )}
-
-            <Text style={styles.signOutText}>
-              {signingOut
-                ? 'Signing out...'
-                : 'Sign Out'}
-            </Text>
-          </Pressable>
+          <View style={styles.signOutButtonWrap}>
+            <SignOutConfirmation
+              hasUnsavedDraft={Boolean(draft)}
+              onContinueEditing={handleContinueEditing}
+              onBeforeSignOut={() => {
+                if (userId) setProfileDraft(userId, null);
+              }}
+            />
+          </View>
 
           <View style={styles.footer}>
             <Text style={styles.footerBrand}>
@@ -770,86 +601,6 @@ export default function LandlordProfileScreen() {
             >
               <Text style={styles.cancelButtonText}>
                 Cancel
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
-      {/* SIGN OUT CONFIRMATION */}
-      <Modal
-        visible={showSignOut}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          if (!signingOut) {
-            setShowSignOut(false);
-          }
-        }}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.logoutModalIcon}>
-              <Ionicons
-                name="log-out-outline"
-                size={26}
-                color="#B75C51"
-              />
-            </View>
-
-            <Text style={styles.modalTitle}>
-              {draft
-                ? 'Sign out with unsaved changes?'
-                : 'Sign out?'}
-            </Text>
-
-            <Text style={styles.modalDescription}>
-              {draft
-                ? 'Your profile edits haven’t been saved yet and will be lost if you sign out.'
-                : 'Are you sure you want to sign out of your BoardPoint account?'}
-            </Text>
-
-            {draft ? (
-              <Pressable
-                disabled={signingOut}
-                style={({ pressed }) => [
-                  styles.continueEditingButton,
-                  pressed && styles.pressed,
-                  signingOut && styles.disabled,
-                ]}
-                onPress={handleContinueEditing}
-              >
-                <Text style={styles.continueEditingText}>
-                  Continue Editing
-                </Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              disabled={signingOut}
-              style={[
-                styles.confirmSignOutButton,
-                draft && styles.confirmSignOutSpaced,
-                signingOut && styles.disabled,
-              ]}
-              onPress={() => void handleSignOut()}
-            >
-              {signingOut ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.primaryButtonText}>
-                  {draft ? 'Discard & Sign Out' : 'Sign Out'}
-                </Text>
-              )}
-            </Pressable>
-
-            <Pressable
-              disabled={signingOut}
-              style={styles.cancelButton}
-              onPress={() => setShowSignOut(false)}
-            >
-              <Text style={styles.cancelButtonText}>
-                {draft ? 'Cancel' : 'Stay Signed In'}
               </Text>
             </Pressable>
           </View>

@@ -1,0 +1,111 @@
+import { StyleSheet } from 'react-native';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
+
+export const styles = StyleSheet.create({
+  card: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.glassStrong,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    overflow: 'hidden',
+    ...shadows.subtle,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    gap: 12,
+    minHeight: 62,
+  },
+  headerPressed: {
+    backgroundColor: colors.surfacePressed,
+  },
+  iconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  headerCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  title: {
+    fontFamily: fonts.semibold,
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: colors.textPrimary,
+  },
+  summary: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: colors.textSecondary,
+  },
+  body: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    paddingTop: 2,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 10,
+  },
+  stepsList: {
+    marginTop: 8,
+    gap: 8,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  stepNumCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  stepNumText: {
+    fontFamily: fonts.semibold,
+    fontSize: 11,
+    color: colors.primary,
+  },
+  stepText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textPrimary,
+  },
+  noteBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 10,
+    borderRadius: radii.md,
+    backgroundColor: colors.glassCream,
+    borderWidth: 1,
+    borderColor: colors.glassBorderWarm,
+  },
+  noteText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textSecondary,
+  },
+  actionWrap: {
+    marginTop: 2,
+  },
+});
