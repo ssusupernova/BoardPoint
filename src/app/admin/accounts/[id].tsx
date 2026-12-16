@@ -1,6 +1,3 @@
-import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
 import {
   AccessDenied,
   EmptyState,
@@ -11,15 +8,14 @@ import {
   Timeline,
   type TimelineEntry,
 } from '@/components/admin/containers';
-import { AdminButton, FieldRow, InlineNote, StatusPill } from '@/components/admin/primitives';
 import { ConfirmActionModal } from '@/components/admin/modals';
+import { AdminButton, FieldRow, InlineNote, StatusPill } from '@/components/admin/primitives';
 import { useAdminToast } from '@/components/admin/toast';
 import { adminRoutes, href, routes } from '@/routes';
-import { formatDate, formatDateTime, relativeTime } from '@/services/admin/format';
 import {
   applicationsForLandlord,
-  auditPresentation,
   AUDIT_ACTION_LABELS,
+  auditPresentation,
   listingsForLandlord,
   noticesForLandlord,
   reactivateLandlord,
@@ -28,9 +24,13 @@ import {
   useAdminStore,
 } from '@/services/admin';
 import { useAdminActor } from '@/services/admin/actor';
-import { adminColors, adminRadii, adminType, type AdminTone } from '@/theme/admin';
+import { formatDate, formatDateTime, relativeTime } from '@/services/admin/format';
 import type { LandlordVerificationState } from '@/services/admin/types';
+import { adminColors, adminRadii, adminType, type AdminTone } from '@/theme/admin';
 import { fonts } from '@/theme/typography';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 type ActionKind = 'suspend' | 'reactivate';
 
