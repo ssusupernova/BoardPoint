@@ -1,7 +1,3 @@
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   EmptyState,
   ErrorState,
@@ -23,8 +19,6 @@ import {
   type IconName,
 } from '@/components/admin/primitives';
 import { adminRoutes, href, routes } from '@/routes';
-import { AUDIT_ACTION_LABELS, auditPresentation } from '@/services/admin/audit';
-import { formatDate, isWithinRange, relativeTime } from '@/services/admin/format';
 import {
   documentCompleteness,
   openApplications,
@@ -38,7 +32,8 @@ import {
   type DateRange,
 } from '@/services/admin';
 import { useAdminActor } from '@/services/admin/actor';
-import { adminColors, adminRadii, adminType } from '@/theme/admin';
+import { AUDIT_ACTION_LABELS, auditPresentation } from '@/services/admin/audit';
+import { formatDate, isWithinRange, relativeTime } from '@/services/admin/format';
 import type {
   AdminDatabase,
   ContentReport,
@@ -46,6 +41,11 @@ import type {
   VerificationApplication,
   VerificationStatus,
 } from '@/services/admin/types';
+import { adminColors, adminRadii, adminType } from '@/theme/admin';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 type StatusFilter = 'all' | 'pending' | 'needs_action' | 'completed';
 
@@ -204,22 +204,6 @@ export default function AdminDashboardScreen() {
         ) : null}
       </View>
 
-      {/* filters */}
-      <SectionCard title="Filters" subtitle={`Showing records from ${rangeLabel(range)}`}>
-        <FilterChips
-          label="Date range"
-          options={RANGE_OPTIONS.map((option) => ({ ...option }))}
-          value={range}
-          onChange={setRange}
-        />
-        <FilterChips
-          label="Status"
-          options={STATUS_OPTIONS}
-          value={filter}
-          onChange={setFilter}
-        />
-      </SectionCard>
-
       {/* summary */}
       <View style={styles.block}>
         <SectionTitle>Summary</SectionTitle>
@@ -274,6 +258,22 @@ export default function AdminDashboardScreen() {
           />
         </StatGrid>
       </View>
+
+      {/* filters */}
+      <SectionCard title="Filters" subtitle={`Showing records from ${rangeLabel(range)}`}>
+        <FilterChips
+          label="Date range"
+          options={RANGE_OPTIONS.map((option) => ({ ...option }))}
+          value={range}
+          onChange={setRange}
+        />
+        <FilterChips
+          label="Status"
+          options={STATUS_OPTIONS}
+          value={filter}
+          onChange={setFilter}
+        />
+      </SectionCard>
 
       {/* shortcuts */}
       <View style={styles.block}>
