@@ -38,7 +38,7 @@ export function RenterScreen({
   contentContainerStyle,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const bottomClearance = Math.max(insets.bottom, 12) + 86;
+  const bottomClearance = Math.max(insets.bottom, 12) + 96;
 
   return (
     <View style={styles.root}>

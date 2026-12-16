@@ -1,6 +1,7 @@
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { PaymentStatusBadge } from '@/components/landlord/payment/PaymentStatusBadge';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { DateField } from '@/components/renter/DateField/DateField';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { landlordPaymentDetails } from '@/routes';
 import {
@@ -34,9 +35,9 @@ import { billStyles } from '../../styles/landlord/bills.styles';
 import { paymentStyles as pay } from '../../styles/landlord/payments.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-function parseAmount(raw: string): number {
-  return Number(raw.replace(/[₱,\s]/g, ''));
-}
+import { moneyEdit, parseMoney as parseAmount } from '@/utils/numeric';
+
+const PAYMENT_METHOD_OPTIONS = PAYMENT_METHODS.map((value) => ({ label: value, value }));
 
 export default function RecordPaymentScreen() {
   const insets = useSafeAreaInsets();
@@ -354,7 +355,7 @@ export default function RecordPaymentScreen() {
                         <TextInput
                           style={form.input}
                           value={amountStr}
-                          onChangeText={setAmountStr}
+                          onChangeText={text => { if (moneyEdit(text)) setAmountStr(text); }}
                           keyboardType="decimal-pad"
                           placeholder="0.00"
                           placeholderTextColor={LANDLORD_THEME.textMuted}
@@ -375,45 +376,22 @@ export default function RecordPaymentScreen() {
                     </View>
 
                     <View style={form.formGroup}>
-                      <Text style={form.fieldLabel}>Payment date</Text>
-                      <View style={form.field}>
-                        <TextInput
-                          style={form.input}
-                          value={dateStr}
-                          onChangeText={setDateStr}
-                          placeholder="YYYY-MM-DD"
-                          placeholderTextColor={LANDLORD_THEME.textMuted}
-                          maxLength={10}
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          accessibilityLabel="Payment date"
-                        />
-                      </View>
-                      <View style={pay.quickRow}>
-                        <Pressable
-                          onPress={() => setDateStr(toISODate(new Date()))}
-                          style={pay.quickChip}
-                          accessibilityRole="button"
-                        >
-                          <Text style={pay.quickChipText}>
-                            Today · {formatShortDate(toISODate(new Date()))}
-                          </Text>
-                        </Pressable>
-                      </View>
+                      <DateField
+                        label="Payment date"
+                        value={dateStr}
+                        onChange={setDateStr}
+                        showActions
+                      />
                     </View>
 
                     <View style={form.formGroup}>
-                      <Text style={form.fieldLabel}>Payment method</Text>
-                      <View style={pay.chipsRow}>
-                        {PAYMENT_METHODS.map((option) => (
-                          <FilterChip
-                            key={option}
-                            label={option}
-                            active={method === option}
-                            onPress={() => setMethod(option)}
-                          />
-                        ))}
-                      </View>
+                      <CompactSelectField
+                        label="Payment method"
+                        value={method}
+                        options={PAYMENT_METHOD_OPTIONS}
+                        onSelect={(value) => setMethod(value as PaymentMethod)}
+                        fullWidth
+                      />
                     </View>
 
                     <View style={form.formGroup}>
@@ -462,7 +440,7 @@ export default function RecordPaymentScreen() {
                   <View style={pay.reviewRow}>
                     <Text style={pay.reviewLabel}>Amount receiving</Text>
                     <Text style={pay.reviewValueStrong}>
-                      {formatPeso(amountValid ? amountValue : 0)}
+                      {amountValid ? formatPeso(amountValue) : '—'}
                     </Text>
                   </View>
                   <View style={pay.reviewRow}>

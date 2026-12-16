@@ -37,7 +37,8 @@ import {
   findVerifiedDapitanLocationByLabel,
   isWithinDapitanBoundary,
 } from "@/services/dapitanGeography";
-import { formatDisplayDate, formatNumber } from "@/utils/date";
+import { formatDisplayDate } from "@/utils/date";
+import { formatPeso } from "@/utils/currency";
 import { toErrorMessage } from "@/utils/errors";
 import { goBackOr } from "@/utils/navigation";
 import { router } from "expo-router";
@@ -243,11 +244,11 @@ export default function PreferencesScreen() {
   const occupantsLabel =
     OCCUPANT_OPTIONS.find((option) => option.value === form.occupants)?.label ??
     form.occupants;
-  const minDigits = form.minRent.replace(/[^0-9]/g, "");
-  const maxDigits = form.maxRent.replace(/[^0-9]/g, "");
+  const minDigits = form.minRent;
+  const maxDigits = form.maxRent;
   const budgetText =
     minDigits && maxDigits
-      ? `₱${formatNumber(minDigits)} – ₱${formatNumber(maxDigits)} / month`
+      ? `${formatPeso(Number(minDigits))} – ${formatPeso(Number(maxDigits))} / month`
       : "Not set";
 
   const hasVisibleError =

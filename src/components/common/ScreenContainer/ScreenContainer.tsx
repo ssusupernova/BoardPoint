@@ -43,6 +43,7 @@ export function ScreenContainer({
           contentContainerStyle={[styles.content, padding, contentContainerStyle]}
           bounces={false}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <View style={innerStyle}>{children}</View>
         </ScrollView>

@@ -1,8 +1,9 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { HelpSupportScreen } from '@/components/common/HelpSupportScreen/HelpSupportScreen';
 import { routes } from '@/routes';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
@@ -108,17 +109,7 @@ export default function AccountInfoScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={acct.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                acct.headerBackBtn,
-                pressed && acct.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton onPress={() => router.back()} />
             <View style={acct.headerTextCol}>
               <Text style={acct.headerTitle}>{section?.title ?? 'Information'}</Text>
               <Text style={acct.headerSubtitle}>

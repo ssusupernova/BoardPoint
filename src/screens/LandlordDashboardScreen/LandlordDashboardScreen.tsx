@@ -34,10 +34,8 @@ import {
   paidAmountOfBill,
   toPropertyViews,
   useLandlordData,
-  useLandlordDataError,
   useLandlordDataReady,
 } from '@/services/landlordData';
-import { useUnreadCount } from '@/services/notifications';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
@@ -67,9 +65,9 @@ const SHORTCUTS: {
     route: routes.landlordTenantNew,
   },
   {
-    label: 'Add Property',
-    icon: 'home-outline',
-    route: routes.landlordAddProperty,
+    label: 'Requests',
+    icon: 'mail-unread-outline',
+    route: routes.landlordRequests,
   },
 ];
 
@@ -87,10 +85,12 @@ export default function LandlordDashboardScreen() {
   const router = useRouter();
   const { session } = useAuthSession();
   const avatar = useAvatarUrl(session?.user.id ?? null);
-  const unread = useUnreadCount();
   const data = useLandlordData();
-  const ready = useLandlordDataReady();
-  const dataError = useLandlordDataError(true);
+  const ready = useLandlordDataReady('properties');
+  const financial = useLandlordDataReady();
+  const tenantsReady = useLandlordDataReady('tenancies');
+  const requestsReady = useLandlordDataReady('requests');
+  const unread = data.notifications.filter(item => !item.read).length;
   const [decidingId, setDecidingId] = useState<string | null>(null);
 
   if (!session) return null;
@@ -139,6 +139,17 @@ export default function LandlordDashboardScreen() {
     0
   );
   const occupancy = totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
+  const totalCapacity = properties.reduce(
+    (sum, property) =>
+      sum + property.rooms.reduce((roomSum, room) => roomSum + room.maxCapacity, 0),
+    0
+  );
+  const chartMax = Math.max(
+    1,
+    ...properties.map((property) =>
+      Math.max(property.occupiedRooms, property.availableRooms)
+    )
+  );
 
   const billById = new Map(bills.map((bill) => [bill.id, bill]));
   const rentCollected = payments.reduce((sum, payment) => {
@@ -224,11 +235,11 @@ export default function LandlordDashboardScreen() {
   const decideRequest = (requestId: string, decision: 'approve' | 'decline') => {
     setDecidingId(requestId);
     void decideRentalRequest(requestId, decision)
-      .then((request) => {
+      .then(() => {
         if (decision === 'approve') {
           Alert.alert(
             'Request approved',
-            `${request.renterName} is now registered and the room was marked occupied.`
+            'The tenancy was saved.'
           );
         }
       })
@@ -308,7 +319,102 @@ export default function LandlordDashboardScreen() {
           ))}
         </View>
 
-        {dataError ? <Text style={styles.errorText}>{dataError}</Text> : null}
+
+        <View style={styles.section}>
+          <SectionHeader title="Statistics" />
+          <View style={styles.statsGrid}>
+            <View style={styles.statCard}>
+              <Text style={styles.statLabel}>Occupancy Capacity</Text>
+              <Text style={styles.statValue}>{totalCapacity}</Text>
+              <Text style={styles.statCaption}>Total bed spaces</Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statLabel}>Occupied Spaces</Text>
+              <Text style={styles.statValue}>{tenantsReady ? occupiedRooms : '—'}</Text>
+              <Text style={styles.statCaption}>
+                of {totalRooms} {totalRooms === 1 ? 'room' : 'rooms'}
+              </Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statLabel}>Total Properties</Text>
+              <Text style={styles.statValue}>{properties.length}</Text>
+              <Text style={styles.statCaption}>
+                {properties.length === 1 ? 'Listing' : 'Listings'} managed
+              </Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statLabel}>Number of Tenants</Text>
+              <Text style={styles.statValue}>{tenantsReady ? tenants.length : '—'}</Text>
+              <Text style={styles.statCaption}>
+                {tenantsReady ? activeTenantCount : '—'} active
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader title="Overall Statistics" />
+          <View style={styles.chartCard}>
+            <View style={styles.chartLegend}>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, styles.occupiedDot]} />
+                <Text style={styles.legendText}>Occupied</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, styles.availableDot]} />
+                <Text style={styles.legendText}>Available</Text>
+              </View>
+            </View>
+            {properties.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chartScroller}
+              >
+                {properties.map((property) => (
+                  <View key={property.id} style={styles.chartGroup}>
+                    <View style={styles.chartBars}>
+                      <View
+                        style={[
+                          styles.chartBar,
+                          styles.occupiedBar,
+                          {
+                            height:
+                              property.occupiedRooms > 0
+                                ? Math.max(8, (property.occupiedRooms / chartMax) * 88)
+                                : 3,
+                          },
+                        ]}
+                      />
+                      <View
+                        style={[
+                          styles.chartBar,
+                          styles.availableBar,
+                          {
+                            height:
+                              property.availableRooms > 0
+                                ? Math.max(8, (property.availableRooms / chartMax) * 88)
+                                : 3,
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.chartLabel} numberOfLines={1}>
+                      {property.name}
+                    </Text>
+                    <Text style={styles.chartCounts}>
+                      {tenantsReady ? property.occupiedRooms : '—'}/{property.totalRooms}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            ) : (
+              <Text style={styles.emptyText}>
+                Add a property with rooms to see occupancy statistics.
+              </Text>
+            )}
+          </View>
+        </View>
 
         <View style={styles.section}>
           <SectionHeader
@@ -353,7 +459,7 @@ export default function LandlordDashboardScreen() {
                       )}
 
                       <View style={styles.propertyStatus}>
-                        <ListingStatusBadge status={property.listingStatus} />
+                        <ListingStatusBadge status={property.listingStatus} moderation={property.moderationStatus} />
                       </View>
 
                       <Pressable
@@ -413,7 +519,7 @@ export default function LandlordDashboardScreen() {
                             color={colors.successText}
                           />
                           <Text style={styles.propertyMetaText}>
-                            {property.occupiedRooms} occupied
+                            {tenantsReady ? property.occupiedRooms : '—'} occupied
                           </Text>
                         </View>
                         <View style={styles.propertyMetaPill}>
@@ -423,7 +529,7 @@ export default function LandlordDashboardScreen() {
                             color={colors.infoText}
                           />
                           <Text style={styles.propertyMetaText}>
-                            {property.availableRooms} available
+                            {tenantsReady ? property.availableRooms : '—'} available
                           </Text>
                         </View>
                       </View>
@@ -461,7 +567,7 @@ export default function LandlordDashboardScreen() {
           <View style={styles.overviewGrid}>
             <View style={styles.overviewCard}>
               <Text style={styles.overviewLabel}>Rent collected</Text>
-              <Text style={styles.overviewValue}>{formatPeso(rentCollected)}</Text>
+              <Text style={styles.overviewValue}>{financial ? formatPeso(rentCollected) : '—'}</Text>
               <Text style={styles.overviewCaption}>Recorded payments</Text>
             </View>
             <View style={styles.overviewCard}>
@@ -472,24 +578,24 @@ export default function LandlordDashboardScreen() {
                   outstandingTotal > 0 && styles.overviewValueAlert,
                 ]}
               >
-                {formatPeso(outstandingTotal)}
+                {financial ? formatPeso(outstandingTotal) : '—'}
               </Text>
               <Text style={styles.overviewCaption}>
-                {openBalances.length} open {openBalances.length === 1 ? 'bill' : 'bills'}
+                {financial ? `${openBalances.length} open ${openBalances.length === 1 ? 'bill' : 'bills'}` : 'Balance unavailable'}
               </Text>
             </View>
             <View style={styles.overviewCard}>
               <Text style={styles.overviewLabel}>Active tenants</Text>
-              <Text style={styles.overviewValue}>{activeTenantCount}</Text>
+              <Text style={styles.overviewValue}>{tenantsReady ? activeTenantCount : '—'}</Text>
               <Text style={styles.overviewCaption}>
-                {tenants.length} tenant {tenants.length === 1 ? 'record' : 'records'}
+                {tenantsReady ? tenants.length : '—'} tenant {tenants.length === 1 ? 'record' : 'records'}
               </Text>
             </View>
             <View style={styles.overviewCard}>
               <Text style={styles.overviewLabel}>Occupancy</Text>
-              <Text style={styles.overviewValue}>{occupancy}%</Text>
+              <Text style={styles.overviewValue}>{tenantsReady && totalRooms ? `${occupancy}%` : '—'}</Text>
               <Text style={styles.overviewCaption}>
-                {occupiedRooms} of {totalRooms} rooms occupied
+                {tenantsReady ? occupiedRooms : '—'} of {totalRooms} rooms occupied
               </Text>
             </View>
           </View>
@@ -497,7 +603,7 @@ export default function LandlordDashboardScreen() {
 
         <View style={styles.section}>
           <SectionHeader title="Needs Attention" />
-          {attentionItems.length > 0 || pendingRequests.length > 0 ? (
+          {!requestsReady && !financial ? null : attentionItems.length > 0 || pendingRequests.length > 0 ? (
             <View style={styles.list}>
               {pendingRequests.slice(0, 3).map((request) => (
                 <View key={request.id} style={styles.requestCard}>
@@ -600,7 +706,7 @@ export default function LandlordDashboardScreen() {
             actionLabel="View all"
             onAction={() => router.push(routes.landlordPayments)}
           />
-          {recentPayments.length > 0 ? (
+          {!financial ? null : recentPayments.length > 0 ? (
             <View style={styles.list}>
               {recentPayments.map((payment) => (
                 <Pressable

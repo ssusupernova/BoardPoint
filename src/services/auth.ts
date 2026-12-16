@@ -90,9 +90,19 @@ interface UsernameAuthResponse {
 let authState: AuthState = { session: null, hydrated: false, error: null };
 let authRevision = 0;
 const listeners = new Set<() => void>();
+const privateStores = new Set<() => void>();
+
+/** Register once per module, not once per mounted screen. */
+export function onAccountChange(clear: () => void) {
+  privateStores.add(clear);
+  return () => { privateStores.delete(clear); };
+}
 
 function setAuthState(next: AuthState): void {
+  const changed = authState.session?.user.id !== next.session?.user.id ||
+    authState.session?.user.role !== next.session?.user.role;
   authState = next;
+  if (changed) for (const clear of privateStores) clear();
   for (const listener of listeners) listener();
 }
 

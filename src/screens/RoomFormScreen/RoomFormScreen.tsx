@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { countEdit, moneyEdit, parseCount, parseMoney } from '@/utils/numeric';
 import {
   ActivityIndicator,
   Alert,
@@ -21,7 +22,7 @@ import {
   ROOM_FURNISHINGS,
   ROOM_TYPES,
   addRoom,
-  activeOccupantsOf,
+  claimedSlotsOf,
   canViewProperty,
   roomAvailability,
   updateRoom,
@@ -49,6 +50,13 @@ type FormErrors = {
 };
 
 export default function RoomFormScreen() {
+  const ready = useLandlordDataReady('properties');
+  const { roomId, propertyId } = useLocalSearchParams();
+  return ready ? <RoomEditor key={`${propertyId}:${roomId}`} /> : <ActivityIndicator />;
+}
+
+function RoomEditor() {
+  const submitting = useRef(false);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { session } = useAuthSession();
@@ -59,7 +67,7 @@ export default function RoomFormScreen() {
     ? params.propertyId[0]
     : params.propertyId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('properties');
   const data = useLandlordData();
 
   const properties = data.properties.filter((property) =>
@@ -67,7 +75,8 @@ export default function RoomFormScreen() {
   );
   const existing = (() => {
     if (!roomId) return null;
-    for (const property of data.properties) {
+    for (const property of properties) {
+      if (presetPropertyId && property.id !== presetPropertyId) continue;
       const room = property.rooms.find((item) => item.id === roomId);
       if (room) return { room, property };
     }
@@ -85,7 +94,7 @@ export default function RoomFormScreen() {
     existing ? String(existing.room.rent) : ''
   );
   const [maxCapacity, setMaxCapacity] = useState(() =>
-    existing ? String(existing.room.maxCapacity ?? 1) : '1'
+    existing ? String(existing.room.maxCapacity) : ''
   );
   const [description, setDescription] = useState(
     () => existing?.room.description ?? ''
@@ -100,8 +109,8 @@ export default function RoomFormScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
 
-  const occupants = existing ? activeOccupantsOf(data, existing.room.id).length : 0;
-  const availabilityLocked = occupants > 0 && occupants >= Number(maxCapacity || 1);
+  const occupants = existing ? claimedSlotsOf(data, existing.room.id) : 0;
+  const availabilityLocked = occupants > 0 && (roomType === 'Private Room' || occupants >= parseCount(maxCapacity));
 
   const pickPhotos = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -141,11 +150,11 @@ export default function RoomFormScreen() {
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!label.trim()) next.label = 'Room name is required.';
-    const rentValue = Number(rent);
+    const rentValue = parseMoney(rent);
     if (!rent.trim() || Number.isNaN(rentValue) || rentValue <= 0) {
       next.rent = 'Enter a monthly rent greater than ₱0.';
     }
-    const capacityValue = Number(maxCapacity);
+    const capacityValue = parseCount(maxCapacity);
     if (
       !maxCapacity.trim() ||
       Number.isNaN(capacityValue) ||
@@ -156,7 +165,7 @@ export default function RoomFormScreen() {
     } else if (capacityValue < occupants) {
       next.maxCapacity = `Cannot be lower than the ${occupants} active occupant(s).`;
     }
-    if (availability === 'Available' && occupants > 0 && capacityValue >= occupants) {
+    if (availability === 'Available' && availabilityLocked && existing?.room.availability !== 'Available') {
       next.availability =
         'Fully occupied rooms with active tenants cannot be marked Available.';
     }
@@ -164,6 +173,7 @@ export default function RoomFormScreen() {
   };
 
   const onSave = async () => {
+    if (submitting.current || (roomId && !existing)) return;
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
@@ -174,6 +184,7 @@ export default function RoomFormScreen() {
       return;
     }
 
+    submitting.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -195,6 +206,7 @@ export default function RoomFormScreen() {
     } catch (error) {
       Alert.alert('Could not save room', toErrorMessage(error));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -237,6 +249,8 @@ export default function RoomFormScreen() {
                 <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
                 <Text style={st.loadingText}>Loading…</Text>
               </View>
+            ) : roomId && !existing ? (
+              <Text accessibilityRole="alert">Room not found or no longer accessible.</Text>
             ) : !existing && properties.length === 0 ? (
               <View style={form.sectionCard}>
                 <Text style={form.sectionTitle}>No properties yet</Text>
@@ -328,7 +342,7 @@ export default function RoomFormScreen() {
                           style={form.input}
                           value={rent}
                           onChangeText={(value) => {
-                            setRent(value.replace(/[^0-9.]/g, ''));
+                            if (moneyEdit(value)) setRent(value);
                             if (errors.rent) setErrors((prev) => ({ ...prev, rent: undefined }));
                           }}
                           placeholder="0"
@@ -341,7 +355,7 @@ export default function RoomFormScreen() {
                     </View>
 
                     <View style={[form.formGroup, st.rowItem]}>
-                      <Text style={form.fieldLabel}>Max capacity</Text>
+                      <Text style={form.fieldLabel}>Maximum Occupants</Text>
                       <View style={[form.field, errors.maxCapacity ? form.fieldError : null]}>
                         <Ionicons
                           name="people-outline"
@@ -353,7 +367,7 @@ export default function RoomFormScreen() {
                           style={form.input}
                           value={maxCapacity}
                           onChangeText={(value) => {
-                            setMaxCapacity(value.replace(/[^0-9]/g, ''));
+                            if (countEdit(value)) setMaxCapacity(value);
                             if (errors.maxCapacity)
                               setErrors((prev) => ({ ...prev, maxCapacity: undefined }));
                           }}

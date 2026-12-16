@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, TextInput, View, type TextStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
@@ -56,6 +56,11 @@ interface DraftFields {
  */
 export default function LandlordEditProfileScreen() {
   const { session } = useAuthSession();
+  return session ? <ProfileEditor key={session.user.id} /> : null;
+}
+
+function ProfileEditor() {
+  const { session } = useAuthSession();
   const userId = session?.user.id ?? null;
   const savedProfile = useAccountProfile(userId);
   const existingDraft = useProfileDraft(userId);
@@ -66,6 +71,7 @@ export default function LandlordEditProfileScreen() {
       ? {
           fullName: existingDraft.fullName,
           email: existingDraft.email,
+          username: existingDraft.username,
           phone: formatPhPhoneForDisplay(existingDraft.phone),
         }
       : {},
@@ -76,11 +82,9 @@ export default function LandlordEditProfileScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
-  if (!session || !userId) return null;
-
-  const savedName = session.user.fullName;
-  const savedEmail = session.user.email;
-  const savedUsername = session.user.username;
+  const savedName = session?.user.fullName ?? '';
+  const savedEmail = session?.user.email ?? '';
+  const savedUsername = session?.user.username ?? '';
   const savedPhone = formatPhPhoneForDisplay(savedProfile.phone);
 
   const fullName = draft.fullName ?? savedName;
@@ -90,29 +94,42 @@ export default function LandlordEditProfileScreen() {
   const currentPassword = draft.currentPassword ?? '';
   const emailChanged = email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
 
-  const updateDraft = (patch: DraftFields) => {
-    setDraft((prev) => {
-      const next = { ...prev, ...patch };
-      const dirty =
-        (next.fullName ?? savedName).trim() !== savedName.trim() ||
-        (next.email ?? savedEmail).trim().toLowerCase() !== savedEmail.trim().toLowerCase() ||
-        (next.username ?? savedUsername).trim().toLowerCase() !== savedUsername.trim().toLowerCase() ||
-        (next.phone ?? savedPhone).trim() !== savedPhone.trim() ||
-        Boolean(pickedAvatar);
+  useEffect(() => {
+    if (!userId) return;
+    const dirty =
+      (draft.fullName ?? savedName).trim() !== savedName.trim() ||
+      (draft.email ?? savedEmail).trim().toLowerCase() !== savedEmail.trim().toLowerCase() ||
+      (draft.username ?? savedUsername).trim().toLowerCase() !== savedUsername.trim().toLowerCase() ||
+      (draft.phone ?? savedPhone).trim() !== savedPhone.trim() ||
+      Boolean(pickedAvatar);
 
-      setProfileDraft(
-        userId,
-        dirty
-          ? {
-              fullName: next.fullName ?? savedName,
-              email: next.email ?? savedEmail,
-              phone: next.phone ?? savedPhone,
-              photoUri: pickedAvatar?.uri ?? savedProfile.photoUri,
-            }
-          : null,
-      );
-      return next;
-    });
+    setProfileDraft(
+      userId,
+      dirty
+        ? {
+            fullName: draft.fullName ?? savedName,
+            email: draft.email ?? savedEmail,
+            username: draft.username ?? savedUsername,
+            phone: draft.phone ?? savedPhone,
+            photoUri: pickedAvatar?.uri ?? savedProfile.photoUri,
+          }
+        : null,
+    );
+  }, [
+    draft,
+    pickedAvatar,
+    savedEmail,
+    savedName,
+    savedPhone,
+    savedProfile.photoUri,
+    savedUsername,
+    userId,
+  ]);
+
+  if (!session || !userId) return null;
+
+  const updateDraft = (patch: DraftFields) => {
+    setDraft((prev) => ({ ...prev, ...patch }));
   };
 
   const handlePickAvatar = async () => {
@@ -138,6 +155,8 @@ export default function LandlordEditProfileScreen() {
   };
 
   const validate = (): string | null => {
+    if (savedProfile.loading) return 'Please wait for your profile to load.';
+    if (savedProfile.error) return `Could not load your phone: ${savedProfile.error}. Reopen Edit Profile to retry.`;
     const trimmedName = fullName.trim();
     if (trimmedName.length < 2) return 'Please enter your full name.';
     if (trimmedName.length > 120) return 'Full name is too long.';
@@ -379,13 +398,12 @@ export default function LandlordEditProfileScreen() {
             <Text style={styles.label}>Mobile number</Text>
             <TextInput
               value={phone}
-              onChangeText={(value) => updateDraft({ phone: sanitizePhPhoneInput(value) })}
+              onChangeText={(value) => updateDraft({ phone: sanitizePhPhoneInput(value, phone) })}
               onFocus={() => setFocusedField('phone')}
               onBlur={() => setFocusedField(null)}
               placeholder="09XXXXXXXXX"
               placeholderTextColor={colors.textDisabled}
               keyboardType="phone-pad"
-              maxLength={11}
               style={[styles.input, focusedField === 'phone' && styles.inputFocused, webInputReset]}
             />
           </View>

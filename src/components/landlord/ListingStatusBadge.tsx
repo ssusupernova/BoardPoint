@@ -4,6 +4,7 @@ import type { ListingStatus } from '@/services/landlordData';
 
 type Props = {
   status: ListingStatus;
+  moderation?: string | null;
 };
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -16,12 +17,14 @@ const STATUS_META: Record<ListingStatus, { bg: string; text: string; icon: IconN
 };
 
 /** Pill showing a listing's lifecycle status (Draft, Published, Inactive, Archived). */
-export function ListingStatusBadge({ status }: Props) {
+export function ListingStatusBadge({ status, moderation }: Props) {
+  const label = status !== 'Published' ? status : moderation === 'pending' ? 'Submitted for Review'
+    : moderation && !['approved','active'].includes(moderation) ? moderation.replace(/_/g, ' ') : status;
   const meta = STATUS_META[status] ?? STATUS_META.Draft;
   return (
     <View style={[styles.badge, { backgroundColor: meta.bg }]} accessibilityRole="text">
       <Ionicons name={meta.icon} size={12} color={meta.text} />
-      <Text style={[styles.text, { color: meta.text }]}>{status}</Text>
+      <Text style={[styles.text, { color: meta.text }]}>{label}</Text>
     </View>
   );
 }

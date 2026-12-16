@@ -157,14 +157,16 @@ export default function RenterDashboardScreen() {
         <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} />
         </View>
+      ) : billing.error ? (
+        <>
+          <Text accessibilityRole="alert" style={styles.emptyText}>{billing.error}</Text>
+          <Pressable accessibilityRole="button" onPress={billing.reload}><Text>Retry</Text></Pressable>
+          <FindRoomDashboard userId={session.user.id} />
+        </>
       ) : !tenancy ? (
         <FindRoomDashboard userId={session.user.id} />
       ) : (
         <>
-          {billing.error ? (
-            <Text style={styles.emptyText}>{billing.error}</Text>
-          ) : null}
-
           <View style={styles.section}>
             <SectionHeader title="Your Home" />
             <PropertyCard

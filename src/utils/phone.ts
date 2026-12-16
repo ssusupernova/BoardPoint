@@ -11,29 +11,28 @@ export const PH_PHONE_PATTERN = /^09[0-9]{9}$/;
 export const PH_PHONE_ERROR =
   'Enter a valid 11-digit Philippine mobile number starting with 09.';
 
-/** Strip non-digit characters and clamp to 11 digits. */
-export function sanitizePhPhoneInput(value: string): string {
-  return value.replace(/\D/g, '').slice(0, 11);
+/** Reject the whole edit: never turn a malformed paste into a different number. */
+export function sanitizePhPhoneInput(value: string, previous = ''): string {
+  return /^(?:0|09\d{0,9})?$/.test(value) ? value : previous;
 }
 
 /** Convert stored `+639XXXXXXXXX` / `639XXXXXXXXX` or `09XXXXXXXXX` to local `09XXXXXXXXX`. */
 export function formatPhPhoneForDisplay(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return '';
-  const digits = trimmed.replace(/\D/g, '');
+  const digits = trimmed.replace(/^\+/, '');
   if (/^639\d{9}$/.test(digits)) {
     return `0${digits.slice(2)}`;
   }
   if (/^09\d{9}$/.test(digits)) {
     return digits;
   }
-  return digits.slice(0, 11);
+  return trimmed;
 }
 
-/** Validate local 11-digit `09XXXXXXXXX` format (accepting `+63` normalized strings if unchanged). */
+/** Only stored values should pass through formatPhPhoneForDisplay. */
 export function isValidPhPhone(value: string): boolean {
-  const local = formatPhPhoneForDisplay(value);
-  return PH_PHONE_PATTERN.test(local);
+  return PH_PHONE_PATTERN.test(value);
 }
 
 /** Normalize valid local `09XXXXXXXXX` to `+639XXXXXXXXX` for Supabase storage. */

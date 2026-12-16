@@ -1,5 +1,5 @@
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import {
   landlordExpenseDetails,
@@ -85,6 +85,8 @@ export default function SharedExpensesScreen() {
     );
   }, [periods, periodKey]);
 
+  const activePeriodKey = `${activePeriod.start}::${activePeriod.end}`;
+
   const summary = useMemo(
     () =>
       summarizeExpenses(data, {
@@ -148,34 +150,31 @@ export default function SharedExpensesScreen() {
             </View>
           </View>
 
-          {/* Property filter */}
-          <Text style={exp.selectorLabel}>PROPERTY</Text>
-          <View style={exp.chipsRow}>
-            <FilterChip label="All" active={propertyId === 'all'} onPress={() => setPropertyId('all')} />
-            {data.properties.map((property) => (
-              <FilterChip
-                key={property.id}
-                label={property.name}
-                active={propertyId === property.id}
-                onPress={() => setPropertyId(property.id)}
-              />
-            ))}
-          </View>
-
-          {/* Period filter */}
-          <Text style={exp.selectorLabel}>BILLING PERIOD</Text>
-          <View style={exp.chipsRow}>
-            {periods.map((period) => {
-              const key = `${period.start}::${period.end}`;
-              return (
-                <FilterChip
-                  key={key}
-                  label={period.label}
-                  active={activePeriod.start === period.start && activePeriod.end === period.end}
-                  onPress={() => setPeriodKey(key)}
-                />
-              );
-            })}
+          {/* Filters */}
+          <View style={{ gap: 10, marginTop: 12 }}>
+            <CompactSelectField
+              label="PROPERTY"
+              value={propertyId}
+              options={[
+                { label: 'All properties', value: 'all' },
+                ...data.properties.map((property) => ({
+                  label: property.name,
+                  value: property.id,
+                })),
+              ]}
+              onSelect={setPropertyId}
+              fullWidth
+            />
+            <CompactSelectField
+              label="BILLING PERIOD"
+              value={activePeriodKey}
+              options={periods.map((period) => ({
+                label: period.label,
+                value: `${period.start}::${period.end}`,
+              }))}
+              onSelect={setPeriodKey}
+              fullWidth
+            />
           </View>
 
           {/* Wide total card */}

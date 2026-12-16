@@ -1,4 +1,5 @@
-import { Redirect, Stack, usePathname } from 'expo-router';
+import { Redirect, Stack, usePathname, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { colors } from '@/theme';
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
@@ -14,10 +15,21 @@ import { LANDLORD_THEME } from '@/styles/landlord/styles';
  */
 export default function LandlordLayout() {
   const pathname = usePathname();
+  const router = useRouter();
   const { session } = useAuthSession();
   const verification = useLandlordVerification(session?.user.id);
   const approved = verification.status === 'approved';
-  const dataError = useLandlordDataError(approved);
+  const page = pathname.replace(/\/+$/, '').split('/')[2];
+  const scope = !page ? 'all' : ['profile', 'edit-profile', 'settings', 'change-password', 'notification-settings', 'maintenance', 'verification'].includes(page)
+    ? 'account' : page === 'requests' || page === 'notifications' ? page
+    : page === 'leases' || page === 'tenant-new' || page.startsWith('room') ? 'tenancies'
+    : page.startsWith('prop') ? 'properties' : 'financial';
+  const dataError = useLandlordDataError(approved, scope);
+  useEffect(() => {
+    if (!approved || scope === 'account') return;
+    const timer = setInterval(() => void retryLandlordWorkspace(true), 60000);
+    return () => clearInterval(timer);
+  }, [approved, scope]);
 
   if (verification.loading) {
     return (
@@ -83,7 +95,8 @@ export default function LandlordLayout() {
       ) : null}
       {dataError ? (
         <View>
-          <ErrorBanner message={`Landlord data sync failed: ${dataError}`} />
+          <ErrorBanner message={dataError} />
+          {page ? <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace(routes.landlordDashboard)} style={{ padding: 8 }}><Text>Back</Text></Pressable> : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => void retryLandlordWorkspace(approved)}
@@ -96,12 +109,14 @@ export default function LandlordLayout() {
         </View>
       ) : null}
       <Stack
+        key={session?.user.id}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
         }}
       >
         <Stack.Protected guard={approved}>
+          <Stack.Screen name="requests" />
           <Stack.Screen name="expense-new" />
           <Stack.Screen name="payment-new" />
           <Stack.Screen name="room-new" />

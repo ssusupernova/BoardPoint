@@ -30,45 +30,83 @@ export function FeaturedRoomCard({
   showDistanceBadge = false,
 }: Props) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`View ${room.title}, ${formatPeso(room.price)} per month`}
-      style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
-    >
-      {room.imageUri ? (
-        <Image
-          source={{ uri: room.imageUri }}
-          style={styles.image}
-          contentFit="cover"
-          transition={200}
-        />
-      ) : (
-        <View style={styles.placeholder}>
-          <Ionicons name="bed-outline" size={40} color={colors.primary} />
-        </View>
-      )}
+    <View style={[styles.card, { width }]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`View ${room.title}, ${formatPeso(room.price)} per month`}
+        style={({ pressed }) => [styles.cardSurface, pressed && styles.cardPressed]}
+      >
+        {room.imageUri ? (
+          <Image
+            source={{ uri: room.imageUri }}
+            style={styles.image}
+            contentFit="cover"
+            transition={200}
+          />
+        ) : (
+          <View style={styles.placeholder}>
+            <Ionicons name="bed-outline" size={40} color={colors.primary} />
+          </View>
+        )}
 
-      {showDistanceBadge && room.distanceKnown !== false ? (
-        <View style={styles.distanceTag}>
-          {Platform.OS !== 'web' ? (
-            <BlurView
-              intensity={22}
-              tint="dark"
-              experimentalBlurMethod="dimezisBlurView"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
-          <Ionicons name="navigate-outline" size={12} color={colors.ivory} />
-          <Text style={styles.distanceTagText}>{room.distanceKm.toFixed(1)} km</Text>
+        {showDistanceBadge && room.distanceKnown !== false ? (
+          <View style={styles.distanceTag}>
+            {Platform.OS !== 'web' ? (
+              <BlurView
+                intensity={22}
+                tint="dark"
+                experimentalBlurMethod="dimezisBlurView"
+                style={StyleSheet.absoluteFill}
+              />
+            ) : null}
+            <Ionicons name="navigate-outline" size={12} color={colors.ivory} />
+            <Text style={styles.distanceTagText}>{room.distanceKm.toFixed(1)} km</Text>
+          </View>
+        ) : null}
+
+        <LinearGradient
+          colors={['rgba(42, 28, 19, 0)', 'rgba(42, 28, 19, 0.50)', 'rgba(42, 28, 19, 0.80)']}
+          locations={[0, 0.48, 1]}
+          style={styles.bottomGradient}
+          pointerEvents="none"
+        />
+
+        <View style={styles.overlayContent} pointerEvents="none">
+          <View style={styles.metaRow}>
+            <View style={styles.metaLeft}>
+              <Text style={styles.title} numberOfLines={1}>
+                {room.title}
+              </Text>
+              <View style={styles.locationRow}>
+                <Ionicons name="location-outline" size={13} color="rgba(255, 253, 249, 0.90)" />
+                <Text style={styles.location} numberOfLines={1}>
+                  {room.barangayLabel ?? room.area}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.pricePill}>
+              <Text style={styles.priceText}>{formatPeso(room.price)}/mo</Text>
+            </View>
+          </View>
+
+          <View style={styles.actionStrip}>
+            {Platform.OS !== 'web' ? (
+              <BlurView
+                intensity={26}
+                tint="light"
+                experimentalBlurMethod="dimezisBlurView"
+                style={StyleSheet.absoluteFill}
+              />
+            ) : null}
+            <Text style={styles.actionStripText}>View Room</Text>
+          </View>
         </View>
-      ) : null}
+      </Pressable>
 
       <Pressable
-        onPress={(event) => {
-          event.stopPropagation?.();
-          onToggleFavorite();
-        }}
+        onPress={onToggleFavorite}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityState={{ selected: isFavorite }}
@@ -91,45 +129,6 @@ export function FeaturedRoomCard({
           color={colors.primary}
         />
       </Pressable>
-
-      <LinearGradient
-        colors={['rgba(42, 28, 19, 0)', 'rgba(42, 28, 19, 0.50)', 'rgba(42, 28, 19, 0.80)']}
-        locations={[0, 0.48, 1]}
-        style={styles.bottomGradient}
-        pointerEvents="none"
-      />
-
-      <View style={styles.overlayContent}>
-        <View style={styles.metaRow}>
-          <View style={styles.metaLeft}>
-            <Text style={styles.title} numberOfLines={1}>
-              {room.title}
-            </Text>
-            <View style={styles.locationRow}>
-              <Ionicons name="location-outline" size={13} color="rgba(255, 253, 249, 0.90)" />
-              <Text style={styles.location} numberOfLines={1}>
-                {room.barangayLabel ?? room.area}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.pricePill}>
-            <Text style={styles.priceText}>{formatPeso(room.price)}/mo</Text>
-          </View>
-        </View>
-
-        <View style={styles.actionStrip}>
-          {Platform.OS !== 'web' ? (
-            <BlurView
-              intensity={26}
-              tint="light"
-              experimentalBlurMethod="dimezisBlurView"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
-          <Text style={styles.actionStripText}>View Room</Text>
-        </View>
-      </View>
-    </Pressable>
+    </View>
   );
 }

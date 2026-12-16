@@ -15,7 +15,7 @@ import { ROOM_CATEGORY_ORDER, type RoomCategory } from '@/data/renter';
 import { routes } from '@/routes';
 import { toggleFavoriteRoom, useFavoriteRoomIds } from '@/services/favorites';
 import { scoreListing } from '@/services/recommendations';
-import { useRenterListingsState } from '@/services/renterListings';
+import { matchesListing, useRenterListingsState } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { goBackOr } from '@/utils/navigation';
 import { styles } from './RoomsScreen.styles';
@@ -51,7 +51,7 @@ export default function RoomsScreen() {
     if (prevParams.q !== q && typeof q === 'string') {
       setSearchQuery(q);
     }
-    if (prevParams.category !== category && category !== undefined) {
+    if (prevParams.category !== category || (prevParams.q !== q && q)) {
       setSelectedCategory(isCategory(category) ? category : null);
     }
     if (prevParams.sort !== sort && sort === 'nearby') {
@@ -63,21 +63,9 @@ export default function RoomsScreen() {
   const { listings, checklist, loading, error, reload } = useRenterListingsState();
 
   const filteredRooms = useMemo(() => {
-    const queryText = searchQuery.trim().toLowerCase();
     const base = listings
       .filter((room) => !selectedCategory || room.category === selectedCategory)
-      .filter((room) => {
-        if (!queryText) return true;
-        return [
-          room.title,
-          room.propertyName,
-          room.roomLabel ?? '',
-          room.addressLine ?? '',
-          room.area,
-          room.barangayLabel ?? '',
-          room.roomType,
-        ].some((field) => field.toLowerCase().includes(queryText));
-      })
+      .filter(room => matchesListing(room, searchQuery))
       .map((room) => (checklist ? scoreListing(room, checklist) : room));
 
     if (sortMode === 'nearby') {

@@ -8,7 +8,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
-import { useAuthSession } from '@/services/auth';
+import { getAuthState, onAccountChange, useAuthSession } from '@/services/auth';
 import { storageGet, storageSet } from '@/services/storage';
 
 const STORAGE_PREFIX = 'favorites.rooms.';
@@ -16,6 +16,12 @@ const STORAGE_PREFIX = 'favorites.rooms.';
 let favoriteIds: string[] = [];
 let hydratedFor: string | null = null;
 const listeners = new Set<() => void>();
+let revision = 0;
+onAccountChange(() => {
+  revision++;
+  hydratedFor = null;
+  setFavoriteIds([]);
+});
 
 function emit(): void {
   for (const listener of listeners) listener();
@@ -51,8 +57,10 @@ export function useFavoriteRoomIds(): string[] {
 async function hydrate(userId: string | null): Promise<void> {
   if (!userId || hydratedFor === userId) return;
   hydratedFor = userId;
+  const request = ++revision;
   setFavoriteIds([]);
   const raw = await storageGet(`${STORAGE_PREFIX}${userId}`);
+  if (revision !== request) return;
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as string[];
@@ -65,18 +73,18 @@ async function hydrate(userId: string | null): Promise<void> {
     .from('renter_favorites')
     .select('room_id')
     .eq('renter_id', userId);
-  if (error || !data) return;
+  if (error || !data || revision !== request) return;
   setFavoriteIds(data.map((row) => row.room_id));
 }
 
 export async function toggleFavoriteRoom(id: string): Promise<void> {
+  const userId = getAuthState().session?.user.id;
+  if (!userId || userId !== hydratedFor) return;
+  revision++;
   const next = favoriteIds.includes(id)
     ? favoriteIds.filter((value) => value !== id)
     : [...favoriteIds, id];
   setFavoriteIds(next);
-  const { data: { session } } = await supabase.auth.getSession();
-  const userId = session?.user.id;
-  if (!userId) return;
   await storageSet(`${STORAGE_PREFIX}${userId}`, JSON.stringify(next));
   if (next.includes(id)) {
     const { error } = await supabase

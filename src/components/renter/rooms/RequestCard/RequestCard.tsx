@@ -46,7 +46,7 @@ export function RequestCard({ request, onOpenRoom, onCancel }: Props) {
         <View style={styles.metaRow}>
           <Ionicons name="cash-outline" size={15} color={colors.textSecondary} />
           <Text style={styles.metaLabel}>Monthly rent</Text>
-          <Text style={styles.metaValue}>{formatPeso(request.monthlyRent)}</Text>
+          <Text style={styles.metaValue}>{request.monthlyRent == null ? 'Unavailable' : formatPeso(request.monthlyRent)}</Text>
         </View>
         <View style={styles.metaRow}>
           <Ionicons name="paper-plane-outline" size={15} color={colors.textSecondary} />

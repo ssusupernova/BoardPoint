@@ -1,6 +1,7 @@
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { DateField } from '@/components/renter/DateField/DateField';
 import { landlordStatement } from '@/routes';
 import {
   currentMonthPeriod,
@@ -26,7 +27,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -257,34 +257,31 @@ export default function BillingStatementsScreen() {
             </View>
           </View>
 
-          {/* Property filter */}
-          <Text style={exp.selectorLabel}>PROPERTY</Text>
-          <View style={exp.chipsRow}>
-            <FilterChip label="All" active={propertyId === 'all'} onPress={() => setPropertyId('all')} />
-            {data.properties.map((property) => (
-              <FilterChip
-                key={property.id}
-                label={property.name}
-                active={propertyId === property.id}
-                onPress={() => setPropertyId(property.id)}
-              />
-            ))}
-          </View>
-
-          {/* Period filter */}
-          <Text style={exp.selectorLabel}>BILLING PERIOD</Text>
-          <View style={exp.chipsRow}>
-            {periods.map((period) => {
-              const key = `${period.start}::${period.end}`;
-              return (
-                <FilterChip
-                  key={key}
-                  label={period.label}
-                  active={activePeriod.start === period.start && activePeriod.end === period.end}
-                  onPress={() => choosePeriod(key)}
-                />
-              );
-            })}
+          {/* Filters */}
+          <View style={{ gap: 10, marginTop: 12 }}>
+            <CompactSelectField
+              label="PROPERTY"
+              value={propertyId}
+              options={[
+                { label: 'All properties', value: 'all' },
+                ...data.properties.map((property) => ({
+                  label: property.name,
+                  value: property.id,
+                })),
+              ]}
+              onSelect={setPropertyId}
+              fullWidth
+            />
+            <CompactSelectField
+              label="BILLING PERIOD"
+              value={`${activePeriod.start}::${activePeriod.end}`}
+              options={periods.map((period) => ({
+                label: period.label,
+                value: `${period.start}::${period.end}`,
+              }))}
+              onSelect={choosePeriod}
+              fullWidth
+            />
           </View>
 
           {/* Generate card */}
@@ -298,54 +295,29 @@ export default function BillingStatementsScreen() {
             <View style={exp.genFields}>
               <View style={exp.dateRow}>
                 <View style={exp.dateCol}>
-                  <Text style={form.fieldLabel}>Period start</Text>
-                  <View style={form.field}>
-                    <TextInput
-                      style={form.input}
-                      value={startStr}
-                      onChangeText={setStartEdit}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={LANDLORD_THEME.textMuted}
-                      maxLength={10}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      accessibilityLabel="Period start"
-                    />
-                  </View>
+                  <DateField
+                    label="Period start"
+                    value={startStr}
+                    onChange={setStartEdit}
+                    rangeStart={startStr}
+                    rangeEnd={endStr}
+                    showActions
+                  />
                 </View>
                 <View style={exp.dateCol}>
-                  <Text style={form.fieldLabel}>Period end</Text>
-                  <View style={form.field}>
-                    <TextInput
-                      style={form.input}
-                      value={endStr}
-                      onChangeText={setEndEdit}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={LANDLORD_THEME.textMuted}
-                      maxLength={10}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      accessibilityLabel="Period end"
-                    />
-                  </View>
+                  <DateField
+                    label="Period end"
+                    value={endStr}
+                    onChange={setEndEdit}
+                    rangeStart={startStr}
+                    rangeEnd={endStr}
+                    showActions
+                  />
                 </View>
               </View>
 
               <View>
-                <Text style={form.fieldLabel}>Due date</Text>
-                <View style={form.field}>
-                  <TextInput
-                    style={form.input}
-                    value={dueStr}
-                    onChangeText={setDueStr}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={LANDLORD_THEME.textMuted}
-                    maxLength={10}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    accessibilityLabel="Due date"
-                  />
-                </View>
+                <DateField label="Due date" value={dueStr} onChange={setDueStr} showActions />
               </View>
 
               {formError ? (

@@ -1,6 +1,10 @@
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/backend/config/supabase';
 import { DEFAULT_MAP_POINT } from '@/services/geocode';
+import { assertPublishable, barangayName, CITY, fullAddress, moderationAllowsDiscovery, publishValidationErrors, REGION } from './listingRules';
+import { isWithinDapitanBoundary } from './dapitanGeography';
+import { databaseNumber, parseCount, parseMoney } from '@/utils/numeric';
+import { formatPhPhoneForDisplay, isValidPhPhone, PH_PHONE_ERROR } from '@/utils/phone';
 import {
   deleteListingPhotos,
   prepareListingPhotos,
@@ -164,12 +168,8 @@ function trimmed(value: string | null | undefined): string {
   return (value ?? '').trim();
 }
 
-function numberValue(value: unknown, fallback = 0): number {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
 function coordinate(value: unknown, fallback: number): number {
+  if (value == null) return fallback;
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
@@ -196,7 +196,7 @@ function roomTypeFromDb(value: string | null | undefined): RoomType {
 function roomAvailabilityFromDb(
   value: string | null | undefined,
 ): RoomAvailability {
-  return AVAILABILITY_FROM_DB[value ?? ''] ?? 'Available';
+  return AVAILABILITY_FROM_DB[value ?? ''] ?? 'Maintenance';
 }
 
 function privacyForRoomType(roomType: DbRoomType): DbRoomPrivacy {
@@ -223,16 +223,18 @@ function privacyLabel(value: string | null | undefined): 'Private' | 'Shared' {
 }
 
 export function roomFromRow(row: RoomRow): LandlordRoom {
+  const capacity = parseCount(String(row.max_capacity));
+  if (!capacity) throw new Error(`Missing maximum occupants for room ${row.label ?? row.id}.`);
   const roomType = roomTypeFromDb(row.room_type);
   const availability = roomAvailabilityFromDb(row.availability);
   return {
     id: row.id,
-    label: trimmed(row.label) || 'Room',
-    rent: numberValue(row.monthly_rent),
+    label: trimmed(row.label),
+    rent: databaseNumber(row.monthly_rent),
     status: availability === 'Occupied' ? 'Occupied' : 'Available',
     availability,
     roomType,
-    maxCapacity: Math.max(1, Math.trunc(numberValue(row.max_capacity, 1))),
+    maxCapacity: capacity,
     description: row.description ?? '',
     furnishings: Array.isArray(row.furnishings) ? row.furnishings : [],
     photos: photosFromRow(row.photo_paths),
@@ -250,6 +252,7 @@ export function propertyFromRow(row: PropertyRow): LandlordProperty {
   return {
     id: row.id,
     landlordId: row.landlord_id,
+    createdAt: row.created_at,
     name: row.name ?? '',
     description: row.description ?? '',
     address: row.address ?? '',
@@ -258,7 +261,8 @@ export function propertyFromRow(row: PropertyRow): LandlordProperty {
     barangay: row.barangay ?? '',
     latitude: coordinate(row.latitude, DEFAULT_MAP_POINT.latitude),
     longitude: coordinate(row.longitude, DEFAULT_MAP_POINT.longitude),
-    mapLocationSet: Boolean(row.map_location_set),
+    mapLocationSet: Boolean(row.map_location_set && row.latitude != null && row.longitude != null &&
+      isWithinDapitanBoundary({ latitude: Number(row.latitude), longitude: Number(row.longitude) })),
     photos,
     amenities: Array.isArray(row.amenities) ? row.amenities : [],
     houseRules: row.house_rules ?? '',
@@ -266,42 +270,16 @@ export function propertyFromRow(row: PropertyRow): LandlordProperty {
     contactPhone: row.contact_phone ?? '',
     contactEmail: row.contact_email ?? '',
     listingStatus: listingStatusFromDb(row.listing_status),
+    moderationStatus: row.moderation_status,
     imageUri: photos[0],
     rooms,
   };
 }
 
-function assertPublishable(fields: {
-  name: string | null;
-  description: string | null;
-  address: string | null;
-  region: string | null;
-  city: string | null;
-  barangay: string | null;
-  mapLocationSet: boolean;
-  photos: string[];
-  contactName: string | null;
-  contactPhone: string | null;
-  contactEmail: string | null;
-}): void {
-  const missing: string[] = [];
-  if (!trimmed(fields.name)) missing.push('property name');
-  if (trimmed(fields.description).length < 10) missing.push('description');
-  if (!trimmed(fields.address)) missing.push('full address');
-  if (!trimmed(fields.region)) missing.push('region');
-  if (!trimmed(fields.city)) missing.push('city or municipality');
-  if (!trimmed(fields.barangay)) missing.push('barangay');
-  if (!fields.mapLocationSet) missing.push('confirmed location');
-  if (fields.photos.length === 0) missing.push('at least one photo');
-  if (!trimmed(fields.contactName)) missing.push('contact name');
-  if (!trimmed(fields.contactPhone)) missing.push('contact number');
-  const email = trimmed(fields.contactEmail);
-  if (!email) missing.push('contact email');
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) missing.push('valid contact email');
-
-  if (missing.length > 0) {
-    throw new Error(`Complete these before publishing: ${missing.join(', ')}.`);
-  }
+function validateLocationAndPhone(input: PropertyFormInput) {
+  if (!isWithinDapitanBoundary(input)) throw new Error('Place the pin inside Dapitan City.');
+  if (input.barangay && !barangayName(input.barangay)) throw new Error('Choose a Dapitan City barangay.');
+  if (input.contactPhone && !isValidPhPhone(formatPhPhoneForDisplay(input.contactPhone))) throw new Error(PH_PHONE_ERROR);
 }
 
 function assertTransition(from: ListingStatus, to: ListingStatus): void {
@@ -396,12 +374,8 @@ function normalizeRoomInput(
   const label = trimmed(input.label ?? existing?.label);
   if (!label) throw new Error('Room name is required.');
 
-  const rent =
-    input.rent !== undefined ? numberValue(input.rent) : numberValue(existing?.monthly_rent);
-  if (input.rent !== undefined && (!Number.isFinite(Number(input.rent)) || Number(input.rent) < 0)) {
-    throw new Error('Monthly rent cannot be negative.');
-  }
-  if (rent < 0) throw new Error('Monthly rent cannot be negative.');
+  const rent = parseMoney(String(input.rent ?? existing?.monthly_rent));
+  if (!(rent > 0)) throw new Error('Enter a positive monthly rent with at most two decimal places.');
 
   const roomType: DbRoomType = input.roomType
     ? ROOM_TYPE_TO_DB[input.roomType]
@@ -419,10 +393,7 @@ function normalizeRoomInput(
         ? existing.availability
         : 'available';
 
-  const maxCapacity =
-    input.maxCapacity !== undefined
-      ? numberValue(input.maxCapacity)
-      : numberValue(existing?.max_capacity, 1);
+  const maxCapacity = parseCount(String(input.maxCapacity ?? existing?.max_capacity));
   if (!Number.isInteger(maxCapacity) || maxCapacity < 1) {
     throw new Error('Maximum capacity must be a whole number of at least 1.');
   }
@@ -458,10 +429,10 @@ function propertyPayload(
   return {
     name: input.name.trim(),
     description: input.description.trim(),
-    address: input.address.trim(),
-    region: input.region.trim(),
-    city: input.city.trim(),
-    barangay: input.barangay.trim(),
+    address: fullAddress(input.address),
+    region: REGION,
+    city: CITY,
+    barangay: barangayName(input.barangay) ?? '',
     latitude: input.latitude,
     longitude: input.longitude,
     map_location_set: input.mapLocationSet,
@@ -495,61 +466,38 @@ export async function createPropertyRecord(
   input: PropertyFormInput,
   listingStatus: ListingStatus = 'Draft',
   initialRooms: RoomFormInput[] = [],
+  propertyId: string = Crypto.randomUUID(),
+  onSavedPhotos?: (photos: string[]) => void,
 ): Promise<LandlordProperty> {
-  const propertyId = Crypto.randomUUID();
-
-  if (listingStatus === 'Published') {
-    assertPublishable({
-      name: input.name,
-      description: input.description,
-      address: input.address,
-      region: input.region,
-      city: input.city,
-      barangay: input.barangay,
-      mapLocationSet: input.mapLocationSet,
-      photos: input.photos,
-      contactName: input.contactName,
-      contactPhone: input.contactPhone,
-      contactEmail: input.contactEmail,
-    });
+  validateLocationAndPhone(input);
+  if (listingStatus === 'Published') assertPublishable({ ...input, rooms: initialRooms });
+  const labels = initialRooms.map(room => normalizeRoomInput(room, null).label.toLowerCase());
+  if (new Set(labels).size !== labels.length) throw new Error('Room names must be unique within this property.');
+  // The form retains the same UUID across retries, including a lost insert response.
+  const { data: prior, error: lookupError } = await supabase.from('properties').select(PROPERTY_SELECT)
+    .eq('landlord_id', landlordId).eq('id', propertyId).maybeSingle<PropertyRow>();
+  if (lookupError) throw serviceError(lookupError, 'Could not check the draft.');
+  if (prior && prior.listing_status !== 'draft') {
+    if (prior.listing_status === 'published' && listingStatus === 'Published') return propertyFromRow(prior);
+    throw new Error('The saved listing changed. Open it from Properties to continue.');
   }
-
-  const photos = await prepareListingPhotos(input.photos ?? [], {
-    landlordId,
-    propertyId,
-  });
-
-  let created: PropertyRow;
-  try {
-    const { data, error } = await supabase
-      .from('properties')
-      .insert({
-        id: propertyId,
-        landlord_id: landlordId,
-        ...propertyPayload(input, listingStatus, photos),
-      })
-      .select(PROPERTY_SELECT)
-      .single<PropertyRow>();
-    if (error) throw serviceError(error, 'Could not create the property.');
-    created = data;
-  } catch (error) {
-    await deleteListingPhotos(photos);
-    throw error;
-  }
-
-  if (initialRooms.length === 0) return propertyFromRow(created);
-
-  try {
-    for (const room of initialRooms) {
-      await createRoomRecord(landlordId, propertyId, room);
+  const photos = await prepareListingPhotos(input.photos, { landlordId, propertyId });
+  onSavedPhotos?.(photos);
+  const payload = propertyPayload(input, 'Draft', photos);
+  const table = supabase.from('properties');
+  const write = prior ? table.update(payload).eq('landlord_id', landlordId).eq('id', propertyId).eq('listing_status','draft')
+    : table.insert({ ...payload, id: propertyId, landlord_id: landlordId });
+  const { data: saved, error } = await write.select(PROPERTY_SELECT).single<PropertyRow>();
+  if (error || !saved || saved.id !== propertyId) throw serviceError(error, 'Draft was not saved. Retry.');
+  for (const room of initialRooms) {
+    if (room.id && saved.rooms?.some(item => item.id === room.id)) {
+      await updateRoomRecord(landlordId, saved.id, room.id, room);
+    } else {
+      await createRoomRecord(landlordId, saved.id, room);
     }
-  } catch (error) {
-    await supabase.from('properties').delete().eq('id', propertyId).eq('landlord_id', landlordId);
-    await deleteListingPhotos(photos);
-    throw error;
   }
-
-  return getPropertyRow(landlordId, propertyId).then(propertyFromRow);
+  return listingStatus === 'Published' ? setListingStatusRecord(landlordId, saved.id, listingStatus)
+    : propertyFromRow(await getPropertyRow(landlordId, saved.id));
 }
 
 export async function updatePropertyRecord(
@@ -558,6 +506,14 @@ export async function updatePropertyRecord(
   patch: Partial<PropertyFormInput>,
 ): Promise<LandlordProperty> {
   const existing = await getPropertyRow(landlordId, propertyId);
+  const next = { ...propertyFromRow(existing), ...patch };
+  validateLocationAndPhone(next);
+  if (existing.listing_status === 'published') {
+    // Occupied listings can still be edited. Do not require a vacant room again.
+    const errors = publishValidationErrors(next);
+    delete errors.rooms;
+    if (Object.keys(errors).length) throw new Error(Object.values(errors).join(' '));
+  }
   const existingPhotos = photosFromRow(existing.photo_paths, existing.cover_photo_path);
   const nextPhotos =
     patch.photos !== undefined
@@ -570,10 +526,10 @@ export async function updatePropertyRecord(
   };
   if (patch.name !== undefined) payload.name = patch.name.trim();
   if (patch.description !== undefined) payload.description = patch.description.trim();
-  if (patch.address !== undefined) payload.address = patch.address.trim();
-  if (patch.region !== undefined) payload.region = patch.region.trim();
-  if (patch.city !== undefined) payload.city = patch.city.trim();
-  if (patch.barangay !== undefined) payload.barangay = patch.barangay.trim();
+  if (patch.address !== undefined) payload.address = fullAddress(patch.address);
+  if (patch.region !== undefined) payload.region = REGION;
+  if (patch.city !== undefined) payload.city = CITY;
+  if (patch.barangay !== undefined) payload.barangay = barangayName(patch.barangay) ?? '';
   if (patch.latitude !== undefined) payload.latitude = patch.latitude;
   if (patch.longitude !== undefined) payload.longitude = patch.longitude;
   if (patch.mapLocationSet !== undefined) payload.map_location_set = patch.mapLocationSet;
@@ -623,19 +579,10 @@ export async function setListingStatusRecord(
 
   assertTransition(current, status);
   if (status === 'Published') {
-    assertPublishable({
-      name: existing.name,
-      description: existing.description,
-      address: existing.address,
-      region: existing.region,
-      city: existing.city,
-      barangay: existing.barangay,
-      mapLocationSet: Boolean(existing.map_location_set),
-      photos: photosFromRow(existing.photo_paths, existing.cover_photo_path),
-      contactName: existing.contact_name,
-      contactPhone: existing.contact_phone,
-      contactEmail: existing.contact_email,
-    });
+    assertPublishable(propertyFromRow(existing));
+    if (!moderationAllowsDiscovery(existing.moderation_status) && existing.moderation_status !== 'pending') {
+      throw new Error(`Administrator review required (${existing.moderation_status}).`);
+    }
   }
 
   const { data, error } = await supabase
@@ -646,6 +593,7 @@ export async function setListingStatusRecord(
     })
     .eq('id', propertyId)
     .eq('landlord_id', landlordId)
+    .eq('listing_status', existing.listing_status)
     .select(PROPERTY_SELECT)
     .maybeSingle<PropertyRow>();
   if (error) {
@@ -654,6 +602,7 @@ export async function setListingStatusRecord(
   if (!data) {
     throw new Error('That property could not be found or you do not have access to it.');
   }
+  if (data.listing_status !== LISTING_STATUS_TO_DB[status]) throw new Error('Listing status was not saved. Refresh and retry.');
   return propertyFromRow(data);
 }
 
@@ -666,7 +615,7 @@ export async function createRoomRecord(
   const normalized = normalizeRoomInput(input, null);
   await assertUniqueRoomLabel(propertyId, normalized.label, null);
 
-  const roomId = Crypto.randomUUID();
+  const roomId = input.id ?? Crypto.randomUUID();
   const photos = await prepareListingPhotos(input.photos ?? [], roomPhotoContext(landlordId, propertyId, roomId));
 
   const { data, error } = await supabase

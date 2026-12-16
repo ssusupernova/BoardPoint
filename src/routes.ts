@@ -37,6 +37,7 @@ export const routes = {
   renterRoomsSearch: (query: string) =>
     href(`/renter/rooms?q=${encodeURIComponent(query)}`),
   renterApplications: href('/renter/applications'),
+  renterRequest: (id: string) => href(`/renter/applications?requestId=${encodeURIComponent(id)}`),
   renterRoomsByCategory: (category: string) =>
     href(`/renter/rooms?category=${encodeURIComponent(category)}`),
   renterHistory: href('/renter/history'),
@@ -61,6 +62,8 @@ export const routes = {
   landlordRoomNew: href('/landlord/room-new'),
   landlordRoomDetailsBase: href('/landlord/room-details'),
   landlordTenants: href('/landlord/tenants'),
+  landlordRequests: href('/landlord/requests'),
+  landlordRequest: (id: string) => href(`/landlord/requests?requestId=${encodeURIComponent(id)}`),
   landlordTenantNew: href('/landlord/tenant-new'),
   landlordTenantDetailsBase: href('/landlord/tenant-details'),
   landlordMaintenance: href('/landlord/maintenance'),
@@ -72,7 +75,7 @@ export const routes = {
   landlordVerification: href('/landlord/verification'),
   landlordVerificationPending: href('/landlord/verification/pending'),
   landlordAddProperty: href('/landlord/property-new'),
-  landlordListSpace: href('/landlord/list-space'),
+  landlordListSpace: href('/landlord/property-new'),
   landlordNotifications: href('/landlord/notifications'),
   landlordNotificationSettings: href('/landlord/notification-settings'),
   home: href('/home'),
@@ -109,9 +112,9 @@ export function landlordPropertyForm(propertyId?: string): Href {
     : routes.landlordAddProperty;
 }
 
-/** Landlord property details — highlights the given property in the list. */
+/** Landlord property details — dedicated read-only property details page. */
 export function landlordPropertyDetails(propertyId: string): Href {
-  return href(`/landlord/properties?propertyId=${encodeURIComponent(propertyId)}`);
+  return href(`/landlord/property-details?propertyId=${encodeURIComponent(propertyId)}`);
 }
 
 /** Landlord bills — highlights the given rent bill. */
@@ -211,6 +214,8 @@ export function landlordTenantProfile(tenantId: string): Href {
 /** Resolve a notification deep link to its destination screen. */
 export function landlordNotificationLink(link?: LandlordNotificationLink): Href {
   switch (link?.kind) {
+    case 'request':
+      return routes.landlordRequest(link.requestId);
     case 'property':
       return landlordPropertyDetails(link.propertyId);
     case 'room':

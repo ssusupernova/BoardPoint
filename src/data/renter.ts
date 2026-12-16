@@ -33,6 +33,7 @@ export const ROOM_CATEGORY_ORDER: RoomCategory[] = [
  * `RenterRoom` shape so existing consumers keep working.
  */
 export interface RenterListing extends RenterRoom {
+  maxCapacity?: number;
   category: RoomCategory;
   /** Property/complex the room belongs to (shown on requests + listings). */
   propertyName: string;
@@ -277,7 +278,7 @@ export interface RentalRequest {
   propertyName: string;
   /** Room location, carried so the confirmed tenancy can show an address. */
   address: string;
-  monthlyRent: number;
+  monthlyRent: number | null;
   status: RentalRequestStatus;
   /** ISO yyyy-mm-dd the request was submitted. */
   submittedAt: string;

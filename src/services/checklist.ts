@@ -10,6 +10,7 @@
 import { GeoPoint } from '@/services/geocode';
 import { supabase } from '@/backend/config/supabase';
 import { parseISODate, toISODate } from '@/utils/date';
+import { parseMoney } from '@/utils/numeric';
 
 export type RoomType = 'private' | 'shared';
 export type RadiusKm = 1 | 2 | 3 | 5 | 10;
@@ -172,9 +173,7 @@ export function hasErrors(errors: ChecklistErrors): boolean {
 /* ------------------------------------------------------------- conversions */
 
 function parseDigits(value: string): number | null {
-  const digits = value.replace(/[^0-9]/g, '');
-  if (!digits) return null;
-  const amount = Number(digits);
+  const amount = parseMoney(value);
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
@@ -255,6 +254,8 @@ export async function loadChecklist(userId: string): Promise<RenterChecklist | n
 }
 
 export async function saveChecklist(userId: string, checklist: RenterChecklist): Promise<void> {
+  const errors = validateChecklist(toForm(checklist));
+  if (hasErrors(errors)) throw new Error(Object.values(errors).join(' '));
   const { error } = await supabase.from('renter_preferences').upsert({
     renter_id: userId,
     origin_label: checklist.originLabel,

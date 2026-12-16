@@ -1,281 +1,432 @@
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
-import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
-import { landlordPaymentDetails, routes } from '@/routes';
-import { billingPeriods, summarizeBilling, useLandlordData } from '@/services/landlordData';
-import { formatPeso } from '@/utils/currency';
-import { formatShortDate } from '@/utils/date';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BillingPeriodFilter, type BillingPeriodSelection } from '@/components/common/BillingPeriodFilter/BillingPeriodFilter';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
+import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
+import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { landlordPaymentDetails, routes } from '@/routes';
+import {
+  billStatus,
+  outstandingOfBill,
+  paidAmountOfBill,
+  useLandlordData,
+  useLandlordDataError,
+  useLandlordDataReady,
+} from '@/services/landlordData';
+import { formatPeso } from '@/utils/currency';
+import { formatShortDate, toISODate } from '@/utils/date';
 import { billStyles } from '../../styles/landlord/bills.styles';
 import { paymentStyles as pay } from '../../styles/landlord/payments.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-type CardTone = 'good' | 'danger';
+type FinanceTab = 'bills' | 'transactions' | 'expenses';
+type BillStatusFilter = 'all' | 'Paid' | 'Due' | 'Overdue' | 'Upcoming';
 
-function SummaryCard({
-  label,
-  value,
-  caption,
-  tone,
-}: {
-  label: string;
-  value: string;
-  caption: string;
-  tone?: CardTone;
-}) {
-  return (
-    <View style={pay.summaryCard}>
-      <Text style={pay.summaryLabel}>{label}</Text>
-      <Text
-        style={[
-          pay.summaryValue,
-          tone === 'good' && pay.summaryValueGood,
-          tone === 'danger' && pay.summaryValueDanger,
-        ]}
-      >
-        {value}
-      </Text>
-      <Text style={pay.summaryCaption}>{caption}</Text>
-    </View>
-  );
-}
+const TABS: { key: FinanceTab; label: string }[] = [
+  { key: 'bills', label: 'Bills' },
+  { key: 'transactions', label: 'Transactions' },
+  { key: 'expenses', label: 'Expenses' },
+];
 
+const BILL_STATUS_OPTIONS: { label: string; value: BillStatusFilter }[] = [
+  { label: 'All statuses', value: 'all' },
+  { label: 'Due', value: 'Due' },
+  { label: 'Overdue', value: 'Overdue' },
+  { label: 'Upcoming', value: 'Upcoming' },
+  { label: 'Paid', value: 'Paid' },
+];
+
+type PeriodBounds = { start: string; end: string } | null;
+
+const dateWithin = (iso: string | null | undefined, bounds: PeriodBounds) => {
+  if (!bounds) return true;
+  if (!iso) return false;
+  const key = iso.slice(0, 10);
+  return key >= bounds.start && key <= bounds.end;
+};
+
+/**
+ * Records-focused Landlord Finances screen (Bills, Transactions, and Shared
+ * Expenses) with compact dropdown filters and no summary statistics cards.
+ */
 export default function BillingOverviewScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const data = useLandlordData();
+  const dataError = useLandlordDataError(true);
+  const ready = useLandlordDataReady();
 
-  const [propertyId, setPropertyId] = useState<string | null>(null);
-  const [period, setPeriod] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<FinanceTab>('bills');
+  const [propertyId, setPropertyId] = useState<string>('all');
+  const [periodFilter, setPeriodFilter] = useState<BillingPeriodSelection>({ kind: 'all' });
+  const [statusFilter, setStatusFilter] = useState<BillStatusFilter>('all');
 
-  const periods = useMemo(() => billingPeriods(data), [data]);
-  const overview = useMemo(
-    () => summarizeBilling(data, { propertyId, period }),
-    [data, propertyId, period]
+  const periodBounds = useMemo(() => {
+    if (periodFilter.kind === 'month') {
+      return {
+        start: toISODate(new Date(periodFilter.year, periodFilter.month, 1)),
+        end: toISODate(new Date(periodFilter.year, periodFilter.month + 1, 0)),
+      };
+    }
+    if (periodFilter.kind === 'range') {
+      return { start: periodFilter.start, end: periodFilter.end };
+    }
+    return null;
+  }, [periodFilter]);
+
+  const propertyMap = useMemo(
+    () => new Map(data.properties.map((p) => [p.id, p])),
+    [data.properties],
+  );
+  const tenantMap = useMemo(
+    () => new Map(data.tenants.map((t) => [t.id, t])),
+    [data.tenants],
   );
 
-  const openCount = overview.billCount - overview.paidCount;
+  const filteredBills = useMemo(() => {
+    return data.bills
+      .filter((bill) => {
+        if (propertyId !== 'all' && bill.propertyId !== propertyId) return false;
+        if (periodBounds && !dateWithin(bill.dueDate, periodBounds)) return false;
+        const st = billStatus(bill);
+        if (statusFilter !== 'all' && st !== statusFilter) return false;
+        return true;
+      })
+      .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
+  }, [data.bills, propertyId, periodBounds, statusFilter]);
 
+  const filteredPayments = useMemo(() => {
+    return data.payments
+      .filter((payment) => {
+        if (propertyId !== 'all' && payment.propertyId !== propertyId) return false;
+        if (periodBounds && !dateWithin(payment.paidAt, periodBounds)) return false;
+        return true;
+      })
+      .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+  }, [data.payments, propertyId, periodBounds]);
+
+  const filteredExpenses = useMemo(() => {
+    return data.sharedExpenses
+      .filter((exp) => {
+        if (propertyId !== 'all' && exp.propertyId !== propertyId) return false;
+        if (periodBounds) {
+          const start = exp.periodStart.slice(0, 10);
+          const end = (exp.periodEnd || exp.periodStart).slice(0, 10);
+          if (end < periodBounds.start || start > periodBounds.end) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.billDate.localeCompare(a.billDate));
+  }, [data.sharedExpenses, propertyId, periodBounds]);
+
+  if (!ready) return <View style={styles.root}>
+    {!dataError && <Text style={{ padding: 32 }}>Loading finances…</Text>}
+    <LandlordBottomBar active="finances" />
+  </View>;
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + 16,
+            paddingBottom: Math.max(insets.bottom, 12) + 104,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.inner}>
-          {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.push(routes.landlordDashboard)}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Back to dashboard"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
-
+            <View style={styles.logoIconContainer}>
+              <Ionicons name="wallet" size={21} color={LANDLORD_THEME.onPrimary} />
+            </View>
             <View style={billStyles.headerTextCol}>
-              <Text style={styles.brandTitle}>Rent & Payments</Text>
-              <Text style={styles.brandSubtitle}>BILLING, PAYMENTS & RECEIPTS</Text>
+              <Text style={styles.brandTitle}>Finances</Text>
+              <Text style={styles.brandSubtitle}>BILLS, TRANSACTIONS &amp; EXPENSES</Text>
             </View>
           </View>
 
-          {/* Greeting summary */}
-          <View style={styles.greetingCard}>
-            <Text style={styles.greetingTitle}>Billing overview</Text>
-            <Text style={styles.greetingSubtitle}>
-              {overview.billCount === 0
-                ? 'No rental bills in this view yet. Change the filters, or add tenants to start billing.'
-                : overview.outstanding > 0
-                  ? `${formatPeso(overview.outstanding)} outstanding across ${openCount} open ${
-                      openCount === 1 ? 'bill' : 'bills'
-                    }${
-                      overview.overdue > 0
-                        ? `, ${formatPeso(overview.overdue)} past due`
-                        : ''
-                    }.`
-                  : 'Every bill in this view is settled. Payments are recorded here manually.'}
-            </Text>
-            <View style={billStyles.statsRow}>
-              <View style={styles.pillPeach}>
-                <Text style={styles.pillPeachText}>
-                  {overview.unpaidCount + overview.overdueCount} Unpaid
-                </Text>
-              </View>
-              <View style={styles.pillBlue}>
-                <Text style={styles.pillBlueText}>{overview.paidCount} Paid</Text>
-              </View>
-            </View>
-          </View>
 
-          {/* Selectors */}
-          <Text style={pay.selectorLabel}>PROPERTY</Text>
-          <View style={pay.chipsRow}>
-            <FilterChip label="All" active={propertyId === null} onPress={() => setPropertyId(null)} />
-            {data.properties.map((property) => (
-              <FilterChip
-                key={property.id}
-                label={property.name}
-                active={propertyId === property.id}
-                onPress={() => setPropertyId(property.id)}
-              />
-            ))}
-          </View>
-
-          <Text style={pay.selectorLabel}>BILLING PERIOD</Text>
-          <View style={pay.chipsRow}>
-            <FilterChip label="All" active={period === null} onPress={() => setPeriod(null)} />
-            {periods.map((label) => (
-              <FilterChip
-                key={label}
-                label={label}
-                active={period === label}
-                onPress={() => setPeriod(label)}
-              />
-            ))}
-          </View>
-
-          {/* Totals */}
-          <View style={pay.summaryGrid}>
-            <SummaryCard
-              label="TOTAL RENT RECORDED"
-              value={formatPeso(overview.totalBilled)}
-              caption={`${overview.billCount} ${overview.billCount === 1 ? 'bill' : 'bills'} in view`}
-            />
-            <SummaryCard
-              label="PAYMENTS RECEIVED"
-              value={formatPeso(overview.totalReceived)}
-              caption="Recorded by you"
-              tone={overview.totalReceived > 0 ? 'good' : undefined}
-            />
-            <SummaryCard
-              label="OUTSTANDING"
-              value={formatPeso(overview.outstanding)}
-              caption={`${openCount} open ${openCount === 1 ? 'bill' : 'bills'}`}
-              tone={overview.outstanding > 0 ? undefined : 'good'}
-            />
-            <SummaryCard
-              label="OVERDUE"
-              value={formatPeso(overview.overdue)}
-              caption={`${overview.overdueCount} past due`}
-              tone={overview.overdue > 0 ? 'danger' : undefined}
-            />
-          </View>
-
-          {/* Upcoming due dates */}
-          <View style={pay.sectionCard}>
-            <View style={pay.sectionHead}>
-              <Text style={pay.sectionTitle}>Upcoming due dates</Text>
-            </View>
-            {overview.upcoming.length === 0 ? (
-              <Text style={pay.sectionEmpty}>No upcoming due dates in this view.</Text>
-            ) : (
-              overview.upcoming.map((due) => (
+          {/* Tabs */}
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 8,
+              marginTop: 14,
+              backgroundColor: LANDLORD_THEME.surface,
+              padding: 4,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: LANDLORD_THEME.border,
+            }}
+          >
+            {TABS.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
                 <Pressable
-                  key={due.billId}
-                  onPress={() => router.push(landlordPaymentDetails(due.billId))}
-                  style={({ pressed }) => [pay.dueRow, pressed && pay.dueRowPressed]}
+                  key={tab.key}
+                  onPress={() => setActiveTab(tab.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  style={{
+                    flex: 1,
+                    minHeight: 38,
+                    borderRadius: 10,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: active ? LANDLORD_THEME.primary : 'transparent',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '600',
+                      color: active ? LANDLORD_THEME.onPrimary : LANDLORD_THEME.textSecondary,
+                    }}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Compact dropdown filters */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+            <CompactSelectField
+              label="Property"
+              value={propertyId}
+              options={[
+                { label: 'All properties', value: 'all' },
+                ...data.properties.map((p) => ({ label: p.name, value: p.id })),
+              ]}
+              onSelect={setPropertyId}
+            />
+            <View style={{ flexGrow: 1, flexBasis: '47%', minWidth: 136 }}>
+              <BillingPeriodFilter value={periodFilter} onChange={setPeriodFilter} />
+            </View>
+            {activeTab === 'bills' ? (
+              <CompactSelectField
+                label="Bill status"
+                value={statusFilter}
+                options={BILL_STATUS_OPTIONS}
+                onSelect={(value) => setStatusFilter(value as BillStatusFilter)}
+              />
+            ) : null}
+          </View>
+
+          {/* Bills Tab */}
+          {activeTab === 'bills' ? (
+            <>
+              <View style={pay.sectionCard}>
+                <View style={pay.sectionHead}>
+                  <Text style={pay.sectionTitle}>Rental bills</Text>
+                </View>
+                {filteredBills.length === 0 ? (
+                  <Text style={pay.sectionEmpty}>
+                    {dataError ? 'Bills could not be loaded.' : 'No rental bills in this view.'}
+                  </Text>
+                ) : (
+                  filteredBills.map((bill) => {
+                    const tenant = tenantMap.get(bill.tenantId);
+                    const property = propertyMap.get(bill.propertyId);
+                    const room = property?.rooms.find((r) => r.id === bill.roomId);
+                    const paid = paidAmountOfBill(data, bill.id);
+                    const remaining = outstandingOfBill(bill, paid);
+                    const status = billStatus(bill);
+                    return (
+                      <Pressable
+                        key={bill.id}
+                        onPress={() => router.push(landlordPaymentDetails(bill.id))}
+                        style={({ pressed }) => [pay.dueRow, pressed && pay.dueRowPressed]}
+                        accessibilityRole="button"
+                      >
+                        <View style={pay.rowLeft}>
+                          <Text style={pay.dueName} numberOfLines={1}>
+                            {tenant?.fullName ?? 'Tenant'}
+                          </Text>
+                          <Text style={pay.dueMeta} numberOfLines={1}>
+                            {[property?.name, room?.label, bill.period].filter(Boolean).join(' · ')}
+                          </Text>
+                        </View>
+                        <View style={pay.dueRight}>
+                          <Text style={pay.dueAmount}>
+                            {formatPeso(remaining > 0 ? remaining : bill.amount)}
+                          </Text>
+                          <Text style={pay.dueDate}>
+                            {status} · Due {formatShortDate(bill.dueDate)}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })
+                )}
+              </View>
+
+              <View style={pay.actionStack}>
+                <Pressable
+                  onPress={() => router.push(routes.landlordPaymentNew)}
+                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
                   accessibilityRole="button"
                 >
-                  <View style={pay.rowLeft}>
-                    <Text style={pay.dueName} numberOfLines={1}>
-                      {due.tenantName}
-                    </Text>
-                    <Text style={pay.dueMeta} numberOfLines={1}>
-                      {due.propertyName} Â· {due.roomLabel}
-                    </Text>
-                  </View>
-                  <View style={pay.dueRight}>
-                    <Text style={pay.dueAmount}>{formatPeso(due.remaining)}</Text>
-                    <Text style={pay.dueDate}>Due {formatShortDate(due.dueDate)}</Text>
-                  </View>
+                  <Ionicons name="add-circle-outline" size={18} color={LANDLORD_THEME.onPrimary} />
+                  <Text style={form.primaryButtonText}>Record payment</Text>
                 </Pressable>
-              ))
-            )}
-          </View>
-
-          {/* Recent payments */}
-          <View style={pay.sectionCard}>
-            <View style={pay.sectionHead}>
-              <Text style={pay.sectionTitle}>Recent payments</Text>
-              <Pressable
-                onPress={() => router.push(routes.landlordPayments)}
-                accessibilityRole="button"
-              >
-                <Text style={pay.sectionLink}>All records</Text>
-              </Pressable>
-            </View>
-            {overview.recentPayments.length === 0 ? (
-              <Text style={pay.sectionEmpty}>No payments recorded in this view yet.</Text>
-            ) : (
-              overview.recentPayments.map((payment) => (
                 <Pressable
-                  key={payment.id}
-                  onPress={() => router.push(landlordPaymentDetails(payment.billId))}
-                  style={({ pressed }) => [pay.recentRow, pressed && pay.dueRowPressed]}
+                  onPress={() => router.push(routes.landlordStatements)}
+                  style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
                   accessibilityRole="button"
                 >
-                  <View style={pay.rowLeft}>
-                    <Text style={pay.dueName} numberOfLines={1}>
-                      {payment.tenantName}
-                    </Text>
-                    <Text style={pay.dueMeta} numberOfLines={1}>
-                      {payment.propertyName} Â· {payment.roomLabel}
-                    </Text>
-                  </View>
-                  <View style={pay.dueRight}>
-                    <Text style={pay.recentAmount}>+{formatPeso(payment.amount)}</Text>
-                    <Text style={pay.recentMeta}>
-                      {formatShortDate(payment.paidAt)} Â· {payment.method}
-                    </Text>
-                  </View>
+                  <Ionicons name="document-text-outline" size={18} color={LANDLORD_THEME.primaryDark} />
+                  <Text style={form.secondaryButtonText}>Billing statements</Text>
                 </Pressable>
-              ))
-            )}
-          </View>
+              </View>
+            </>
+          ) : null}
 
-          {/* Actions */}
-          <View style={pay.actionStack}>
-            <Pressable
-              onPress={() => router.push(routes.landlordPaymentNew)}
-              style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="add-circle-outline" size={18} color={LANDLORD_THEME.onPrimary} />
-              <Text style={form.primaryButtonText}>Record payment</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push(routes.landlordPayments)}
-              style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="list-outline" size={18} color={LANDLORD_THEME.primaryDark} />
-              <Text style={form.secondaryButtonText}>Payment records</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push(routes.landlordExpenses)}
-              style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="receipt-outline" size={18} color={LANDLORD_THEME.primaryDark} />
-              <Text style={form.secondaryButtonText}>Shared expenses &amp; tenant bills</Text>
-            </Pressable>
-          </View>
+          {/* Transactions Tab */}
+          {activeTab === 'transactions' ? (
+            <>
+              <View style={pay.sectionCard}>
+                <View style={pay.sectionHead}>
+                  <Text style={pay.sectionTitle}>Recorded payments</Text>
+                  <Pressable
+                    onPress={() => router.push(routes.landlordPayments)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={pay.sectionLink}>All records</Text>
+                  </Pressable>
+                </View>
+                {filteredPayments.length === 0 ? (
+                  <Text style={pay.sectionEmpty}>
+                    {dataError
+                      ? 'Payments could not be loaded.'
+                      : 'No payments recorded in this view yet.'}
+                  </Text>
+                ) : (
+                  filteredPayments.map((payment) => {
+                    const tenant = tenantMap.get(payment.tenantId);
+                    const property = propertyMap.get(payment.propertyId);
+                    const room = property?.rooms.find((r) => r.id === payment.roomId);
+                    return (
+                      <Pressable
+                        key={payment.id}
+                        onPress={() => router.push(landlordPaymentDetails(payment.billId))}
+                        style={({ pressed }) => [pay.recentRow, pressed && pay.dueRowPressed]}
+                        accessibilityRole="button"
+                      >
+                        <View style={pay.rowLeft}>
+                          <Text style={pay.dueName} numberOfLines={1}>
+                            {tenant?.fullName ?? 'Tenant'}
+                          </Text>
+                          <Text style={pay.dueMeta} numberOfLines={1}>
+                            {[property?.name, room?.label, payment.reference].filter(Boolean).join(' · ')}
+                          </Text>
+                        </View>
+                        <View style={pay.dueRight}>
+                          <Text style={pay.recentAmount}>+{formatPeso(payment.amount)}</Text>
+                          <Text style={pay.recentMeta}>
+                            {formatShortDate(payment.paidAt)} · {payment.method}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })
+                )}
+              </View>
+
+              <View style={pay.actionStack}>
+                <Pressable
+                  onPress={() => router.push(routes.landlordPaymentNew)}
+                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="add-circle-outline" size={18} color={LANDLORD_THEME.onPrimary} />
+                  <Text style={form.primaryButtonText}>Record payment</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+
+          {/* Shared Expenses Tab */}
+          {activeTab === 'expenses' ? (
+            <>
+              <View style={pay.sectionCard}>
+                <View style={pay.sectionHead}>
+                  <Text style={pay.sectionTitle}>Shared expenses</Text>
+                  <Pressable
+                    onPress={() => router.push(routes.landlordExpenses)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={pay.sectionLink}>Manage</Text>
+                  </Pressable>
+                </View>
+                {filteredExpenses.length === 0 ? (
+                  <Text style={pay.sectionEmpty}>
+                    {dataError
+                      ? 'Shared expenses could not be loaded.'
+                      : 'No shared expenses recorded in this view.'}
+                  </Text>
+                ) : (
+                  filteredExpenses.map((expense) => {
+                    const property = propertyMap.get(expense.propertyId);
+                    return (
+                      <Pressable
+                        key={expense.id}
+                        onPress={() => router.push(routes.landlordExpenses)}
+                        style={({ pressed }) => [pay.dueRow, pressed && pay.dueRowPressed]}
+                        accessibilityRole="button"
+                      >
+                        <View style={pay.rowLeft}>
+                          <Text style={pay.dueName} numberOfLines={1}>
+                            {expense.category}
+                          </Text>
+                          <Text style={pay.dueMeta} numberOfLines={1}>
+                            {[property?.name, expense.description || `${expense.allocations.length} allocations`]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </Text>
+                        </View>
+                        <View style={pay.dueRight}>
+                          <Text style={pay.dueAmount}>{formatPeso(expense.amount)}</Text>
+                          <Text style={pay.dueDate}>Due {formatShortDate(expense.dueDate)}</Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })
+                )}
+              </View>
+
+              <View style={pay.actionStack}>
+                <Pressable
+                  onPress={() => router.push(routes.landlordExpenseNew)}
+                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="add-circle-outline" size={18} color={LANDLORD_THEME.onPrimary} />
+                  <Text style={form.primaryButtonText}>Add shared expense</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push(routes.landlordStatements)}
+                  style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="document-text-outline" size={18} color={LANDLORD_THEME.primaryDark} />
+                  <Text style={form.secondaryButtonText}>View statements</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
 
           <Text style={pay.disclaimer}>
-            BoardPoint records payments for your bookkeeping â€” it does not process online
-            payments.
+            BoardPoint records rent bills, shared expenses, and payments for your bookkeeping — it does not process online money transfers.
           </Text>
         </View>
       </ScrollView>
@@ -284,4 +435,3 @@ export default function BillingOverviewScreen() {
     </View>
   );
 }
-

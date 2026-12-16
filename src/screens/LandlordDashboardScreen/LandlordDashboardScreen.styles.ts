@@ -289,6 +289,135 @@ export const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
 
+  statsGrid: {
+    marginTop: spacing.sm,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+
+  statCard: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.card,
+    gap: 3,
+    ...shadows.subtle,
+  },
+
+  statLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+
+  statValue: {
+    fontFamily: fonts.bold,
+    fontSize: 22,
+    color: colors.textPrimary,
+    letterSpacing: -0.4,
+  },
+
+  statCaption: {
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    lineHeight: 14,
+    color: colors.textSecondary,
+  },
+
+  chartCard: {
+    marginTop: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.card,
+    ...shadows.subtle,
+  },
+
+  chartLegend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+
+  occupiedDot: {
+    backgroundColor: colors.primary,
+  },
+
+  availableDot: {
+    backgroundColor: colors.infoText,
+  },
+
+  legendText: {
+    fontFamily: fonts.medium,
+    fontSize: 10.5,
+    color: colors.textSecondary,
+  },
+
+  chartScroller: {
+    paddingTop: spacing.md,
+    paddingRight: spacing.sm,
+    gap: spacing.lg,
+  },
+
+  chartGroup: {
+    width: 62,
+    alignItems: 'center',
+  },
+
+  chartBars: {
+    height: 88,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+
+  chartBar: {
+    width: 16,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
+  },
+
+  occupiedBar: {
+    backgroundColor: colors.primary,
+  },
+
+  availableBar: {
+    backgroundColor: colors.infoText,
+  },
+
+  chartLabel: {
+    width: 62,
+    marginTop: 7,
+    fontFamily: fonts.medium,
+    fontSize: 10,
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+
+  chartCounts: {
+    marginTop: 1,
+    fontFamily: fonts.regular,
+    fontSize: 9.5,
+    color: colors.textSecondary,
+  },
+
   overviewGrid: {
     marginTop: spacing.sm,
     flexDirection: 'row',

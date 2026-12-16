@@ -26,7 +26,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const PHONE_PATTERN = /^[+()\d\s-]{7,}$/;
+import { PH_PHONE_PATTERN as PHONE_PATTERN, PH_PHONE_ERROR, sanitizePhPhoneInput } from '@/utils/phone';
 
 /**
  * `Alert.alert` is a no-op on react-native-web, so on web we fall back to the
@@ -187,7 +187,7 @@ export default function LandlordVerificationScreen() {
     if (!fullName.trim()) next.fullName = "Enter your full legal name.";
     if (!phone.trim()) next.phone = "Enter your phone number.";
     else if (!PHONE_PATTERN.test(phone.trim()))
-      next.phone = "Enter a valid phone number.";
+      next.phone = PH_PHONE_ERROR;
     if (!city.trim())
       next.city = "Enter the city or municipality of your properties.";
     if (DOCUMENT_FIELDS.some((field) => field.required && !documents[field.kind]))
@@ -372,7 +372,7 @@ export default function LandlordVerificationScreen() {
               label="Phone number"
               value={phone}
               onChangeText={(text) => {
-                setPhone(text);
+                setPhone(sanitizePhPhoneInput(text, phone));
                 clearError("phone");
               }}
               placeholder="e.g. +63 917 123 4567"

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { PhotoManagerModal } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
 import { ProfileIdentityCard } from '@/components/common/ProfileIdentityCard/ProfileIdentityCard';
 import { SignOutConfirmation } from '@/components/common/SignOutConfirmation/SignOutConfirmation';
 import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen';
@@ -11,7 +12,14 @@ import { SettingRow } from '@/components/renter/settings/SettingRow/SettingRow';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
-import { removeCover, uploadCover, useAvatarUrl, useCoverUrl } from '@/services/avatar';
+import {
+  removeAvatar,
+  removeCover,
+  uploadAvatar,
+  uploadCover,
+  useAvatarUrl,
+  useCoverUrl,
+} from '@/services/avatar';
 import { useRenterBillingState } from '@/services/renterBilling';
 import { formatPeso } from '@/utils/currency';
 import { MONTH_ABBRS, parseISODate } from '@/utils/date';
@@ -39,34 +47,83 @@ export default function ProfileScreen() {
   const { session } = useAuthSession();
   const avatar = useAvatarUrl(session?.user.id ?? null);
   const cover = useCoverUrl(session?.user.id ?? null);
-  const { tenancy, loading } = useRenterBillingState();
+  const { tenancy, loading, error, reload } = useRenterBillingState(true);
   const [coverBusy, setCoverBusy] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [photoTarget, setPhotoTarget] = useState<'avatar' | 'cover' | null>(null);
 
   if (!session) return null;
   const fullName = session.user.fullName;
   const verified = tenancy !== null;
+  const fallbackAvatarUrl = (session.user as { avatarUrl?: string | null }).avatarUrl ?? null;
 
-  const pickAndUploadCover = async () => {
+  const pickAndUploadPhoto = async (target: 'avatar' | 'cover') => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { Alert.alert('Photo access needed', 'Allow photo access to choose a cover photo.'); return; }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8, base64: true });
+    if (!permission.granted) {
+      Alert.alert(
+        'Photo access needed',
+        `Allow photo access to choose a ${target === 'avatar' ? 'profile' : 'cover'} photo.`,
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: target === 'avatar' ? [1, 1] : [16, 9],
+      quality: 0.8,
+      base64: true,
+    });
     if (result.canceled) return;
     const asset = result.assets[0];
-    if (!asset?.base64) { Alert.alert('Could not read image', 'Please choose another image.'); return; }
-    setCoverBusy(true);
-    try { await uploadCover({ base64: asset.base64, mimeType: asset.mimeType }); }
-    catch (e) { Alert.alert('Cover photo', e instanceof Error ? e.message : 'Could not update cover photo.'); }
-    finally { setCoverBusy(false); }
+    if (!asset?.base64) {
+      Alert.alert('Could not read image', 'Please choose another image.');
+      return;
+    }
+    const setBusy = target === 'avatar' ? setAvatarBusy : setCoverBusy;
+    setBusy(true);
+    try {
+      if (target === 'avatar') {
+        await uploadAvatar({ base64: asset.base64, mimeType: asset.mimeType });
+      } else {
+        await uploadCover({ base64: asset.base64, mimeType: asset.mimeType });
+      }
+    } catch (error) {
+      Alert.alert(
+        target === 'avatar' ? 'Profile photo' : 'Cover photo',
+        error instanceof Error ? error.message : 'Could not update the photo.',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleCoverPress = () => {
-    const actions: { text: string; onPress?: () => void; style?: 'cancel' | 'destructive' }[] = [
-      { text: cover.url ? 'Replace photo' : 'Choose photo', onPress: () => void pickAndUploadCover() },
-    ];
-    if (cover.url) actions.push({ text: 'Remove photo', style: 'destructive', onPress: () => { setCoverBusy(true); void removeCover().catch((e) => Alert.alert('Cover photo', e instanceof Error ? e.message : 'Could not remove cover photo.')).finally(() => setCoverBusy(false)); } });
-    actions.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Cover photo', 'Choose a landscape photo for your profile background.', actions);
+  const handleRemovePhoto = async () => {
+    const target = photoTarget;
+    if (!target) return;
+    setPhotoTarget(null);
+    const setBusy = target === 'avatar' ? setAvatarBusy : setCoverBusy;
+    setBusy(true);
+    try {
+      if (target === 'avatar') await removeAvatar();
+      else await removeCover();
+    } catch (error) {
+      Alert.alert(
+        target === 'avatar' ? 'Profile photo' : 'Cover photo',
+        error instanceof Error ? error.message : 'Could not remove the photo.',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const handleChoosePhoto = () => {
+    const target = photoTarget;
+    if (!target) return;
+    setPhotoTarget(null);
+    void pickAndUploadPhoto(target);
+  };
+
+  const hasTargetPhoto = photoTarget === 'avatar' ? Boolean(avatar.url || fallbackAvatarUrl) : Boolean(cover.url);
 
   return (
     <RenterScreen active="profile">
@@ -74,21 +131,26 @@ export default function ProfileScreen() {
         fullName={fullName}
         username={session.user.username}
         avatarUri={avatar.url}
-        fallbackAvatarUrl={(session.user as { avatarUrl?: string | null }).avatarUrl ?? null}
+        fallbackAvatarUrl={fallbackAvatarUrl}
         coverUrl={cover.url}
         coverBusy={coverBusy}
-        onPressCoverCamera={handleCoverPress}
-        onPressAvatarCamera={() => router.push(routes.renterProfileEdit)}
+        avatarBusy={avatarBusy}
+        onPressCoverPhoto={() => setPhotoTarget('cover')}
+        onPressAvatar={() => setPhotoTarget('avatar')}
         onPressEditProfile={() => router.push(routes.renterProfileEdit)}
         badge={
           !loading ? (
             <StatusBadge
-              text={verified ? 'Active renter' : 'Not yet verified'}
+              text={error ? 'Status unavailable' : loading ? 'Checking…' : verified ? 'Active renter' : 'Not yet verified'}
               variant={verified ? 'success' : 'neutral'}
               dot
             />
           ) : undefined
         }
+        infoItems={[
+          { label: 'Account', value: 'Renter' },
+          { label: 'Tenancy', value: loading ? 'Checking…' : error ? 'Unavailable' : verified ? 'Active' : 'None yet' },
+        ]}
       />
 
       <View style={styles.section}>
@@ -100,6 +162,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
+      {error ? <><Text accessibilityRole="alert">{error}</Text><OutlineButton label="Retry" onPress={reload} /></> : null}
       {!loading && verified && tenancy ? (
         <View style={styles.section}>
           <View style={styles.sectionHead}><SectionHeader title="Your tenancy" /><StatusBadge text={tenancy.status} variant="success" dot /></View>
@@ -128,6 +191,21 @@ export default function ProfileScreen() {
       <View style={styles.signOut}>
         <SignOutConfirmation />
       </View>
+
+      <PhotoManagerModal
+        visible={photoTarget !== null}
+        title={photoTarget === 'avatar' ? 'Profile Photo' : 'Cover Photo'}
+        description={
+          photoTarget === 'avatar'
+            ? 'Choose a clear square photo for your profile picture.'
+            : 'Choose a landscape photo for your profile background.'
+        }
+        busy={avatarBusy || coverBusy}
+        hasPhoto={hasTargetPhoto}
+        onChoose={handleChoosePhoto}
+        onRemove={() => void handleRemovePhoto()}
+        onClose={() => setPhotoTarget(null)}
+      />
     </RenterScreen>
   );
 }

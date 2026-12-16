@@ -68,9 +68,9 @@ export default function BillsScreen() {
         <View style={styles.billCard}>
           <View style={styles.billHead}>
             <Text style={styles.billLabel}>Amount due</Text>
-            <StatusBadge text="Paid" variant={statusVariant('Paid')} dot />
+            {records.length > 0 ? <StatusBadge text="Paid" variant={statusVariant('Paid')} dot /> : null}
           </View>
-          <Text style={styles.billAmount}>{formatPeso(0)}</Text>
+          <Text style={styles.billAmount}>{records.length ? formatPeso(0) : '—'}</Text>
           <Text style={styles.billMeta}>No outstanding rent or bills right now.</Text>
         </View>
       )}
@@ -102,7 +102,7 @@ export default function BillsScreen() {
 
       <View style={styles.section}>
         <SectionHeader title="Payment history" />
-        {records.length > 0 ? (
+        {error ? null : records.length > 0 ? (
           <View style={styles.list}>
             {records.map((record) => (
               <PaymentHistoryRow key={record.id} record={record} />

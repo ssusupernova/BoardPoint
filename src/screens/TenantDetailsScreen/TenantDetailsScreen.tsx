@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { moneyEdit, parseMoney } from '@/utils/numeric';
 import {
   ActivityIndicator,
   Alert,
@@ -26,6 +27,7 @@ import {
   moveInTenant,
   recordMoveOut,
   roomAvailability,
+  claimedSlotsOf,
   sendTenantMessage,
   tenantActivitiesOf,
   toTenantViews,
@@ -81,7 +83,8 @@ export default function TenantDetailsScreen() {
   const params = useLocalSearchParams<{ tenantId?: string }>();
   const tenantId = Array.isArray(params.tenantId) ? params.tenantId[0] : params.tenantId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('tenancies');
+  const financial = useLandlordDataReady();
   const data = useLandlordData();
 
   const [tab, setTab] = useState<Tab>('Profile');
@@ -163,13 +166,8 @@ export default function TenantDetailsScreen() {
   const maskedEmail = maskEmail(tenant.email);
 
   const assignableRooms = property.rooms.filter((item) => {
-    const claimed = data.tenants.filter(
-      (t) =>
-        t.roomId === item.id &&
-        t.id !== tenant.id &&
-        (t.status === 'Active' || t.status === 'Reserved')
-    ).length;
-    return claimed < (item.maxCapacity ?? 1) && roomAvailability(item) !== 'Maintenance';
+    const claimed = claimedSlotsOf(data, item.id, approveStart || undefined, approveEnd || undefined, tenant.id);
+    return claimed < item.maxCapacity && (item.roomType !== 'Private Room' || !claimed) && roomAvailability(item) === 'Available';
   });
 
   const run = async (work: () => Promise<void>, successTitle: string, successBody: string) => {
@@ -189,6 +187,8 @@ export default function TenantDetailsScreen() {
     run(
       async () => {
         if (!approveRoomId) throw new Error('Choose a room to reserve.');
+        if (approveRent && !(parseMoney(approveRent) > 0)) throw new Error('Enter a positive rent.');
+        if (approveDeposit && !(parseMoney(approveDeposit) >= 0)) throw new Error('Enter a valid deposit.');
         await approveTenancy(
           tenant.id,
           {
@@ -301,7 +301,7 @@ export default function TenantDetailsScreen() {
   const onAddExpense = () =>
     run(
       async () => {
-        const amount = Number(expenseAmount);
+        const amount = parseMoney(expenseAmount);
         if (!expenseAmount.trim() || Number.isNaN(amount) || amount <= 0) {
           throw new Error('Enter an amount greater than ₱0.');
         }
@@ -396,7 +396,7 @@ export default function TenantDetailsScreen() {
                   </View>
                 ) : null}
               </View>
-              {tenant.outstandingBalance > 0 ? (
+              {!financial ? <Text>Balance unavailable</Text> : tenant.outstandingBalance > 0 ? (
                 <Text style={st.identityBalance}>
                   {formatPeso(tenant.outstandingBalance)} outstanding
                 </Text>
@@ -523,10 +523,10 @@ export default function TenantDetailsScreen() {
                     <TextInput
                       style={form.input}
                       value={approveRent}
-                      onChangeText={setApproveRent}
+                      onChangeText={value => { if (moneyEdit(value)) setApproveRent(value); }}
                       placeholder="0"
                       placeholderTextColor={LANDLORD_THEME.textMuted}
-                      keyboardType="number-pad"
+                      keyboardType="decimal-pad"
                       accessibilityLabel="Monthly rent"
                     />
                   </View>
@@ -538,11 +538,11 @@ export default function TenantDetailsScreen() {
                       style={form.input}
                       value={approveDeposit}
                       onChangeText={(value) =>
-                        setApproveDeposit(value.replace(/[^0-9.]/g, ''))
+                        moneyEdit(value) && setApproveDeposit(value)
                       }
                       placeholder="Optional"
                       placeholderTextColor={LANDLORD_THEME.textMuted}
-                      keyboardType="number-pad"
+                      keyboardType="decimal-pad"
                       accessibilityLabel="Security deposit"
                     />
                   </View>
@@ -833,7 +833,7 @@ export default function TenantDetailsScreen() {
           ) : null}
 
           {/* Billing */}
-          {tab === 'Billing' ? (
+          {tab === 'Billing' && !financial ? <Text>Billing unavailable</Text> : tab === 'Billing' ? (
             <>
               <View style={form.sectionCard}>
                 <Text style={form.sectionTitle}>Outstanding balance</Text>
@@ -948,7 +948,7 @@ export default function TenantDetailsScreen() {
                             <TextInput
                               style={form.input}
                               value={expenseAmount}
-                              onChangeText={(value) => setExpenseAmount(value.replace(/[^0-9.]/g, ''))}
+                              onChangeText={(value) => { if (moneyEdit(value)) setExpenseAmount(value); }}
                               placeholder="0"
                               placeholderTextColor={LANDLORD_THEME.textMuted}
                               keyboardType="decimal-pad"

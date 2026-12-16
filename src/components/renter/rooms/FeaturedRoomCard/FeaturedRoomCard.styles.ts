@@ -18,6 +18,9 @@ export const styles = StyleSheet.create({
     position: 'relative',
     ...shadows.card,
   },
+  cardSurface: {
+    ...StyleSheet.absoluteFill,
+  },
   cardPressed: {
     transform: [{ scale: 0.99 }],
   },

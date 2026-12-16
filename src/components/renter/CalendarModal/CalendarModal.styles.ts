@@ -26,9 +26,14 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.sm,
   },
+  navGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
   navButton: {
-    width: 34,
-    height: 34,
+    width: 30,
+    height: 30,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -38,15 +43,21 @@ export const styles = StyleSheet.create({
   },
   headerTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.textPrimary,
+  },
+  rangeSummary: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
   },
   weekRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
   },
   cell: {
-    width: CELL,
+    flex: 1,
     height: CELL,
     alignItems: 'center',
     justifyContent: 'center',
@@ -57,7 +68,7 @@ export const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   dayCell: {
-    width: CELL,
+    flex: 1,
     height: CELL,
     borderRadius: radii.full,
     alignItems: 'center',
@@ -66,9 +77,17 @@ export const styles = StyleSheet.create({
   daySelected: {
     backgroundColor: colors.primary,
   },
+  dayInRange: {
+    backgroundColor: colors.cream,
+    borderRadius: 0,
+  },
+  dayHoverRange: {
+    backgroundColor: colors.beige,
+    borderRadius: 0,
+  },
   dayToday: {
     borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderColor: colors.skyBlue,
   },
   dayPressed: {
     backgroundColor: colors.surfacePressed,
@@ -78,12 +97,47 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textPrimary,
   },
+  dayTextInRange: {
+    color: colors.textPrimary,
+  },
   dayTextSelected: {
     fontFamily: fonts.semibold,
     color: colors.onPrimary,
   },
   dayTextToday: {
     fontFamily: fonts.semibold,
-    color: colors.primary,
+    color: colors.infoText,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  footerButton: {
+    minHeight: 38,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerButtonText: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  footerPrimary: {
+    backgroundColor: colors.primary,
+  },
+  footerPrimaryPressed: {
+    backgroundColor: colors.primaryPressed,
+  },
+  footerDisabled: {
+    opacity: 0.45,
+  },
+  footerPrimaryText: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.onPrimary,
   },
 });

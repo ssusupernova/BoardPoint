@@ -14,6 +14,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
+import { onAccountChange } from '@/services/auth';
 
 export const AVATAR_BUCKET = 'profile-avatars';
 export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -226,6 +227,41 @@ export async function uploadAvatar(input: AvatarUploadInput): Promise<string> {
   return path;
 }
 
+/** Remove the custom profile photo and restore the initials avatar. */
+export async function removeAvatar(): Promise<void> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const userId = session?.user.id;
+  if (!userId) throw new Error('Sign in before changing your profile photo.');
+
+  const { data: profile, error: selectError } = await supabase
+    .from('profiles')
+    .select('avatar_path')
+    .eq('id', userId)
+    .maybeSingle<{ avatar_path: string | null }>();
+  if (selectError) {
+    if (selectError.code === '42703' || selectError.message.includes('avatar_path')) {
+      await resolveAvatar(userId, null);
+      return;
+    }
+    throw selectError;
+  }
+  const previousPath = profile?.avatar_path ?? null;
+
+  const { error: updateError } = await supabase
+    .from('profiles')
+    .update({ avatar_path: null })
+    .eq('id', userId);
+  if (updateError) throw updateError;
+
+  if (previousPath) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]);
+  }
+
+  await resolveAvatar(userId, null);
+}
+
 /* ------------------------------------------------------------ cover photo */
 
 /**
@@ -260,6 +296,12 @@ let coverState: CoverState = {
 };
 let coverRequestId = 0;
 const coverListeners = new Set<() => void>();
+onAccountChange(() => {
+  requestId++;
+  coverRequestId++;
+  setState({ userId: null, path: null, url: null, loading: false, error: null });
+  setCoverState({ userId: null, path: null, url: null, loading: false, error: null });
+});
 
 function emitCover(): void {
   for (const listener of coverListeners) listener();

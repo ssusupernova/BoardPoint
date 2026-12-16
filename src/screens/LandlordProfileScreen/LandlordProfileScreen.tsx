@@ -5,7 +5,6 @@ import { useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ComponentProps } from 'react';
 import {
-    Modal,
     Pressable,
     ScrollView,
     Text,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PhotoManagerModal } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
 import { ProfileIdentityCard } from '@/components/common/ProfileIdentityCard/ProfileIdentityCard';
 import { SignOutConfirmation } from '@/components/common/SignOutConfirmation/SignOutConfirmation';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
@@ -27,7 +27,9 @@ import {
 import { useAuthSession } from '@/services/auth';
 
 import {
+    removeAvatar,
     removeCover,
+    uploadAvatar,
     uploadCover,
     useAvatarUrl,
     useCoverUrl,
@@ -215,9 +217,8 @@ export default function LandlordProfileScreen() {
   );
 
   const [coverBusy, setCoverBusy] = useState(false);
-
-  const [showCoverOptions, setShowCoverOptions] =
-    useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [photoTarget, setPhotoTarget] = useState<'avatar' | 'cover' | null>(null);
 
   const [error, setError] = useState<string | null>(
     null,
@@ -243,13 +244,15 @@ export default function LandlordProfileScreen() {
   const verificationTone =
     VERIFICATION_TONES[verificationMeta.tone];
 
-  const handleCoverUpload = async () => {
-    if (coverBusy) return;
+  const handlePhotoUpload = async (target: 'avatar' | 'cover') => {
+    if (avatarBusy || coverBusy) return;
 
-    setShowCoverOptions(false);
+    const setBusy = target === 'avatar' ? setAvatarBusy : setCoverBusy;
+    const label = target === 'avatar' ? 'profile photo' : 'cover photo';
+    setPhotoTarget(null);
     setError(null);
     setNotice(null);
-    setCoverBusy(true);
+    setBusy(true);
 
     try {
       const permission =
@@ -257,7 +260,7 @@ export default function LandlordProfileScreen() {
 
       if (!permission.granted) {
         setError(
-          'Please allow photo access to choose a cover image.',
+          `Please allow photo access to choose a ${label}.`,
         );
         return;
       }
@@ -266,7 +269,7 @@ export default function LandlordProfileScreen() {
         await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ['images'],
           allowsEditing: true,
-          aspect: [16, 9],
+          aspect: target === 'avatar' ? [1, 1] : [16, 9],
           quality: 0.8,
           base64: true,
         });
@@ -281,42 +284,54 @@ export default function LandlordProfileScreen() {
         );
       }
 
-      await uploadCover({
-        base64: asset.base64,
-        mimeType: asset.mimeType,
-      });
+      if (target === 'avatar') {
+        await uploadAvatar({
+          base64: asset.base64,
+          mimeType: asset.mimeType,
+        });
+      } else {
+        await uploadCover({
+          base64: asset.base64,
+          mimeType: asset.mimeType,
+        });
+      }
 
-      setNotice('Your cover photo has been updated.');
+      setNotice(`Your ${label} has been updated.`);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to update your cover photo.',
+          : `Unable to update your ${label}.`,
       );
     } finally {
-      setCoverBusy(false);
+      setBusy(false);
     }
   };
 
-  const handleRemoveCover = async () => {
-    if (coverBusy) return;
+  const handleRemovePhoto = async () => {
+    if (avatarBusy || coverBusy) return;
 
-    setShowCoverOptions(false);
-    setCoverBusy(true);
+    const target = photoTarget;
+    if (!target) return;
+    const setBusy = target === 'avatar' ? setAvatarBusy : setCoverBusy;
+    const label = target === 'avatar' ? 'profile photo' : 'cover photo';
+    setPhotoTarget(null);
+    setBusy(true);
     setError(null);
     setNotice(null);
 
     try {
-      await removeCover();
-      setNotice('Your cover photo has been removed.');
+      if (target === 'avatar') await removeAvatar();
+      else await removeCover();
+      setNotice(`Your ${label} has been removed.`);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to remove your cover photo.',
+          : `Unable to remove your ${label}.`,
       );
     } finally {
-      setCoverBusy(false);
+      setBusy(false);
     }
   };
 
@@ -327,6 +342,11 @@ export default function LandlordProfileScreen() {
   const handleContinueEditing = () => {
     router.push(routes.landlordProfileEdit);
   };
+
+  const hasTargetPhoto =
+    photoTarget === 'avatar'
+      ? Boolean(avatar.url || accountProfile.photoUri)
+      : Boolean(cover.url);
 
   return (
     <View style={styles.page}>
@@ -487,8 +507,9 @@ export default function LandlordProfileScreen() {
             fallbackAvatarUrl={accountProfile.photoUri}
             coverUrl={cover.url}
             coverBusy={coverBusy}
-            onPressCoverCamera={() => setShowCoverOptions(true)}
-            onPressAvatarCamera={() => navigate(routes.landlordProfileEdit)}
+            avatarBusy={avatarBusy}
+            onPressCoverPhoto={() => setPhotoTarget('cover')}
+            onPressAvatar={() => setPhotoTarget('avatar')}
             onPressEditProfile={() => navigate(routes.landlordProfileEdit)}
             badge={
               <View style={[styles.roleBadge, verificationTone.badge]}>
@@ -502,6 +523,17 @@ export default function LandlordProfileScreen() {
                 </Text>
               </View>
             }
+            infoItems={[
+              { label: 'Account', value: 'Landlord' },
+              {
+                label: 'Standing',
+                value: standing.loading
+                  ? 'Checking…'
+                  : suspended
+                    ? 'Suspended'
+                    : 'Active',
+              },
+            ]}
           />
 
           {/* ACCOUNT SETTINGS */}
@@ -544,68 +576,23 @@ export default function LandlordProfileScreen() {
         <LandlordBottomBar active="profile" />
       </View>
 
-      {/* COVER PHOTO OPTIONS */}
-      <Modal
-        visible={showCoverOptions}
-        transparent
-        animationType="fade"
-        onRequestClose={() =>
-          setShowCoverOptions(false)
+      <PhotoManagerModal
+        visible={photoTarget !== null}
+        title={photoTarget === 'avatar' ? 'Profile Photo' : 'Cover Photo'}
+        description={
+          photoTarget === 'avatar'
+            ? 'Choose a clear square photo for your profile picture.'
+            : 'Choose a landscape photo for your profile background.'
         }
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalIcon}>
-              <Ionicons
-                name="image-outline"
-                size={25}
-                color="#BF7E46"
-              />
-            </View>
-
-            <Text style={styles.modalTitle}>
-              Cover Photo
-            </Text>
-
-            <Text style={styles.modalDescription}>
-              Personalize your profile with a cover photo.
-            </Text>
-
-            <Pressable
-              style={styles.primaryButton}
-              onPress={() => void handleCoverUpload()}
-            >
-              <Text style={styles.primaryButtonText}>
-                {cover.url
-                  ? 'Replace Photo'
-                  : 'Choose Photo'}
-              </Text>
-            </Pressable>
-
-            {cover.url ? (
-              <Pressable
-                style={styles.removeButton}
-                onPress={() => void handleRemoveCover()}
-              >
-                <Text style={styles.removeButtonText}>
-                  Remove Photo
-                </Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              style={styles.cancelButton}
-              onPress={() =>
-                setShowCoverOptions(false)
-              }
-            >
-              <Text style={styles.cancelButtonText}>
-                Cancel
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+        busy={avatarBusy || coverBusy}
+        hasPhoto={hasTargetPhoto}
+        onChoose={() => {
+          const target = photoTarget;
+          if (target) void handlePhotoUpload(target);
+        }}
+        onRemove={() => void handleRemovePhoto()}
+        onClose={() => setPhotoTarget(null)}
+      />
     </View>
   );
 }

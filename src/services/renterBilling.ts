@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { databaseNumber as numberValue, parseMoney } from '@/utils/numeric';
 import { supabase } from '@/backend/config/supabase';
 import type {
   BillLine,
@@ -23,18 +25,17 @@ import { formatDisplayDate, toISODate } from '@/utils/date';
  */
 
 interface DbTenancyRow {
+  security_deposit?: number | string | null;
+  rent_due_day?: number | null;
   id: string;
   landlord_id: string;
   renter_id: string;
   property_id: string;
   room_id: string | null;
   monthly_rent?: number | string | null;
-  rent?: number | string | null;
   status: string;
   lease_start?: string | null;
-  start_date?: string | null;
   lease_end?: string | null;
-  end_date?: string | null;
   created_at: string;
 }
 
@@ -63,8 +64,6 @@ interface DbBillRow {
   due_date: string;
   billing_period_start?: string | null;
   billing_period_end?: string | null;
-  period_start?: string | null;
-  period_end?: string | null;
   status: string;
   created_at: string;
 }
@@ -73,11 +72,9 @@ interface DbPaymentRow {
   id: string;
   tenancy_id: string;
   bill_id?: string | null;
-  rent_bill_id?: string | null;
   amount: number | string;
   method: string | null;
   reference_number?: string | null;
-  reference?: string | null;
   status: string;
   paid_at: string | null;
   created_at: string;
@@ -96,10 +93,8 @@ interface DbSharedExpenseRow {
   category: string;
   description: string;
   total_amount?: number | string | null;
-  amount?: number | string | null;
   bill_date?: string | null;
   due_date?: string | null;
-  incurred_on?: string | null;
 }
 
 export interface RenterTenancy extends Tenancy {
@@ -116,7 +111,7 @@ export interface RenterBillingSnapshot {
   transactions: PaymentTransaction[];
   records: PaymentRecord[];
   reminders: Reminder[];
-  outstanding: { billId: string; amount: number; dueDate: string }[];
+  outstanding: { billId: string; tenancyId: string; amount: number; dueDate: string }[];
 }
 
 const EMPTY_BILLING: RenterBillingSnapshot = {
@@ -130,10 +125,6 @@ const EMPTY_BILLING: RenterBillingSnapshot = {
   outstanding: [],
 };
 
-function numberValue(value: unknown, fallback = 0): number {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
 
 function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -193,10 +184,14 @@ export async function fetchRenterTenancy(renterId: string): Promise<RenterTenanc
   const row = await loadActiveTenancy(renterId);
   if (!row) return null;
 
-  const [{ data: property }, { data: room }] = await Promise.all([
+  return tenancyFromRow(row);
+}
+
+async function tenancyFromRow(row: DbTenancyRow): Promise<RenterTenancy> {
+  const [{ data: property, error: propertyError }, { data: room, error: roomError }] = await Promise.all([
     supabase
       .from('properties')
-      .select('id, name, address, barangay, city, region, photo_paths, cover_photo_path, photos')
+      .select('id, name, address, barangay, city, region, photo_paths, cover_photo_path')
       .eq('id', row.property_id)
       .maybeSingle<DbPropertyRow>(),
     row.room_id
@@ -205,8 +200,9 @@ export async function fetchRenterTenancy(renterId: string): Promise<RenterTenanc
           .select('id, label')
           .eq('id', row.room_id)
           .maybeSingle<DbRoomRow>()
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
   ]);
+  if (propertyError || roomError) throw new Error(propertyError?.message || roomError?.message);
 
   return {
     id: row.id,
@@ -215,12 +211,12 @@ export async function fetchRenterTenancy(renterId: string): Promise<RenterTenanc
     propertyName: (property?.name ?? 'Your home').trim(),
     unitLabel: (room?.label ?? 'Room').trim(),
     address: addressOf(property),
-    monthlyRent: numberValue(row.monthly_rent ?? row.rent),
-    leaseStartedAt: row.lease_start ?? row.start_date ?? toISODate(new Date(row.created_at)),
-    leaseEndsAt: row.lease_end ?? row.end_date ?? '',
+    monthlyRent: numberValue(row.monthly_rent),
+    leaseStartedAt: row.lease_start ?? toISODate(new Date(row.created_at)),
+    leaseEndsAt: row.lease_end ?? '',
     status: 'Active',
-    rentDueDay: undefined,
-    depositHeld: undefined,
+    rentDueDay: row.rent_due_day ?? undefined,
+    depositHeld: row.security_deposit == null ? undefined : numberValue(row.security_deposit),
     imageUri: propertyPhotos(property)[0],
   };
 }
@@ -267,7 +263,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
 
   const paidByBill = new Map<string, number>();
   for (const payment of payments) {
-    const billId = payment.bill_id ?? payment.rent_bill_id;
+    const billId = payment.bill_id;
     if (payment.status !== 'confirmed' || !billId) continue;
     paidByBill.set(
       billId,
@@ -289,12 +285,12 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
   for (const bill of openBillRows) {
     const remaining = remainingByBill.get(bill.id) ?? 0;
     if (remaining <= 0) continue;
-    outstanding.push({ billId: bill.id, amount: remaining, dueDate: bill.due_date });
+    outstanding.push({ tenancyId: bill.tenancy_id, billId: bill.id, amount: remaining, dueDate: bill.due_date });
     lines.push({
       id: bill.id,
       label: 'Monthly rent',
       amount: remaining,
-      meta: `${monthLabel(bill.billing_period_start ?? bill.period_start ?? bill.due_date)} · Due ${formatDisplayDate(bill.due_date)}`,
+      meta: `${monthLabel(bill.billing_period_start ?? bill.due_date)} · Due ${formatDisplayDate(bill.due_date)}`,
     });
   }
 
@@ -302,13 +298,13 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
     for (const allocation of allocations) {
       if (allocation.tenancy_id !== activeRow.id) continue;
       const expense = expenseById.get(allocation.expense_id);
-      if (!expense) continue;
-      const expDate = expense.bill_date ?? expense.due_date ?? expense.incurred_on ?? toISODate(new Date());
+      if (!expense) throw new Error('A shared bill could not be loaded. Refresh your billing details.');
+      const expDate = expense.bill_date ?? expense.due_date;
       lines.push({
         id: allocation.id,
         label: expense.category || 'Shared expense',
         amount: numberValue(allocation.amount),
-        meta: `${monthLabel(expDate)} · Shared at ${formatDisplayDate(expDate)}`,
+        meta: expDate ? `${monthLabel(expDate)} · Shared at ${formatDisplayDate(expDate)}` : 'Shared expense',
       });
     }
   }
@@ -327,39 +323,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
         ? 'Due soon'
         : 'Unpaid';
 
-  const activeTenancyRow = activeRow;
-  let tenancy: RenterTenancy | null = null;
-  if (activeTenancyRow) {
-    const [{ data: property }, { data: room }] = await Promise.all([
-      supabase
-        .from('properties')
-        .select('id, name, address, barangay, city, region, photo_paths, cover_photo_path, photos')
-        .eq('id', activeTenancyRow.property_id)
-        .maybeSingle<DbPropertyRow>(),
-      activeTenancyRow.room_id
-        ? supabase
-            .from('rooms')
-            .select('id, label')
-            .eq('id', activeTenancyRow.room_id)
-            .maybeSingle<DbRoomRow>()
-        : Promise.resolve({ data: null }),
-    ]);
-    tenancy = {
-      id: activeTenancyRow.id,
-      propertyId: activeTenancyRow.property_id,
-      roomId: activeTenancyRow.room_id,
-      propertyName: (property?.name ?? 'Your home').trim(),
-      unitLabel: (room?.label ?? 'Room').trim(),
-      address: addressOf(property),
-      monthlyRent: numberValue(activeTenancyRow.monthly_rent ?? activeTenancyRow.rent),
-      leaseStartedAt: activeTenancyRow.lease_start ?? activeTenancyRow.start_date ?? toISODate(new Date(activeTenancyRow.created_at)),
-      leaseEndsAt: activeTenancyRow.lease_end ?? activeTenancyRow.end_date ?? '',
-      status: 'Active',
-      rentDueDay: undefined,
-      depositHeld: undefined,
-      imageUri: propertyPhotos(property)[0],
-    };
-  }
+  const tenancy = activeRow ? await tenancyFromRow(activeRow) : null;
 
   const billById = new Map(bills.map((bill) => [bill.id, bill]));
   const transactions: PaymentTransaction[] = [];
@@ -367,10 +331,10 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
 
   for (const payment of payments) {
     if (payment.status !== 'confirmed') continue;
-    const billId = payment.bill_id ?? payment.rent_bill_id;
+    const billId = payment.bill_id;
     const bill = billId ? billById.get(billId) : undefined;
     const period = monthLabel(
-      bill?.billing_period_start ?? bill?.period_start ?? bill?.due_date ?? payment.created_at,
+      bill?.billing_period_start ?? bill?.due_date ?? payment.created_at,
     );
     const paidDate = toISODate(new Date(payment.paid_at ?? payment.created_at));
     const method = payment.method?.trim() || 'Payment';
@@ -382,8 +346,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       breakdown: bill ? `Rent for ${period}` : `Payment for ${period}`,
       timestampLabel: formatDisplayDate(paidDate),
       reference:
-        (payment.reference_number ?? payment.reference)?.trim() ||
-        `${method} · Ref: ${payment.id.slice(0, 8).toUpperCase()}`,
+        payment.reference_number?.trim() || 'No reference recorded',
       method,
       status: 'Paid',
     });
@@ -403,7 +366,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
       id: `bill-${item.billId}`,
       title: 'Rent due',
       detail: `₱${numberValue(item.amount).toLocaleString('en-PH')} · ${monthLabel(
-        bill?.billing_period_start ?? bill?.period_start ?? item.dueDate,
+        bill?.billing_period_start ?? item.dueDate,
       )}`,
       date: item.dueDate,
       status: item.dueDate < today ? 'Unpaid' : 'Scheduled',
@@ -460,9 +423,10 @@ export async function submitRentPayment(input: {
   amount: number;
   method: string;
 }): Promise<void> {
+  if (!(parseMoney(String(input.amount)) > 0)) throw new Error('Invalid amount.');
   const { error } = await supabase.from('payments').insert({
     tenancy_id: input.tenancyId,
-    rent_bill_id: input.billId,
+    bill_id: input.billId,
     amount: input.amount,
     method: input.method.trim() || null,
     status: 'pending',
@@ -477,12 +441,13 @@ export async function submitRentPayment(input: {
 export async function submitOutstandingPayments(input: {
   tenancyId: string;
   method: string;
-  outstanding: { billId: string; amount: number }[];
+  outstanding: { billId: string; tenancyId: string; amount: number }[];
 }): Promise<number> {
   if (input.outstanding.length === 0) return 0;
+  if (input.outstanding.some(item => !(parseMoney(String(item.amount)) > 0))) throw new Error('Invalid amount.');
   const rows = input.outstanding.map((item) => ({
-    tenancy_id: input.tenancyId,
-    rent_bill_id: item.billId,
+    tenancy_id: item.tenancyId,
+    bill_id: item.billId,
     amount: item.amount,
     method: input.method.trim() || null,
     status: 'pending',
@@ -499,7 +464,7 @@ export interface RenterBillingState extends RenterBillingSnapshot {
 }
 
 /** Shared hook: one fetch feeds the dashboard, bills, payments and tenancy. */
-export function useRenterBillingState(): RenterBillingState {
+export function useRenterBillingState(tenancyOnly = false): RenterBillingState {
   const { session } = useAuthSession();
   const renterId = session?.user.id ?? null;
   const [revision, setRevision] = useState(0);
@@ -511,6 +476,7 @@ export function useRenterBillingState(): RenterBillingState {
   }>({ ownerId: null, revision: -1, snapshot: EMPTY_BILLING, error: null });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
+  useFocusEffect(useCallback(() => { if (renterId) reload(); }, [reload, renterId]));
 
   useEffect(() => {
     let active = true;
@@ -519,7 +485,7 @@ export function useRenterBillingState(): RenterBillingState {
         active = false;
       };
     }
-    void fetchRenterBilling(renterId)
+    void (tenancyOnly ? fetchRenterTenancy(renterId).then(tenancy => ({ ...EMPTY_BILLING, tenancy })) : fetchRenterBilling(renterId))
       .then((next) => {
         if (!active) return;
         setResult({ ownerId: renterId, revision, snapshot: next, error: null });
@@ -536,12 +502,12 @@ export function useRenterBillingState(): RenterBillingState {
     return () => {
       active = false;
     };
-  }, [renterId, revision]);
+  }, [renterId, revision, tenancyOnly]);
 
   const fresh = result.ownerId === renterId && result.revision === revision;
 
   return {
-    ...(renterId ? result.snapshot : EMPTY_BILLING),
+    ...(renterId && result.ownerId === renterId ? result.snapshot : EMPTY_BILLING),
     loading: renterId ? !fresh : false,
     error: renterId && fresh ? result.error : null,
     reload,

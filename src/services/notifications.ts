@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/backend/config/supabase';
 import type { AppNotification, NotificationAction, NotificationCategory } from '@/data/types';
@@ -69,7 +70,9 @@ function mapRow(row: DbNotificationRow): AppNotification {
     description: row.description,
     statusLabel: row.status_label ?? undefined,
     actionLabel: actionLabelFor(category),
-    action: actionFor(category),
+    action: category === 'request'
+      ? { kind: 'request', requestId: /^request-([\da-f-]{36})-(?:approved|rejected|submitted)$/i.exec(row.id)?.[1] }
+      : actionFor(category),
     read: row.is_read,
   };
 }
@@ -101,6 +104,12 @@ export function useNotificationsState(): {
   }>({ ownerId: null, revision: -1, notifications: [], error: null });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
+  useFocusEffect(useCallback(() => {
+    if (!renterId) return;
+    reload();
+    const timer = setInterval(reload, 30000);
+    return () => clearInterval(timer);
+  }, [reload, renterId]));
 
   useEffect(() => {
     let active = true;
@@ -131,7 +140,7 @@ export function useNotificationsState(): {
   const fresh = result.ownerId === renterId && result.revision === revision;
 
   return {
-    notifications: renterId ? result.notifications : [],
+    notifications: renterId && result.ownerId === renterId ? result.notifications : [],
     loading: renterId ? !fresh : false,
     error: renterId && fresh ? result.error : null,
     reload,
@@ -191,7 +200,7 @@ export async function addNotification(notification: AppNotification): Promise<vo
       is_read: notification.read ?? false,
       created_at: new Date().toISOString(),
     },
-    { onConflict: 'renter_id,id' },
+    { onConflict: 'renter_id,id', ignoreDuplicates: true },
   );
   if (error) throw new Error(error.message || 'Could not save that notification.');
 }

@@ -157,7 +157,7 @@ export function useMaintenanceState(): {
   const fresh = result.ownerId === renterId && result.revision === revision;
 
   return {
-    tickets: renterId ? result.tickets : [],
+    tickets: renterId && result.ownerId === renterId ? result.tickets : [],
     loading: renterId ? !fresh : false,
     error: renterId && fresh ? result.error : null,
     reload,
@@ -275,7 +275,7 @@ export function useLandlordMaintenanceState(): {
   const fresh = result.ownerId === userId && result.revision === revision;
 
   return {
-    tickets: userId ? result.tickets : [],
+    tickets: userId && result.ownerId === userId ? result.tickets : [],
     loading: userId ? !fresh : false,
     error: userId && fresh ? result.error : null,
     reload,
@@ -292,7 +292,7 @@ export async function updateMaintenanceTicketStatus(
       status,
       resolved_at: status === 'completed' ? new Date().toISOString() : null,
     })
-    .eq('id', id);
+    .eq('id', id).select('id').single();
   if (error) throw new Error(error.message || 'Could not update the maintenance ticket.');
 }
 

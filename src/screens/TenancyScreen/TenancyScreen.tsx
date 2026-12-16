@@ -13,7 +13,7 @@ import { goBackOr } from '@/utils/navigation';
 import { routes } from '@/routes';
 
 export default function TenancyScreen() {
-  const { tenancy, loading, error, reload } = useRenterBillingState();
+  const { tenancy, loading, error, reload } = useRenterBillingState(true);
 
   if (loading) {
     return (

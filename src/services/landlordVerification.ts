@@ -1,6 +1,7 @@
 import { supabase } from '@/backend/config/supabase';
 import * as Crypto from 'expo-crypto';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAccountChange } from './auth';
 
 export type LandlordVerificationStatus =
   | 'pending'
@@ -42,6 +43,11 @@ interface VerificationSnapshot {
 }
 
 const verificationCache = new Map<string, VerificationSnapshot>();
+let sessionRevision = 0;
+onAccountChange(() => {
+  sessionRevision++;
+  verificationCache.clear();
+});
 const verificationListeners = new Set<
   (userId: string, snapshot: VerificationSnapshot) => void
 >();
@@ -66,6 +72,7 @@ function publishVerification(userId: string, snapshot: VerificationSnapshot): vo
 export async function getLandlordVerification(
   userId: string
 ): Promise<VerificationSnapshot> {
+  const revision = sessionRevision;
   const { data, error } = await supabase
     .from('landlord_verification_applications')
     .select('status, reviewer_notes')
@@ -79,7 +86,7 @@ export async function getLandlordVerification(
     status: data?.status ?? null,
     reviewerNotes: data?.reviewer_notes ?? null,
   };
-  publishVerification(userId, snapshot);
+  if (revision === sessionRevision) publishVerification(userId, snapshot);
   return snapshot;
 }
 
@@ -90,6 +97,8 @@ export function assertLandlordWriteAccess(userId: string): void {
 }
 
 export function useLandlordVerification(userId: string | undefined) {
+  const request = useRef({ revision: 0 });
+  const [resolvedFor, setResolvedFor] = useState<string>();
   const [status, setStatus] = useState<LandlordVerificationStatus | null>(null);
   const [reviewerNotes, setReviewerNotes] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(userId));
@@ -110,6 +119,7 @@ export function useLandlordVerification(userId: string | undefined) {
   }, [userId]);
 
   const refresh = useCallback(async () => {
+    const revision = ++request.current.revision;
     if (!userId) {
       setStatus(null);
       setReviewerNotes(null);
@@ -122,21 +132,27 @@ export function useLandlordVerification(userId: string | undefined) {
     setError(null);
     try {
       const snapshot = await getLandlordVerification(userId);
+      if (request.current.revision !== revision) return;
       setStatus(snapshot.status);
       setReviewerNotes(snapshot.reviewerNotes);
     } catch (loadError) {
-      setError(verificationError(loadError).message);
+      if (request.current.revision === revision) setError(verificationError(loadError).message);
     } finally {
-      setLoading(false);
+      if (request.current.revision === revision) {
+        setResolvedFor(userId);
+        setLoading(false);
+      }
     }
   }, [userId]);
 
   useEffect(() => {
+    const pending = request.current;
     const timer = setTimeout(() => void refresh(), 0);
-    return () => clearTimeout(timer);
+    return () => { pending.revision++; clearTimeout(timer); };
   }, [refresh]);
 
-  return { status, reviewerNotes, loading, error, refresh };
+  return resolvedFor === userId ? { status, reviewerNotes, loading, error, refresh }
+    : { status: null, reviewerNotes: null, loading: Boolean(userId), error: null, refresh };
 }
 
 function normalizedImageType(mimeType: string | null | undefined): string {

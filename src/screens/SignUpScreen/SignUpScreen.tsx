@@ -210,7 +210,6 @@ export default function SignUpScreen() {
                   valid={phoneValid}
                   helperText={phoneHelper}
                   keyboardType="phone-pad"
-                  maxLength={11}
                   returnKeyType="next"
                 />
 
@@ -299,7 +298,6 @@ export default function SignUpScreen() {
                       error={emergencyContactPhoneError}
                       valid={emergencyContactPhoneValid}
                       keyboardType="phone-pad"
-                      maxLength={11}
                       returnKeyType="done"
                     />
                   </>

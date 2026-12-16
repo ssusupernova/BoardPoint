@@ -31,9 +31,7 @@ import { billStyles } from '../../styles/landlord/bills.styles';
 import { expenseStyles as exp } from '../../styles/landlord/expenses.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-function parseAmount(raw: string): number {
-  return Number(raw.replace(/[₱,\s]/g, ''));
-}
+import { moneyEdit, parseMoney } from '@/utils/numeric';
 
 export default function StatementDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -110,7 +108,7 @@ export default function StatementDetailScreen() {
     setCorrError(null);
     const label = corrLabel.trim();
     const reason = corrReason.trim();
-    const amount = parseAmount(corrAmount);
+    const amount = parseMoney(corrAmount, true);
     if (!label) return setCorrError('Enter a short label for the correction.');
     if (!Number.isFinite(amount) || amount === 0) {
       return setCorrError('Enter an amount other than ₱0 (use a minus to credit the tenant).');
@@ -417,7 +415,7 @@ export default function StatementDetailScreen() {
                   <TextInput
                     style={form.input}
                     value={corrAmount}
-                    onChangeText={setCorrAmount}
+                    onChangeText={text => { if (moneyEdit(text, true)) setCorrAmount(text); }}
                     keyboardType="numbers-and-punctuation"
                     placeholder="0.00"
                     placeholderTextColor={LANDLORD_THEME.textMuted}

@@ -1,10 +1,11 @@
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
 import { PaymentStatusBadge } from '@/components/landlord/payment/PaymentStatusBadge';
 import { landlordPaymentDetails } from '@/routes';
 import {
   toPaymentRecords,
   useLandlordData,
+  useLandlordDataReady,
   type PaymentStatusFilter,
 } from '@/services/landlordData';
 import { formatPeso } from '@/utils/currency';
@@ -19,12 +20,12 @@ import { billStyles } from '../../styles/landlord/bills.styles';
 import { paymentStyles as pay } from '../../styles/landlord/payments.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-const STATUS_FILTERS: PaymentStatusFilter[] = [
-  'All',
-  'Unpaid',
-  'Partially Paid',
-  'Paid',
-  'Overdue',
+const STATUS_FILTER_OPTIONS: { label: string; value: PaymentStatusFilter }[] = [
+  { label: 'All statuses', value: 'All' },
+  { label: 'Unpaid', value: 'Unpaid' },
+  { label: 'Partially Paid', value: 'Partially Paid' },
+  { label: 'Paid', value: 'Paid' },
+  { label: 'Overdue', value: 'Overdue' },
 ];
 
 export default function PaymentRecordsScreen() {
@@ -41,6 +42,8 @@ export default function PaymentRecordsScreen() {
     [data, propertyId, status, search]
   );
 
+  const ready = useLandlordDataReady();
+  if (!ready) return <View style={styles.root}><LandlordBottomBar active="finances" /></View>;
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
@@ -97,31 +100,26 @@ export default function PaymentRecordsScreen() {
             ) : null}
           </View>
 
-          {/* Status filter */}
-          <Text style={pay.selectorLabel}>STATUS</Text>
-          <View style={pay.chipsRow}>
-            {STATUS_FILTERS.map((option) => (
-              <FilterChip
-                key={option}
-                label={option}
-                active={status === option}
-                onPress={() => setStatus(option)}
-              />
-            ))}
-          </View>
-
-          {/* Property filter */}
-          <Text style={pay.selectorLabel}>PROPERTY</Text>
-          <View style={pay.chipsRow}>
-            <FilterChip label="All" active={propertyId === null} onPress={() => setPropertyId(null)} />
-            {data.properties.map((property) => (
-              <FilterChip
-                key={property.id}
-                label={property.name}
-                active={propertyId === property.id}
-                onPress={() => setPropertyId(property.id)}
-              />
-            ))}
+          {/* Compact filters */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <CompactSelectField
+              label="Status"
+              value={status}
+              options={STATUS_FILTER_OPTIONS}
+              onSelect={(value) => setStatus(value as PaymentStatusFilter)}
+            />
+            <CompactSelectField
+              label="Property"
+              value={propertyId ?? 'all'}
+              options={[
+                { label: 'All properties', value: 'all' },
+                ...data.properties.map((property) => ({
+                  label: property.name,
+                  value: property.id,
+                })),
+              ]}
+              onSelect={(value) => setPropertyId(value === 'all' ? null : value)}
+            />
           </View>
 
           <Text style={pay.countLine}>

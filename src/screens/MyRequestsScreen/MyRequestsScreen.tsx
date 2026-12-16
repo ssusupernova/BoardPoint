@@ -1,5 +1,5 @@
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
@@ -7,10 +7,7 @@ import { RequestCard } from '@/components/renter/rooms/RequestCard/RequestCard';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import type { RentalRequest } from '@/data/renter';
 import { routes } from '@/routes';
-import { useAuthSession } from '@/services/auth';
-import { RentalRequestError, withdrawRentalRequest } from '@/services/landlordData';
 import {
-  activeRequests,
   cancelRentalRequest,
   isVerifiedRenter,
   useRentalRequestsState,
@@ -26,19 +23,12 @@ import { goBackOr } from '@/utils/navigation';
  */
 export default function MyRequestsScreen() {
   const router = useRouter();
-  const { session } = useAuthSession();
-  const { requests, ready } = useRentalRequestsState();
-  const renterId = session?.user.id ?? null;
-
-  const list = activeRequests(requests);
+  const { requestId } = useLocalSearchParams<{ requestId?: string }>();
+  const { requests, ready, error, reload } = useRentalRequestsState();
+  const list = requestId ? requests.filter(r => r.id === requestId) : requests;
   const verified = isVerifiedRenter(requests);
 
   async function withdraw(request: RentalRequest): Promise<void> {
-    try {
-      if (renterId) await withdrawRentalRequest(renterId, request.id);
-    } catch (error) {
-      if (!(error instanceof RentalRequestError)) throw error;
-    }
     await cancelRentalRequest(request.id);
   }
 
@@ -69,14 +59,16 @@ export default function MyRequestsScreen() {
         onBack={() => goBackOr(routes.renterDashboard)}
       />
 
-      {!ready ? (
+      {error ? <View style={styles.empty}>
+        <Text accessibilityRole="alert">{error}</Text><OutlineButton label="Retry" onPress={() => void reload()} />
+      </View> : !ready ? (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} />
           <Text style={styles.loadingText}>Loading your requests…</Text>
         </View>
       ) : list.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No requests yet</Text>
+          <Text style={styles.emptyTitle}>{requestId ? 'Request unavailable' : 'No requests yet'}</Text>
           <Text style={styles.emptyText}>
             Browse rooms matched to your preferences and send your first request.
           </Text>

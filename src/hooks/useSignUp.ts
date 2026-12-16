@@ -138,11 +138,11 @@ export function useSignUp(role: SignUpRole) {
   );
 
   const setPhone = useCallback((value: string) => {
-    setPhoneState(sanitizePhPhoneInput(value));
+    setPhoneState(previous => sanitizePhPhoneInput(value, previous));
   }, []);
 
   const setEmergencyContactPhone = useCallback((value: string) => {
-    setEmergencyContactPhoneState(sanitizePhPhoneInput(value));
+    setEmergencyContactPhoneState(previous => sanitizePhPhoneInput(value, previous));
   }, []);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { countEdit } from '@/utils/numeric';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -46,6 +47,8 @@ export default function RentalRequestSummaryScreen() {
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [moveInDate, setMoveInDate] = useState<string>(defaultMoveInIso);
+  const [occupants, setOccupants] = useState('1');
+  const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -54,7 +57,7 @@ export default function RentalRequestSummaryScreen() {
     let active = true;
     void loadChecklist(renterId)
       .then((saved) => {
-        if (active && saved?.moveInDate) {
+        if (active && saved?.moveInDate && saved.moveInDate >= toISODate(new Date())) {
           setMoveInDate(saved.moveInDate);
         }
       })
@@ -86,15 +89,13 @@ export default function RentalRequestSummaryScreen() {
   }, [id]);
 
   const handleSubmit = async () => {
-    if (!listing || !renterId || submitting) return;
+    if (!listing || listing.id !== id || !renterId || submitting) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
       await submitRentalRequest({
         roomId: listing.id,
-        roomTitle: listing.roomLabel ?? 'Room',
-        propertyName: listing.propertyName || listing.title,
-        address: listing.area,
+        moveInDate, occupants, message,
         monthlyRent: listing.price,
       });
       router.replace(routes.renterApplications);
@@ -194,6 +195,15 @@ export default function RentalRequestSummaryScreen() {
       <View style={styles.calendarSection}>
         <Text style={styles.sectionLabel}>Preferred move-in date</Text>
         <InlineMoveInCalendar value={moveInDate} onSelect={setMoveInDate} />
+        {!alreadyRequested && <>
+          <Text style={styles.sectionLabel}>Occupants (maximum {listing.maxCapacity})</Text>
+          <TextInput accessibilityLabel="Occupants" value={occupants} keyboardType="number-pad"
+            style={{ padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 12 }}
+            onChangeText={text => { if (countEdit(text, listing.maxCapacity)) setOccupants(text); }} />
+          <Text style={styles.sectionLabel}>Message (optional)</Text>
+          <TextInput accessibilityLabel="Message to landlord" value={message} maxLength={1000} multiline
+            style={{ padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 12 }} onChangeText={setMessage} />
+        </>}
       </View>
 
       <GlassCard tone="strong" style={styles.summaryCard}>

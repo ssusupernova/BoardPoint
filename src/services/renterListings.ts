@@ -12,6 +12,8 @@ import {
 } from '@/services/checklist';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { distanceBetweenKm } from '@/utils/distance';
+import { moderationAllowsDiscovery } from './listingRules';
+import { parseCount, parseMoney } from '@/utils/numeric';
 
 /**
  * Renter listing discovery.
@@ -19,8 +21,7 @@ import { distanceBetweenKm } from '@/utils/distance';
  * Reads published properties and their available rooms from the authoritative
  * relational tables. The hosted schema stores listing photos as `photo_paths`,
  * rent as `monthly_rent`, capacity as `max_capacity` and availability as
- * `availability`; older databases still use `photos`, `rent`, `capacity` and
- * `status`, so every read accepts both shapes.
+ * `availability`.
  */
 
 export const ROOM_CATEGORY_ORDER: RoomCategory[] = [
@@ -59,11 +60,8 @@ interface DbRoomRow {
   room_type: string | null;
   privacy?: string | null;
   monthly_rent?: number | string | null;
-  rent?: number | string | null;
   max_capacity?: number | string | null;
-  capacity?: number | string | null;
   availability?: string | null;
-  status?: string | null;
   furnishings?: string[] | null;
   photo_paths?: string[] | null;
   photos?: string[] | null;
@@ -97,23 +95,16 @@ function propertyPhotos(property: DbPropertyRow): string[] {
 }
 
 function isRoomAvailable(room: DbRoomRow): boolean {
-  const availability = (room.availability ?? room.status ?? '').toLowerCase();
-  return availability === 'available';
+  return room.availability === 'available' && parseCount(String(room.max_capacity)) > 0 &&
+    parseMoney(String(room.monthly_rent)) > 0;
 }
-
-const BLOCKED_MODERATION_STATUSES = new Set([
-  'hidden',
-  'rejected',
-  'suspended',
-  'removed',
-]);
 
 function isPropertyVisible(property: DbPropertyRow): boolean {
   if ((property.listing_status ?? '').toLowerCase() !== 'published') {
     return false;
   }
   const moderation = (property.moderation_status ?? '').trim().toLowerCase();
-  return !BLOCKED_MODERATION_STATUSES.has(moderation);
+  return Boolean(property.landlord_id) && moderationAllowsDiscovery(moderation);
 }
 
 function roomTypeLabel(room: DbRoomRow): RenterListing['roomType'] {
@@ -128,10 +119,7 @@ function privacyLabel(room: DbRoomRow): RenterListing['privacy'] {
 }
 
 function occupancyLabel(room: DbRoomRow): string | undefined {
-  const capacity = Math.max(
-    0,
-    Math.trunc(numberValue(room.max_capacity ?? room.capacity, 0)),
-  );
+  const capacity = Number(room.max_capacity);
   if (capacity <= 0) return undefined;
   return capacity === 1 ? '1 person' : `${capacity} persons`;
 }
@@ -187,6 +175,7 @@ function categoryFor(property: DbPropertyRow, room: DbRoomRow): RoomCategory {
 }
 
 function coordinate(value: unknown): number | null {
+  if (value == null) return null;
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -233,7 +222,8 @@ function mapListing(
     longitude,
     landlordName: contactName || undefined,
     roomType: roomTypeLabel(room),
-    price: numberValue(room.monthly_rent ?? room.rent),
+    price: numberValue(room.monthly_rent),
+    maxCapacity: Number(room.max_capacity),
     distanceKm,
     distanceKnown,
     distanceFromLabel: distanceKnown ? origin?.label : undefined,
@@ -256,6 +246,15 @@ function mapListing(
   };
 }
 
+/** Intersect the RLS-scoped catalog with date-dependent availability. Older
+ * installations only have the manual availability gate until SQL approval. */
+async function availableRooms(): Promise<Set<string> | null> {
+  const { data, error } = await supabase.rpc('boardpoint_available_rooms');
+  if (error?.code === 'PGRST202') return null;
+  if (error) throw new Error(`Could not check room availability: ${error.message}`);
+  return new Set(data.map((row: { room_id: string }) => row.room_id));
+}
+
 export async function fetchPublishedListings(
   origin?: ListingDistanceOrigin | null,
 ): Promise<RenterListing[]> {
@@ -269,12 +268,13 @@ export async function fetchPublishedListings(
     throw new Error(error.message || 'Could not load rooms right now.');
   }
 
+  const eligible = await availableRooms();
   const listings: RenterListing[] = [];
   for (const property of (data ?? []) as DbPropertyRow[]) {
     if (!isPropertyVisible(property)) continue;
     const rooms = Array.isArray(property.rooms) ? property.rooms : [];
     for (const room of rooms) {
-      if (!isRoomAvailable(room)) continue;
+      if (!isRoomAvailable(room) || (eligible && !eligible.has(room.id))) continue;
       listings.push(mapListing(property, room, origin));
     }
   }
@@ -307,12 +307,21 @@ export async function fetchRoomListing(
     throw new Error(propertyError.message || 'Could not load that property.');
   }
   if (!property || !isPropertyVisible(property)) return null;
+  const eligible = await availableRooms();
+  if (eligible && !eligible.has(roomId)) return null;
 
   return mapListing(property, room, origin);
 }
 
 export function isListingAvailable(listing: RenterListing): boolean {
   return listing.available;
+}
+
+/** Free-text discovery does not apply recommendation cutoffs. */
+export function matchesListing(listing: RenterListing, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  return !query || [listing.title, listing.propertyName, listing.roomLabel, listing.addressLine,
+    listing.area, listing.barangayLabel, listing.roomType].some(field => field?.toLowerCase().includes(query));
 }
 
 export interface RenterListingsState {
@@ -417,9 +426,9 @@ export function useRenterListingsState(): RenterListingsState {
   const fresh = result.ownerId === renterId && result.revision === revision;
 
   return {
-    listings: renterId ? result.listings : [],
-    checklist: renterId ? result.checklist : null,
-    hasSavedPreferences: renterId ? result.hasSavedPreferences : false,
+    listings: renterId && result.ownerId === renterId ? result.listings : [],
+    checklist: renterId && result.ownerId === renterId ? result.checklist : null,
+    hasSavedPreferences: renterId && result.ownerId === renterId ? result.hasSavedPreferences : false,
     loading: renterId ? !fresh : false,
     error: renterId && fresh ? result.error : null,
     reload,

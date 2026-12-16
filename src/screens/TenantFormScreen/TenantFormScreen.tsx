@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { moneyEdit, parseMoney } from '@/utils/numeric';
+import { formatPhPhoneForDisplay, isValidPhPhone, PH_PHONE_ERROR, sanitizePhPhoneInput } from '@/utils/phone';
 import {
   ActivityIndicator,
   Alert,
@@ -16,11 +18,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuthSession } from '@/services/auth';
 import {
-  approveTenancy,
   canViewProperty,
   createInquiry,
-  moveInTenant,
   roomAvailability,
+  claimedSlotsOf,
   updateTenancy,
   useLandlordData,
   useLandlordDataReady,
@@ -38,12 +39,21 @@ type Mode = 'Inquiry' | 'Active';
 type FormErrors = {
   fullName?: string;
   email?: string;
+  phone?: string;
+  deposit?: string;
   propertyId?: string;
   roomId?: string;
   monthlyRent?: string;
 };
 
 export default function TenantFormScreen() {
+  const ready = useLandlordDataReady('tenancies');
+  const { tenantId } = useLocalSearchParams<{ tenantId?: string }>();
+  return ready ? <TenantEditor key={tenantId} /> : <ActivityIndicator />;
+}
+
+function TenantEditor() {
+  const submitting = useRef(false);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { session } = useAuthSession();
@@ -52,7 +62,7 @@ export default function TenantFormScreen() {
   const tenantId = Array.isArray(params.tenantId) ? params.tenantId[0] : params.tenantId;
   const isEdit = Boolean(tenantId);
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('tenancies');
   const data = useLandlordData();
   const existing = isEdit ? data.tenants.find((item) => item.id === tenantId) : undefined;
   const properties = data.properties.filter((p) => canViewProperty(p, landlordId));
@@ -60,7 +70,7 @@ export default function TenantFormScreen() {
   const [mode, setMode] = useState<Mode>('Inquiry');
   const [fullName, setFullName] = useState(() => existing?.fullName ?? '');
   const [email, setEmail] = useState(() => existing?.email ?? '');
-  const [phone, setPhone] = useState(() => existing?.phone ?? '');
+  const [phone, setPhone] = useState(() => formatPhPhoneForDisplay(existing?.phone ?? ''));
   const [propertyId, setPropertyId] = useState(
     () => existing?.propertyId ?? properties[0]?.id ?? ''
   );
@@ -80,13 +90,8 @@ export default function TenantFormScreen() {
   const selectedProperty = properties.find((item) => item.id === propertyId);
   const roomOptions = (selectedProperty?.rooms ?? [])
     .filter((room) => {
-      const claimed = data.tenants.filter(
-        (tenant) =>
-          tenant.roomId === room.id &&
-          tenant.id !== tenantId &&
-          (tenant.status === 'Active' || tenant.status === 'Reserved')
-      ).length;
-      return claimed < (room.maxCapacity ?? 1) && roomAvailability(room) !== 'Maintenance';
+      const claimed = claimedSlotsOf(data, room.id, leaseStart || undefined, leaseEnd || undefined, tenantId);
+      return claimed < room.maxCapacity && (room.roomType !== 'Private Room' || !claimed) && roomAvailability(room) === 'Available';
     })
     .map((room) => ({ label: `${room.label} · ₱${room.rent}`, value: room.id }));
 
@@ -94,6 +99,10 @@ export default function TenantFormScreen() {
     const next: FormErrors = {};
     if (!fullName.trim()) next.fullName = 'Full name is required.';
     if (email.trim() && !email.includes('@')) next.email = 'Enter a valid email address.';
+    if (!isEdit && !email.trim()) next.email = 'Enter the registered renter email.';
+    if (phone && !isValidPhPhone(phone)) next.phone = PH_PHONE_ERROR;
+    if (deposit && !(parseMoney(deposit) >= 0)) next.deposit = 'Enter a valid deposit.';
+    if (monthlyRent && !(parseMoney(monthlyRent) > 0)) next.monthlyRent = 'Enter a valid positive rent.';
     if (!isEdit && !propertyId) next.propertyId = 'Choose a property.';
     if (!isEdit && mode === 'Active' && !roomId) {
       next.roomId = 'Active tenants need an assigned room.';
@@ -108,10 +117,12 @@ export default function TenantFormScreen() {
   };
 
   const onSave = async () => {
+    if (submitting.current || (isEdit && !existing)) return;
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
 
+    submitting.current = true;
     setSaving(true);
     try {
       if (isEdit && existing) {
@@ -136,8 +147,12 @@ export default function TenantFormScreen() {
 
       const room = selectedProperty?.rooms.find((item) => item.id === roomId);
       const today = toISODate(new Date());
-      const inquiryId = await createInquiry(
+      await createInquiry(
         {
+          activate: mode === 'Active',
+          leaseStart: leaseStart.trim() || today,
+          leaseEnd: leaseEnd.trim() || undefined,
+          deposit: deposit ? parseMoney(deposit) : undefined,
           fullName: fullName.trim(),
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
@@ -150,27 +165,6 @@ export default function TenantFormScreen() {
       );
 
       if (mode === 'Active' && roomId) {
-        await approveTenancy(
-          inquiryId,
-          {
-            roomId,
-            monthlyRent: monthlyRent ? Number(monthlyRent) : undefined,
-            leaseStart: leaseStart.trim() || today,
-            leaseEnd: leaseEnd.trim() || undefined,
-            deposit: deposit ? Number(deposit) : undefined,
-          },
-          landlordId
-        );
-        await moveInTenant(
-          inquiryId,
-          {
-            moveInAt: today,
-            leaseStart: leaseStart.trim() || today,
-            leaseEnd: leaseEnd.trim() || undefined,
-            deposit: deposit ? Number(deposit) : undefined,
-          },
-          landlordId
-        );
         Alert.alert(
           'Active tenant added',
           'The room is occupied and the first rent bill was generated.'
@@ -185,6 +179,7 @@ export default function TenantFormScreen() {
     } catch (error) {
       Alert.alert('Could not save', toErrorMessage(error));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -305,7 +300,7 @@ export default function TenantFormScreen() {
                         <TextInput
                           style={form.input}
                           value={phone}
-                          onChangeText={setPhone}
+                          onChangeText={value => setPhone(sanitizePhPhoneInput(value, phone))}
                           placeholder="+63 9XX XXX XXXX"
                           placeholderTextColor={LANDLORD_THEME.textMuted}
                           keyboardType="phone-pad"
@@ -314,7 +309,8 @@ export default function TenantFormScreen() {
                       </View>
                     </View>
                     <View style={[form.formGroup, st.rowItem]}>
-                      <Text style={form.fieldLabel}>Email (optional)</Text>
+                      <FieldError error={errors.phone} />
+                      <Text style={form.fieldLabel}>Registered renter email</Text>
                       <View style={[form.field, errors.email ? form.fieldError : null]}>
                         <TextInput
                           style={form.input}
@@ -386,13 +382,13 @@ export default function TenantFormScreen() {
                           style={form.input}
                           value={monthlyRent}
                           onChangeText={(value) => {
-                            setMonthlyRent(value.replace(/[^0-9.]/g, ''));
+                            if (moneyEdit(value)) setMonthlyRent(value);
                             if (errors.monthlyRent)
                               setErrors((prev) => ({ ...prev, monthlyRent: undefined }));
                           }}
                           placeholder="0"
                           placeholderTextColor={LANDLORD_THEME.textMuted}
-                          keyboardType="number-pad"
+                          keyboardType="decimal-pad"
                           accessibilityLabel="Monthly rent in pesos"
                         />
                       </View>
@@ -404,13 +400,14 @@ export default function TenantFormScreen() {
                         <TextInput
                           style={form.input}
                           value={deposit}
-                          onChangeText={(value) => setDeposit(value.replace(/[^0-9.]/g, ''))}
+                          onChangeText={(value) => { if (moneyEdit(value)) setDeposit(value); }}
                           placeholder="Optional"
                           placeholderTextColor={LANDLORD_THEME.textMuted}
-                          keyboardType="number-pad"
+                          keyboardType="decimal-pad"
                           accessibilityLabel="Security deposit in pesos"
                         />
                       </View>
+                      <FieldError error={errors.deposit} />
                     </View>
                   </View>
                   <View style={st.row}>

@@ -47,6 +47,11 @@ interface ProfileDraft {
 
 export default function EditProfileScreen() {
   const { session } = useAuthSession();
+  return session ? <ProfileEditor key={session.user.id} /> : null;
+}
+
+function ProfileEditor() {
+  const { session } = useAuthSession();
   const contact = useRenterContact();
   const avatarUrl = useAvatarUrl(session?.user.id ?? null);
 
@@ -147,7 +152,7 @@ export default function EditProfileScreen() {
         emergencyContactName: emergencyName.trim(),
         emergencyContactPhone: emergencyPhone.trim() ? normalizePhPhoneForStorage(emergencyPhone) : '',
         emergencyContactRelationship: emergencyRelationship.trim(),
-      });
+      }, session.user.id);
       // contact save is silent unless it was the only thing; avoid noisy success.
 
       if (emailChanged) {
@@ -214,7 +219,7 @@ export default function EditProfileScreen() {
           </View>
           <View style={styles.field}>
             <Text style={styles.label}>Mobile number</Text>
-            <TextInput value={mobile} onChangeText={(value) => updateDraft({ mobile: sanitizePhPhoneInput(value) })} onFocus={() => setFocusedField('mobile')} onBlur={() => setFocusedField(null)} placeholder="09XXXXXXXXX" placeholderTextColor={colors.textDisabled} keyboardType="phone-pad" maxLength={11} style={[styles.input, focusedField === 'mobile' && styles.inputFocused, webInputReset]} />
+            <TextInput value={mobile} onChangeText={(value) => updateDraft({ mobile: sanitizePhPhoneInput(value, mobile) })} onFocus={() => setFocusedField('mobile')} onBlur={() => setFocusedField(null)} placeholder="09XXXXXXXXX" placeholderTextColor={colors.textDisabled} keyboardType="phone-pad" style={[styles.input, focusedField === 'mobile' && styles.inputFocused, webInputReset]} />
           </View>
         </View>
       </View>
@@ -262,7 +267,7 @@ export default function EditProfileScreen() {
                   />
                 </View>
               ) : null}
-              <View style={styles.field}><Text style={styles.label}>Contact number</Text><TextInput value={emergencyPhone} onChangeText={(value) => updateDraft({ emergencyPhone: sanitizePhPhoneInput(value) })} onFocus={() => setFocusedField('emergencyPhone')} onBlur={() => setFocusedField(null)} placeholder="09XXXXXXXXX" placeholderTextColor={colors.textDisabled} keyboardType="phone-pad" maxLength={11} style={[styles.input, focusedField === 'emergencyPhone' && styles.inputFocused, webInputReset]} /></View>
+              <View style={styles.field}><Text style={styles.label}>Contact number</Text><TextInput value={emergencyPhone} onChangeText={(value) => updateDraft({ emergencyPhone: sanitizePhPhoneInput(value, emergencyPhone) })} onFocus={() => setFocusedField('emergencyPhone')} onBlur={() => setFocusedField(null)} placeholder="09XXXXXXXXX" placeholderTextColor={colors.textDisabled} keyboardType="phone-pad" style={[styles.input, focusedField === 'emergencyPhone' && styles.inputFocused, webInputReset]} /></View>
             </>
           ) : null}
         </View>

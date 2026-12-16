@@ -1,6 +1,7 @@
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { AllocationBreakdown } from '@/components/landlord/billing/AllocationBreakdown';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { DateField } from '@/components/renter/DateField/DateField';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { landlordExpenseDetails } from '@/routes';
 import {
@@ -21,7 +22,7 @@ import {
 } from '@/services/landlordData';
 import { useAuthSession } from '@/services/auth';
 import { formatPeso } from '@/utils/currency';
-import { formatDisplayDate, formatShortDate, parseISODate, toISODate } from '@/utils/date';
+import { formatDisplayDate, parseISODate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
@@ -44,9 +45,7 @@ import { billStyles } from '../../styles/landlord/bills.styles';
 import { expenseStyles as exp } from '../../styles/landlord/expenses.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-function parseAmount(raw: string): number {
-  return Number(raw.replace(/[₱,\s]/g, ''));
-}
+import { moneyEdit, parseMoney as parseAmount } from '@/utils/numeric';
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -58,6 +57,13 @@ const METHOD_HINTS: Record<AllocationMethod, string> = {
   byOccupancy: 'Shares follow room capacity — bigger rooms pay more.',
   custom: 'Type each tenant’s exact amount; they must add up to the total.',
 };
+
+const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((value) => ({ label: value, value }));
+
+const METHOD_OPTIONS = ALLOCATION_METHODS.map((value) => ({
+  label: ALLOCATION_METHOD_LABELS[value],
+  value,
+}));
 
 export default function AddSharedExpenseScreen() {
   const insets = useSafeAreaInsets();
@@ -320,6 +326,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
     if (start.getTime() > end.getTime()) return 'The period start cannot be after the end.';
     if (!parseISODate(billDate)) return 'Enter a valid bill date (YYYY-MM-DD).';
     if (!parseISODate(dueDate)) return 'Enter a valid due date (YYYY-MM-DD).';
+    if (method === 'custom' && selectedIds.some(id => customAmounts[id] && !Number.isFinite(parseAmount(customAmounts[id])))) return 'Enter a valid amount for each allocation.';
     if (customMismatch) return customMismatch;
     return null;
   };
@@ -417,36 +424,34 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
               </View>
             </View>
 
-            {/* Property */}
-            <Text style={exp.selectorLabel}>PROPERTY</Text>
-            <View style={exp.chipsRow}>
-              {data.properties.map((item) => (
-                <FilterChip
-                  key={item.id}
-                  label={item.name}
-                  active={propertyId === item.id}
-                  onPress={() => changeProperty(item.id)}
-                />
-              ))}
-            </View>
-
-            {/* Category + description */}
+            {/* Expense details */}
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>Expense details</Text>
 
-              <Text style={[form.fieldLabel, { marginTop: 12 }]}>Category</Text>
-              <View style={exp.chipsRow}>
-                {EXPENSE_CATEGORIES.map((option) => (
-                  <FilterChip
-                    key={option}
-                    label={option}
-                    active={category === option}
-                    onPress={() => setCategory(option)}
-                  />
-                ))}
+              <CompactSelectField
+                label="Property"
+                value={propertyId}
+                options={data.properties.map((item) => ({ label: item.name, value: item.id }))}
+                onSelect={changeProperty}
+                placeholder={data.properties.length ? 'Choose a property' : 'No properties yet'}
+                disabled={data.properties.length === 0}
+                fullWidth
+              />
+
+              <View style={[form.formGroup, { marginTop: 12 }]}>
+                <CompactSelectField
+                  label="Category"
+                  value={category}
+                  options={CATEGORY_OPTIONS}
+                  onSelect={(value) => {
+                    setCategory(value as ExpenseCategory);
+                    setFormError(null);
+                  }}
+                  fullWidth
+                />
               </View>
 
-              <View style={[form.formGroup, { marginTop: 14 }]}>
+              <View style={[form.formGroup, { marginTop: 12 }]}>
                 <Text style={form.fieldLabel}>What is this for? (optional)</Text>
                 <View style={form.field}>
                   <TextInput
@@ -460,14 +465,14 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
                 </View>
               </View>
 
-              <View style={form.formGroup}>
+              <View style={[form.formGroup, { marginTop: 12 }]}>
                 <Text style={form.fieldLabel}>Total amount</Text>
                 <View style={form.field}>
                   <Text style={exp.pesoPrefix}>₱</Text>
                   <TextInput
                     style={form.input}
                     value={amountStr}
-                    onChangeText={setAmountStr}
+                    onChangeText={text => { if (moneyEdit(text)) setAmountStr(text); }}
                     keyboardType="decimal-pad"
                     placeholder="0.00"
                     placeholderTextColor={LANDLORD_THEME.textMuted}
@@ -475,115 +480,8 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
                   />
                 </View>
               </View>
-            </View>
 
-            {/* Dates */}
-            <View style={form.sectionCard}>
-              <Text style={form.sectionTitle}>Billing dates</Text>
-
-              <View style={form.formGroup}>
-                <Text style={form.fieldLabel}>Billing period</Text>
-                <View style={exp.dateRow}>
-                  <View style={exp.dateCol}>
-                    <View style={form.field}>
-                      <TextInput
-                        style={form.input}
-                        value={periodStart}
-                        onChangeText={setPeriodStart}
-                        placeholder="YYYY-MM-DD"
-                        placeholderTextColor={LANDLORD_THEME.textMuted}
-                        maxLength={10}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        accessibilityLabel="Period start"
-                      />
-                    </View>
-                  </View>
-                  <View style={exp.dateCol}>
-                    <View style={form.field}>
-                      <TextInput
-                        style={form.input}
-                        value={periodEnd}
-                        onChangeText={setPeriodEnd}
-                        placeholder="YYYY-MM-DD"
-                        placeholderTextColor={LANDLORD_THEME.textMuted}
-                        maxLength={10}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        accessibilityLabel="Period end"
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View style={exp.chipsRow}>
-                  <FilterChip
-                    label="This month"
-                    active={false}
-                    onPress={() => {
-                      const month = currentMonthPeriod();
-                      setPeriodStart(month.start);
-                      setPeriodEnd(month.end);
-                    }}
-                  />
-                </View>
-              </View>
-
-              <View style={form.formGroup}>
-                <Text style={form.fieldLabel}>Bill date &amp; due date</Text>
-                <View style={exp.dateRow}>
-                  <View style={exp.dateCol}>
-                    <View style={form.field}>
-                      <TextInput
-                        style={form.input}
-                        value={billDate}
-                        onChangeText={setBillDate}
-                        placeholder="YYYY-MM-DD"
-                        placeholderTextColor={LANDLORD_THEME.textMuted}
-                        maxLength={10}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        accessibilityLabel="Bill date"
-                      />
-                    </View>
-                  </View>
-                  <View style={exp.dateCol}>
-                    <View style={form.field}>
-                      <TextInput
-                        style={form.input}
-                        value={dueDate}
-                        onChangeText={setDueDate}
-                        placeholder="YYYY-MM-DD"
-                        placeholderTextColor={LANDLORD_THEME.textMuted}
-                        maxLength={10}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        accessibilityLabel="Due date"
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View style={exp.chipsRow}>
-                  <FilterChip
-                    label={`Today · ${formatShortDate(toISODate(new Date()))}`}
-                    active={false}
-                    onPress={() => {
-                      const today = toISODate(new Date());
-                      setBillDate(today);
-                      setDueDate(today);
-                    }}
-                  />
-                  <FilterChip
-                    label="Due in 7 days"
-                    active={false}
-                    onPress={() =>
-                      setDueDate(toISODate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)))
-                    }
-                  />
-                </View>
-              </View>
-
-              {/* Attachment */}
-              <View style={form.formGroup}>
+              <View style={[form.formGroup, { marginTop: 12 }]}>
                 <Text style={form.fieldLabel}>Attach the utility bill (optional)</Text>
                 <View style={exp.attachRow}>
                   {attachUri ? (
@@ -623,22 +521,62 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
               </View>
             </View>
 
+            {/* Dates */}
+            <View style={form.sectionCard}>
+              <Text style={form.sectionTitle}>Billing dates</Text>
+
+              <View style={exp.dateRow}>
+                <View style={exp.dateCol}>
+                  <DateField
+                    label="Period start"
+                    value={periodStart}
+                    onChange={setPeriodStart}
+                    rangeStart={periodStart}
+                    rangeEnd={periodEnd}
+                    showActions
+                  />
+                </View>
+                <View style={exp.dateCol}>
+                  <DateField
+                    label="Period end"
+                    value={periodEnd}
+                    onChange={setPeriodEnd}
+                    rangeStart={periodStart}
+                    rangeEnd={periodEnd}
+                    showActions
+                  />
+                </View>
+              </View>
+
+              <View style={[exp.dateRow, { marginTop: 12 }]}>
+                <View style={exp.dateCol}>
+                  <DateField
+                    label="Bill date"
+                    value={billDate}
+                    onChange={setBillDate}
+                    showActions
+                  />
+                </View>
+                <View style={exp.dateCol}>
+                  <DateField label="Due date" value={dueDate} onChange={setDueDate} showActions />
+                </View>
+              </View>
+            </View>
+
             {/* Allocation */}
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>How to split it</Text>
 
-              <Text style={[form.fieldLabel, { marginTop: 12 }]}>Allocation method</Text>
-              <View style={exp.chipsRow}>
-                {ALLOCATION_METHODS.map((option) => (
-                  <FilterChip
-                    key={option}
-                    label={ALLOCATION_METHOD_LABELS[option]}
-                    active={method === option}
-                    onPress={() => changeMethod(option)}
-                  />
-                ))}
+              <View style={{ marginTop: 12 }}>
+                <CompactSelectField
+                  label="Allocation method"
+                  value={method}
+                  options={METHOD_OPTIONS}
+                  onSelect={(value) => changeMethod(value as AllocationMethod)}
+                  helperText={METHOD_HINTS[method]}
+                  fullWidth
+                />
               </View>
-              <Text style={form.sectionHint}>{METHOD_HINTS[method]}</Text>
 
               <Text style={[form.fieldLabel, { marginTop: 14 }]}>
                 Tenants included ({selected.length}/{eligible.length})
@@ -708,7 +646,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
                           style={exp.customAmountInput}
                           value={customAmounts[tenant.id] ?? ''}
                           onChangeText={(text) =>
-                            setCustomAmounts((prev) => ({ ...prev, [tenant.id]: text }))
+                            moneyEdit(text) && setCustomAmounts((prev) => ({ ...prev, [tenant.id]: text }))
                           }
                           keyboardType="decimal-pad"
                           placeholder="0.00"

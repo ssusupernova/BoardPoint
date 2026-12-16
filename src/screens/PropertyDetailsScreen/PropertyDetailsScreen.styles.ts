@@ -312,4 +312,65 @@ export const propertyDetailsStyles = StyleSheet.create({
     fontWeight: '700',
     color: LANDLORD_THEME.primaryDark,
   },
+  roomRow: {
+    paddingRight: 34,
+  },
+  roomRowPressed: {
+    backgroundColor: LANDLORD_THEME.surfacePressed,
+  },
+  roomRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  roomRowTitle: {
+    flex: 1,
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: LANDLORD_THEME.textPrimary,
+  },
+  roomStatus: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  roomStatusOccupied: {
+    backgroundColor: LANDLORD_THEME.badgePeachBg,
+  },
+  roomStatusAvailable: {
+    backgroundColor: LANDLORD_THEME.borderSubtle,
+  },
+  roomStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  roomStatusTextOccupied: {
+    color: LANDLORD_THEME.badgePeachText,
+  },
+  roomStatusTextAvailable: {
+    color: LANDLORD_THEME.textSecondary,
+  },
+  roomMeta: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: LANDLORD_THEME.textSecondary,
+    marginTop: 3,
+  },
+  roomChevron: {
+    position: 'absolute',
+    right: 12,
+    top: '50%',
+    marginTop: -9,
+  },
+  photoRow: {
+    gap: 10,
+    paddingVertical: 2,
+  },
+  photo: {
+    width: 156,
+    height: 112,
+    borderRadius: 14,
+    backgroundColor: LANDLORD_THEME.borderSubtle,
+  },
 });

@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Modal,
   Pressable,
+  StyleSheet,
   ScrollView,
   Text,
   TextInput,
@@ -11,15 +14,21 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { useAuthSession } from '@/services/auth';
 import {
   canViewProperty,
   toPropertyViews,
   useLandlordData,
+  useLandlordDataReady,
   type ListingStatus,
   type PropertyView,
 } from '@/services/landlordData';
-import { landlordPropertyDetails, landlordPropertyForm, routes } from '@/routes';
+import {
+  landlordPropertyDetails,
+  landlordRoomForm,
+  routes,
+} from '@/routes';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
@@ -49,10 +58,24 @@ export default function PropertyListScreen() {
   const { session } = useAuthSession();
   const landlordId = session?.user?.id;
   const data = useLandlordData();
+  const ready = useLandlordDataReady('properties');
 
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>('all');
+  const [roomPickerProperty, setRoomPickerProperty] = useState<PropertyView | null>(null);
+
+  const handleEditRoom = (property: PropertyView) => {
+    if (property.rooms.length === 0) {
+      router.push(landlordRoomForm(undefined, property.id));
+      return;
+    }
+    if (property.rooms.length === 1) {
+      router.push(landlordRoomForm(property.rooms[0].id, property.id));
+      return;
+    }
+    setRoomPickerProperty(property);
+  };
 
   const properties = useMemo(
     () => toPropertyViews(data).filter((property) => canViewProperty(property, landlordId)),
@@ -102,7 +125,7 @@ export default function PropertyListScreen() {
               </View>
             )}
             <View style={st.coverStatus}>
-              <ListingStatusBadge status={property.listingStatus} />
+              <ListingStatusBadge status={property.listingStatus} moderation={property.moderationStatus} />
             </View>
           </View>
 
@@ -139,13 +162,23 @@ export default function PropertyListScreen() {
 
         <View style={st.actionsRow}>
           <Pressable
-            onPress={() => router.push(landlordPropertyForm(property.id))}
+            onPress={() => handleEditRoom(property)}
             style={({ pressed }) => [st.actionButton, pressed && st.actionButtonPressed]}
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${property.name}`}
+            accessibilityLabel={
+              property.rooms.length === 0
+                ? `Add room to ${property.name}`
+                : `Edit room in ${property.name}`
+            }
           >
-            <Ionicons name="create-outline" size={14} color={LANDLORD_THEME.primaryDark} />
-            <Text style={st.actionButtonText}>Edit</Text>
+            <Ionicons
+              name={property.rooms.length === 0 ? 'add-circle-outline' : 'create-outline'}
+              size={14}
+              color={LANDLORD_THEME.primaryDark}
+            />
+            <Text style={st.actionButtonText}>
+              {property.rooms.length === 0 ? 'Add Room' : 'Edit Room'}
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => router.push(landlordPropertyDetails(property.id))}
@@ -165,13 +198,31 @@ export default function PropertyListScreen() {
     );
   };
 
+  if (!ready) {
+    return (
+      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <StatusBar style="dark" />
+        <ActivityIndicator color={LANDLORD_THEME.primaryDark} />
+        <Text style={{ marginTop: 12, color: LANDLORD_THEME.textSecondary }}>
+          Loading properties…
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + 16,
+            paddingBottom: Math.max(insets.bottom, 12) + 104,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -250,55 +301,27 @@ export default function PropertyListScreen() {
             ) : null}
           </View>
 
-          {/* Status filters */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={st.chipsRow}
-          >
-            {STATUS_FILTERS.map((filter) => {
-              const isActive = statusFilter === filter.key;
-              return (
-                <Pressable
-                  key={filter.key}
-                  onPress={() => setStatusFilter(filter.key)}
-                  style={[st.chip, !isActive && st.chipInactive]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={`Filter by ${filter.label}`}
-                >
-                  <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                    {filter.label} ({statusCounts[filter.key] ?? 0})
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {/* Availability filters */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[st.chipsRow, st.chipsRowSpaced]}
-          >
-            {AVAILABILITY_FILTERS.map((filter) => {
-              const isActive = availabilityFilter === filter.key;
-              return (
-                <Pressable
-                  key={filter.key}
-                  onPress={() => setAvailabilityFilter(filter.key)}
-                  style={[st.chip, !isActive && st.chipInactive]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={`Availability: ${filter.label}`}
-                >
-                  <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                    {filter.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          {/* Compact dropdown filters */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+            <CompactSelectField
+              label="Listing status"
+              value={statusFilter}
+              options={STATUS_FILTERS.map((f) => ({
+                label: `${f.label} (${statusCounts[f.key] ?? 0})`,
+                value: f.key,
+              }))}
+              onSelect={(value) => setStatusFilter(value as StatusFilter)}
+            />
+            <CompactSelectField
+              label="Availability"
+              value={availabilityFilter}
+              options={AVAILABILITY_FILTERS.map((f) => ({
+                label: f.label,
+                value: f.key,
+              }))}
+              onSelect={(value) => setAvailabilityFilter(value as AvailabilityFilter)}
+            />
+          </View>
 
           {/* Cards */}
           <View style={st.listContainer}>
@@ -333,6 +356,63 @@ export default function PropertyListScreen() {
       </ScrollView>
 
       <LandlordBottomBar active="properties" />
+
+      <Modal
+        visible={roomPickerProperty !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRoomPickerProperty(null)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(74, 52, 37, 0.38)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 20,
+          }}
+        >
+          <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Cancel room selection" accessibilityRole="button" onPress={() => setRoomPickerProperty(null)} />
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 360,
+              backgroundColor: LANDLORD_THEME.surface,
+              borderRadius: 20,
+              padding: 18,
+              gap: 10,
+            }}
+          >
+            <Text style={styles.greetingTitle}>
+              Select room to edit
+            </Text>
+            <Text style={styles.greetingSubtitle}>
+              {roomPickerProperty?.name}
+            </Text>
+            <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
+              {(roomPickerProperty?.rooms ?? []).map((room) => (
+                <Pressable
+                  key={room.id}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const propId = roomPickerProperty?.id;
+                    setRoomPickerProperty(null);
+                    if (propId) router.push(landlordRoomForm(room.id, propId));
+                  }}
+                  style={({ pressed }) => [
+                    st.actionButton,
+                    { justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 12 },
+                    pressed && st.actionButtonPressed,
+                  ]}
+                >
+                  <Text style={st.actionButtonText}>{room.label}</Text>
+                  <Ionicons name="chevron-forward" size={14} color={LANDLORD_THEME.primaryDark} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

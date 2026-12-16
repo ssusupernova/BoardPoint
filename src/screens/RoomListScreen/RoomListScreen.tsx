@@ -18,6 +18,8 @@ import {
   roomAvailability,
   useLandlordData,
   useLandlordDataReady,
+  activeOccupantsOf,
+  effectiveRoom,
   type LandlordRoom,
   type RoomAvailability,
   type RoomType,
@@ -71,7 +73,8 @@ export default function RoomListScreen() {
     ? params.propertyId[0]
     : params.propertyId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('properties');
+  const tenantsReady = useLandlordDataReady('tenancies');
   const data = useLandlordData();
 
   const [query, setQuery] = useState('');
@@ -82,7 +85,9 @@ export default function RoomListScreen() {
 
   const properties = useMemo(
     () =>
-      toOwnedProperties(data, landlordId),
+      toOwnedProperties(data, landlordId).map(property => ({ ...property,
+        rooms: property.rooms.map(room => effectiveRoom(data, room)),
+      })),
     [data, landlordId]
   );
 
@@ -112,7 +117,8 @@ export default function RoomListScreen() {
   const renderRoomCard = (room: LandlordRoom, propertyName: string) => {
     const availability = roomAvailability(room);
     const occupants =
-      data.tenants.filter((t) => t.roomId === room.id && t.status === 'Active').length;
+      tenantsReady ? activeOccupantsOf(data, room.id)
+        .reduce((sum, t) => sum + (t.occupantCount ?? 1), 0) : '—';
     const cover = listingPhotoPublicUrl(room.photos[0]);
     return (
       <Pressable

@@ -3,7 +3,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
-import { getAuthState, useAuthSession } from '@/services/auth';
+import { getAuthState, onAccountChange, useAuthSession } from '@/services/auth';
 
 export type RenterContact = {
   mobile: string;
@@ -24,6 +24,11 @@ function emit(): void { for (const listener of listeners) listener(); }
 function setContact(next: RenterContact): void { contact = next; emit(); }
 function subscribe(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
 function getSnapshot(): RenterContact { return contact; }
+onAccountChange(() => {
+  loadRevision++;
+  loadedForUserId = null;
+  setContact(EMPTY_CONTACT);
+});
 
 export function useRenterContact(): RenterContact {
   const { session } = useAuthSession();
@@ -33,7 +38,7 @@ export function useRenterContact(): RenterContact {
     if (!userId) { loadedForUserId = null; setContact(EMPTY_CONTACT); return; }
     if (loadedForUserId !== userId) void loadContact(userId);
   }, [userId]);
-  return value;
+  return userId && loadedForUserId === userId ? value : EMPTY_CONTACT;
 }
 
 function emergencySummary(name: string, phone: string, relationship: string): string {
@@ -56,14 +61,17 @@ async function loadContact(userId: string): Promise<void> {
     if (legacy.error) { console.error('Unable to load profile contact details:', legacy.error); return; }
     row = legacy.data;
   } else { row = primary.data; }
-  if (revision !== loadRevision) return;
+  if (revision !== loadRevision || getAuthState().session?.user.id !== userId) return;
   loadedForUserId = userId;
   setContact(row ? contactFromRow(row) : EMPTY_CONTACT);
 }
 
-export async function saveRenterContact(next: RenterContact): Promise<void> {
+export async function saveRenterContact(next: RenterContact, expectedId?: string): Promise<void> {
   const userId = getAuthState().session?.user.id;
   if (!userId) throw new Error('Sign in before updating your profile.');
+  if ((expectedId && expectedId !== userId) || loadedForUserId !== userId) {
+    throw new Error('Load your contact details before saving. Reopen Edit Profile to retry.');
+  }
   const name = next.emergencyContactName.trim();
   const phone = next.emergencyContactPhone.trim();
   const relationship = next.emergencyContactRelationship.trim();
@@ -76,6 +84,7 @@ export async function saveRenterContact(next: RenterContact): Promise<void> {
     const legacy = await supabase.from('profiles').update({ phone: next.mobile.trim(), emergency_contact: summary }).eq('id', userId);
     if (legacy.error) throw legacy.error;
   }
-  loadedForUserId = userId;
+  if (userId !== getAuthState().session?.user.id) return;
+  loadRevision++;
   setContact({ mobile: next.mobile.trim(), emergencyContact: summary, emergencyContactName: name, emergencyContactPhone: phone, emergencyContactRelationship: relationship });
 }

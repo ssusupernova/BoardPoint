@@ -81,6 +81,9 @@ export default function AlertsScreen() {
   const openNotification = (action?: NotificationAction) => {
     if (!action) return;
     switch (action.kind) {
+      case 'request':
+        router.push(action.requestId ? routes.renterRequest(action.requestId) : routes.renterApplications);
+        break;
       case "maintenance":
         router.push(routes.renterMaintenance);
         break;

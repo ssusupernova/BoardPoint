@@ -3,6 +3,7 @@ import { landlordTenantForm, landlordTenantProfile } from '@/routes';
 import {
   toTenantViews,
   useLandlordData,
+  useLandlordDataReady,
   type TenantView,
 } from '@/services/landlordData';
 import { formatPeso } from '@/utils/currency';
@@ -70,6 +71,8 @@ export default function LandlordLeasesScreen() {
       : `Lease ends ${formatDisplayDate(tenant.leaseEnd)}`;
   };
 
+  const ready = useLandlordDataReady('tenancies');
+  if (!ready) return <View style={styles.root}><LandlordBottomBar active="leases" /></View>;
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />

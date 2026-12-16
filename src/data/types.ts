@@ -155,7 +155,7 @@ export type NotificationCategory = 'bills' | 'maintenance' | 'rent' | 'request';
 export type NotificationAction =
   | { kind: 'maintenance' }
   | { kind: 'bills' }
-  | { kind: 'request' }
+  | { kind: 'request'; requestId?: string }
   | { kind: 'receipt'; receiptId: string };
 
 export interface AppNotification {

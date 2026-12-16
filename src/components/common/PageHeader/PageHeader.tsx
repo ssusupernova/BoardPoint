@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { GlassIconButton } from '@/components/glass';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { styles } from './PageHeader.styles';
 
 type Props = {
@@ -17,13 +17,7 @@ export function PageHeader({ title, subtitle, onBack, trailing, centered = false
   return (
     <View style={styles.container}>
       {onBack ? (
-        <GlassIconButton
-          icon="chevron-back"
-          onPress={onBack}
-          accessibilityLabel="Go back"
-          size={44}
-          iconSize={20}
-        />
+        <BackButton onPress={onBack} />
       ) : centered ? (
         <View style={styles.spacer} />
       ) : null}

@@ -1,12 +1,7 @@
-import {
-  useState } from 'react';
-import { Pressable,
-  Text,
-  View
-} from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors
-} from '@/theme';
+import { colors } from '@/theme';
 import { CalendarModal } from '@/components/renter/CalendarModal/CalendarModal';
 import { formatDisplayDate } from '@/utils/date';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
@@ -18,9 +13,24 @@ type Props = {
   value: string | null;
   onChange: (iso: string) => void;
   error?: string;
+  /** Require Apply before committing a date (recommended for forms). */
+  showActions?: boolean;
+  /** Highlights the surrounding billing period inside the calendar. */
+  rangeStart?: string | null;
+  rangeEnd?: string | null;
+  placeholder?: string;
 };
 
-export function DateField({ label, value, onChange, error }: Props) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  error,
+  showActions = false,
+  rangeStart,
+  rangeEnd,
+  placeholder = 'Choose a date',
+}: Props) {
   const [open, setOpen] = useState(false);
   const display = formatDisplayDate(value);
 
@@ -38,7 +48,7 @@ export function DateField({ label, value, onChange, error }: Props) {
         ]}
       >
         <Text style={[styles.value, !value && styles.placeholder]} numberOfLines={1}>
-          {value ? display : 'Choose a date'}
+          {value ? display : placeholder}
         </Text>
         <Ionicons
           name="calendar-outline"
@@ -54,8 +64,10 @@ export function DateField({ label, value, onChange, error }: Props) {
         value={value}
         onSelect={onChange}
         onClose={() => setOpen(false)}
+        showActions={showActions}
+        rangeStart={rangeStart}
+        rangeEnd={rangeEnd}
       />
     </View>
   );
 }
-

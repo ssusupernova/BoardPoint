@@ -10,6 +10,9 @@ export const styles = StyleSheet.create({
     borderColor: colors.glassBorder,
     ...shadows.subtle,
   },
+  cardSurface: {
+    borderRadius: 11,
+  },
   cardPressed: {
     opacity: 0.92,
     transform: [{ scale: 0.985 }],
@@ -33,8 +36,9 @@ export const styles = StyleSheet.create({
   },
   favoriteButton: {
     position: 'absolute',
-    top: 8,
-    right: 8,
+    top: 14,
+    right: 14,
+    zIndex: 2,
     width: 32,
     height: 32,
     borderRadius: 16,

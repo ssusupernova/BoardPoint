@@ -19,10 +19,11 @@ import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, toISODate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { retryLandlordWorkspace } from '@/services/landlordData';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Filter = 'all' | 'unread';
@@ -40,7 +41,9 @@ export default function NotificationsCenterScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const data = useLandlordData();
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('notifications');
+  useFocusEffect(useCallback(() => { void retryLandlordWorkspace(true); }, []));
+  const reportError = (error: Error) => Alert.alert('Read status not saved', error.message);
 
   const [filter, setFilter] = useState<Filter>('all');
   const [todayIso] = useState(() => toISODate(new Date()));
@@ -93,7 +96,7 @@ export default function NotificationsCenterScreen() {
   }
 
   const openItem = (item: NotificationRecord) => {
-    if (!item.read) void markNotificationRead(item.id);
+    if (!item.read) void markNotificationRead(item.id).catch(reportError);
     router.push(landlordNotificationLink(item.link));
   };
 
@@ -164,7 +167,7 @@ export default function NotificationsCenterScreen() {
 
           {unreadCount > 0 ? (
             <Pressable
-              onPress={() => void markAllNotificationsRead()}
+              onPress={() => void markAllNotificationsRead().catch(reportError)}
               style={({ pressed }) => [
                 notif.headerActionBtn,
                 { alignSelf: 'flex-end', marginTop: 10 },

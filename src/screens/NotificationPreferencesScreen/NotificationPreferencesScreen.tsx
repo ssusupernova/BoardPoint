@@ -9,7 +9,8 @@ import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { BoardPointSwitch } from '@/components/ui/BoardPointSwitch/BoardPointSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -36,17 +37,7 @@ export default function NotificationPreferencesScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={notif.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                notif.headerBackBtn,
-                pressed && notif.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton onPress={() => router.back()} />
 
             <View style={notif.headerTextCol}>
               <Text style={notif.headerTitle}>Notification alerts</Text>
