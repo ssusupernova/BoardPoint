@@ -23,6 +23,7 @@ import { useAdminActor } from '@/services/admin/actor';
 import { adminColors, adminRadii, adminType } from '@/theme/admin';
 import type { AdminPreferences, DateRange } from '@/services/admin/types';
 import { PERMISSION_LABELS } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 const AUTO_LOCK_OPTIONS = [
   { value: '15', label: '15 min' },
@@ -340,17 +341,18 @@ const styles = StyleSheet.create({
     backgroundColor: adminColors.cream,
     borderRadius: adminRadii.lg,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     padding: 16,
     gap: 6,
   },
   introTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.3,
   },
   introText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
@@ -363,14 +365,14 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontSize: adminType.heading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
   },
   profileMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   permissionWrap: {
     flexDirection: 'row',
@@ -389,16 +391,17 @@ const styles = StyleSheet.create({
     borderRadius: adminRadii.sm,
     backgroundColor: adminColors.cream,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   toggleLabel: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   toggleDescription: {
+    fontFamily: fonts.regular,
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
@@ -421,14 +424,14 @@ const styles = StyleSheet.create({
   },
   credentialEmail: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   credentialPassword: {
     marginTop: 3,
     fontSize: adminType.small,
     color: adminColors.infoText,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     fontVariant: ['tabular-nums'],
   },
   storageRow: {
@@ -437,7 +440,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     backgroundColor: adminColors.lightBlueSoft,
     borderWidth: 1,
-    borderColor: '#C4E0EF',
+    borderColor: adminColors.infoBorder,
     borderRadius: adminRadii.md,
     padding: 14,
   },
@@ -447,26 +450,26 @@ const styles = StyleSheet.create({
     borderRadius: adminRadii.full,
     backgroundColor: adminColors.surface,
     borderWidth: 1,
-    borderColor: '#C4E0EF',
+    borderColor: adminColors.infoBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   storageTitle: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
   },
   storageText: {
     marginTop: 3,
     fontSize: adminType.tiny,
     color: adminColors.infoText,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     lineHeight: 16,
   },
   hint: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     textAlign: 'center',
   },
 });

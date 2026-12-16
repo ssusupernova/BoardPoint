@@ -21,6 +21,7 @@ import {
 } from '@/theme/admin';
 import { formatDate } from '@/services/admin/format';
 import { AdminButton, type IconName } from './primitives';
+import { fonts } from '@/theme/typography';
 
 /* -------------------------------------------------------------------- screen */
 
@@ -346,11 +347,12 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: adminType.heading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     letterSpacing: -0.2,
   },
   cardSubtitle: {
+    fontFamily: fonts.regular,
     marginTop: 3,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
@@ -367,7 +369,7 @@ const styles = StyleSheet.create({
   },
   cardActionLabel: {
     fontSize: adminType.small,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.primary,
   },
   cardBody: {
@@ -404,7 +406,7 @@ const styles = StyleSheet.create({
   statValue: {
     marginTop: 10,
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
@@ -412,11 +414,12 @@ const styles = StyleSheet.create({
   statLabel: {
     marginTop: 2,
     fontSize: adminType.small,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     color: adminColors.textSecondary,
     lineHeight: 16,
   },
   statHint: {
+    fontFamily: fonts.regular,
     marginTop: 4,
     fontSize: adminType.tiny,
     color: adminColors.textMuted,
@@ -438,11 +441,12 @@ const styles = StyleSheet.create({
   },
   stateTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     textAlign: 'center',
   },
   stateMessage: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     textAlign: 'center',
@@ -484,10 +488,11 @@ const styles = StyleSheet.create({
   },
   timelineTitle: {
     fontSize: adminType.body,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textPrimary,
   },
   timelineDetail: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
@@ -495,7 +500,7 @@ const styles = StyleSheet.create({
   timelineMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textMuted,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   shortcut: {
     flexGrow: 1,
@@ -534,12 +539,12 @@ const styles = StyleSheet.create({
   },
   shortcutBadgeLabel: {
     fontSize: 10,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textInverse,
   },
   shortcutLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textPrimary,
     lineHeight: 15,
   },

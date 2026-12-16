@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { adminColors, adminRadii, adminType, toneStyles, type AdminTone } from '@/theme/admin';
 import type { IconName } from './primitives';
+import { fonts } from '@/theme/typography';
 
 export interface ToastInput {
   tone: AdminTone;
@@ -140,7 +141,7 @@ const styles = StyleSheet.create({
   toastText: {
     flex: 1,
     fontSize: adminType.small,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     lineHeight: 18,
   },
 });

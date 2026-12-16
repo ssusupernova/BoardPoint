@@ -16,6 +16,7 @@ import { adminColors, adminRadii, adminType, toneStyles } from '@/theme/admin';
 import { formatDateTime, formatFileSize } from '@/services/admin/format';
 import type { VerificationDocument } from '@/services/admin/types';
 import { AdminButton, FieldRow, StatusPill, type IconName } from './primitives';
+import { fonts } from '@/theme/typography';
 
 /* ------------------------------------------------------- confirmation sheet */
 
@@ -408,11 +409,12 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     letterSpacing: -0.3,
   },
   sheetDescription: {
+    fontFamily: fonts.regular,
     fontSize: adminType.body,
     color: adminColors.textSecondary,
     lineHeight: 20,
@@ -422,7 +424,7 @@ const styles = StyleSheet.create({
     backgroundColor: adminColors.cream,
     borderRadius: adminRadii.md,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     padding: 14,
   },
   impactRow: {
@@ -435,14 +437,14 @@ const styles = StyleSheet.create({
     fontSize: adminType.small,
     color: adminColors.darkBrown,
     lineHeight: 18,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   fieldWrap: {
     gap: 6,
   },
   fieldLabel: {
     fontSize: adminType.small,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textPrimary,
   },
   requiredMark: {
@@ -450,12 +452,13 @@ const styles = StyleSheet.create({
   },
   fieldLabelStatic: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
   },
   input: {
+    fontFamily: fonts.regular,
     minHeight: 48,
     borderWidth: 1,
     borderColor: adminColors.borderStrong,
@@ -473,9 +476,10 @@ const styles = StyleSheet.create({
   fieldError: {
     fontSize: adminType.small,
     color: adminColors.danger,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   fieldHint: {
+    fontFamily: fonts.regular,
     fontSize: adminType.tiny,
     color: adminColors.textMuted,
   },
@@ -485,7 +489,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     backgroundColor: adminColors.dangerBg,
     borderWidth: 1,
-    borderColor: '#EFCFC9',
+    borderColor: toneStyles.danger.border,
     borderRadius: adminRadii.sm,
     padding: 12,
   },
@@ -493,7 +497,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: adminType.small,
     color: adminColors.danger,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     lineHeight: 18,
   },
   auditNote: {
@@ -502,7 +506,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     backgroundColor: adminColors.lightBlueSoft,
     borderWidth: 1,
-    borderColor: '#C4E0EF',
+    borderColor: adminColors.infoBorder,
     borderRadius: adminRadii.sm,
     padding: 12,
   },
@@ -511,7 +515,7 @@ const styles = StyleSheet.create({
     fontSize: adminType.tiny,
     color: adminColors.infoText,
     lineHeight: 17,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   actions: {
     flexDirection: 'row',
@@ -560,10 +564,11 @@ const styles = StyleSheet.create({
   },
   previewTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   previewText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     textAlign: 'center',
@@ -578,6 +583,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   docNoteText: {
+    fontFamily: fonts.regular,
     flex: 1,
     fontSize: adminType.small,
     color: adminColors.infoText,

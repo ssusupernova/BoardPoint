@@ -16,6 +16,7 @@ import { formatDuration } from '@/services/admin/format';
 import { analyticsSummary, retryAdminStore, useAdminStore } from '@/services/admin';
 import { adminColors, adminRadii, adminType } from '@/theme/admin';
 import type { ListingStatus, ReportStatus, VerificationStatus } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 function hours(value: number | null): string {
   return value === null ? '—' : formatDuration(value);
@@ -378,24 +379,25 @@ const styles = StyleSheet.create({
     backgroundColor: adminColors.cream,
     borderRadius: adminRadii.lg,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     padding: 16,
     gap: 6,
   },
   introTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.3,
   },
   introText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
   },
   subheading: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1.1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -411,18 +413,18 @@ const styles = StyleSheet.create({
   },
   breakLabel: {
     fontSize: adminType.small,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textPrimary,
     flexShrink: 1,
   },
   breakValue: {
     fontSize: adminType.small,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   breakPercent: {
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     color: adminColors.textSecondary,
   },
   rangeRow: {
@@ -441,13 +443,13 @@ const styles = StyleSheet.create({
   },
   adminName: {
     fontSize: adminType.small,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     flexShrink: 1,
   },
   adminMeta: {
     fontSize: adminType.tiny,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     color: adminColors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
@@ -467,7 +469,7 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textSecondary,
   },
   weekRow: {
@@ -478,7 +480,7 @@ const styles = StyleSheet.create({
   weekLabel: {
     width: 56,
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textSecondary,
   },
   weekBars: {
@@ -494,7 +496,7 @@ const styles = StyleSheet.create({
     width: 46,
     textAlign: 'right',
     fontSize: adminType.tiny,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
     fontVariant: ['tabular-nums'],
   },

@@ -30,6 +30,7 @@ import { useAdminActor } from '@/services/admin/actor';
 import { currency, adminColors, adminRadii, adminType, type AdminTone } from '@/theme/admin';
 import type { ReportEvent } from '@/services/admin/types';
 import { REPORT_CATEGORY_LABELS, reportStatusTone } from './index';
+import { fonts } from '@/theme/typography';
 
 type CaseAction = 'findings' | 'resolve' | 'escalate';
 
@@ -573,14 +574,14 @@ const styles = StyleSheet.create({
   },
   headlineTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.4,
   },
   headlineMeta: {
     fontSize: adminType.small,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   headlinePills: {
     flexDirection: 'row',
@@ -609,16 +610,17 @@ const styles = StyleSheet.create({
   },
   resolvedTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   resolvedMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   resolvedNotes: {
+    fontFamily: fonts.regular,
     marginTop: 8,
     fontSize: adminType.small,
     color: adminColors.textPrimary,
@@ -635,12 +637,13 @@ const styles = StyleSheet.create({
   },
   descriptionLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
   },
   descriptionText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.body,
     color: adminColors.textPrimary,
     lineHeight: 21,
@@ -652,6 +655,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   missingText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,

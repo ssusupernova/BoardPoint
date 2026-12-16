@@ -21,6 +21,7 @@ import {
 } from '@/services/admin';
 import { adminColors, adminRadii, adminType, cardShadow } from '@/theme/admin';
 import { Avatar, type IconName } from './primitives';
+import { fonts } from '@/theme/typography';
 
 interface NavItem {
   href: string;
@@ -362,7 +363,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: adminColors.cream,
     borderBottomWidth: 1,
-    borderBottomColor: '#EBCBA8',
+    borderBottomColor: adminColors.creamBorder,
     paddingHorizontal: 12,
     paddingBottom: 10,
     flexDirection: 'row',
@@ -382,7 +383,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconButtonPressed: {
-    backgroundColor: 'rgba(74, 52, 37, 0.08)',
+    backgroundColor: adminColors.pressedTint,
   },
   headerTitleWrap: {
     flex: 1,
@@ -391,13 +392,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.2,
   },
   headerBrand: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1.2,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
   },
   bellBadgeLabel: {
     fontSize: 9.5,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textInverse,
   },
   backdrop: {
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: adminColors.cream,
     borderBottomWidth: 1,
-    borderBottomColor: '#EBCBA8',
+    borderBottomColor: adminColors.creamBorder,
     gap: 16,
   },
   drawerBrandRow: {
@@ -467,13 +468,13 @@ const styles = StyleSheet.create({
   },
   drawerBrand: {
     fontSize: 19,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.3,
   },
   drawerBrandSub: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1.5,
     color: adminColors.textSecondary,
   },
@@ -484,7 +485,7 @@ const styles = StyleSheet.create({
     backgroundColor: adminColors.surface,
     borderRadius: adminRadii.md,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     padding: 10,
   },
   drawerAdminCopy: {
@@ -492,13 +493,13 @@ const styles = StyleSheet.create({
   },
   drawerAdminName: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
   },
   drawerAdminRole: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   drawerList: {
     flex: 1,
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
   drawerItemLabel: {
     flex: 1,
     fontSize: adminType.body,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.darkBrown,
   },
   drawerItemLabelActive: {
@@ -542,7 +543,7 @@ const styles = StyleSheet.create({
     borderRadius: adminRadii.full,
     backgroundColor: adminColors.cream,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -552,7 +553,7 @@ const styles = StyleSheet.create({
   },
   drawerBadgeLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
   },
   drawerBadgeLabelActive: {
@@ -580,7 +581,7 @@ const styles = StyleSheet.create({
   },
   signOutLabel: {
     fontSize: adminType.body,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.darkBrown,
   },
 });

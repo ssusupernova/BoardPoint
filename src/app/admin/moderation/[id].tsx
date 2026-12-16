@@ -29,6 +29,7 @@ import {
 import { useAdminActor } from '@/services/admin/actor';
 import { currency, adminColors, adminRadii, adminType, type AdminTone } from '@/theme/admin';
 import type { FlagKind, ListingStatus, ModerationEvent } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 type ModerationAction = 'flag_suspicious' | 'flag_duplicate' | 'correction' | 'hide' | 'restore';
 
@@ -688,14 +689,14 @@ const styles = StyleSheet.create({
   },
   headlineTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.4,
   },
   headlineMeta: {
     fontSize: adminType.small,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   priceRow: {
     flexDirection: 'row',
@@ -706,13 +707,13 @@ const styles = StyleSheet.create({
   },
   price: {
     fontSize: adminType.heading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     fontVariant: ['tabular-nums'],
   },
   priceUnit: {
     fontSize: adminType.small,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     color: adminColors.textSecondary,
   },
   priceBadges: {
@@ -743,12 +744,13 @@ const styles = StyleSheet.create({
   },
   descriptionLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
   },
   descriptionText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.body,
     color: adminColors.textPrimary,
     lineHeight: 21,
@@ -771,9 +773,10 @@ const styles = StyleSheet.create({
   flagMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   flagReason: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textPrimary,
     lineHeight: 18,
@@ -790,14 +793,14 @@ const styles = StyleSheet.create({
   },
   reportTitle: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   reportMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   ownerPills: {
     flexDirection: 'row',
@@ -806,6 +809,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   missingText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,

@@ -22,6 +22,7 @@ import {
 } from '@/services/admin';
 import { adminColors, adminRadii, adminType, type AdminTone } from '@/theme/admin';
 import type { ReportCategory, ReportStatus } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 type StatusFilter = 'all' | ReportStatus;
 type CategoryFilter = 'all' | ReportCategory;
@@ -241,24 +242,25 @@ const styles = StyleSheet.create({
     backgroundColor: adminColors.cream,
     borderRadius: adminRadii.lg,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     padding: 16,
     gap: 6,
   },
   introTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.3,
   },
   introText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
   },
   resultCount: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -285,14 +287,14 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   rowMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
     lineHeight: 16,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   rowFooter: {
     flexDirection: 'row',
@@ -312,7 +314,7 @@ const styles = StyleSheet.create({
   rowReviewerText: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     flexShrink: 1,
   },
   rowBadges: {
@@ -329,7 +331,7 @@ const styles = StyleSheet.create({
   },
   rowOpenLabel: {
     fontSize: adminType.small,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.primary,
   },
 });

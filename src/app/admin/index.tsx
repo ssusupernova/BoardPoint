@@ -46,6 +46,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { fonts } from '@/theme/typography';
 
 type StatusFilter = 'all' | 'pending' | 'needs_action' | 'completed';
 
@@ -538,14 +539,14 @@ const styles = StyleSheet.create({
   },
   greetingTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.4,
   },
   greetingSubtitle: {
     fontSize: adminType.small,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   greetingChips: {
     flexDirection: 'row',
@@ -579,12 +580,12 @@ const styles = StyleSheet.create({
   searchResultTitle: {
     fontSize: adminType.body,
     color: adminColors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   searchResultMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   shortcutGrid: {
     flexDirection: 'row',
@@ -614,13 +615,13 @@ const styles = StyleSheet.create({
   },
   queueTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   queueMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   queueProgress: {
     gap: 6,
@@ -628,12 +629,12 @@ const styles = StyleSheet.create({
   queueProgressLabel: {
     fontSize: adminType.tiny,
     color: adminColors.textMuted,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   linkRow: {
     fontSize: adminType.body,
     color: adminColors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     backgroundColor: adminColors.surface,
     borderWidth: 1,
     borderColor: adminColors.border,
@@ -642,12 +643,12 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   linkRowTitle: {
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   linkRowMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
 });

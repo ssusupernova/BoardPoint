@@ -30,6 +30,7 @@ import {
 import { useAdminActor } from '@/services/admin/actor';
 import { adminColors, adminRadii, adminType, type AdminTone } from '@/theme/admin';
 import type { LandlordVerificationState } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 type ActionKind = 'suspend' | 'reactivate';
 
@@ -498,14 +499,14 @@ const styles = StyleSheet.create({
   },
   headlineTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.4,
   },
   headlineMeta: {
     fontSize: adminType.small,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   pillRow: {
     flexDirection: 'row',
@@ -516,6 +517,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   actionHint: {
+    fontFamily: fonts.regular,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
     lineHeight: 17,
@@ -536,16 +538,17 @@ const styles = StyleSheet.create({
   },
   listRowTitle: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   listRowMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   noticeEmpty: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
@@ -553,17 +556,18 @@ const styles = StyleSheet.create({
   noticeItem: {
     backgroundColor: adminColors.surface,
     borderWidth: 1,
-    borderColor: '#C4E0EF',
+    borderColor: adminColors.infoBorder,
     borderRadius: adminRadii.md,
     padding: 12,
     gap: 4,
   },
   noticeTitle: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
   },
   noticeBody: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textPrimary,
     lineHeight: 18,
@@ -571,6 +575,6 @@ const styles = StyleSheet.create({
   noticeMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
 });

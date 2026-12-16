@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { adminColors, adminRadii, adminType, toneStyles, type AdminTone } from '@/theme/admin';
+import { fonts } from '@/theme/typography';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -37,13 +38,13 @@ const BUTTON_VARIANTS: Record<
   },
   danger: {
     background: adminColors.danger,
-    pressed: '#973830',
+    pressed: adminColors.dangerPressed,
     text: adminColors.textInverse,
     border: adminColors.danger,
   },
   info: {
     background: adminColors.lightBlue,
-    pressed: '#7FB8D9',
+    pressed: adminColors.infoPressed,
     text: adminColors.darkBrown,
     border: adminColors.lightBlue,
   },
@@ -378,7 +379,7 @@ const styles = StyleSheet.create({
   },
   buttonLabel: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 0.2,
   },
   pill: {
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
   },
   pillLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 0.3,
     textTransform: 'uppercase',
     flexShrink: 1,
@@ -411,6 +412,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   searchInput: {
+    fontFamily: fonts.regular,
     flex: 1,
     fontSize: adminType.body,
     color: adminColors.textPrimary,
@@ -421,7 +423,7 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1.1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -449,19 +451,19 @@ const styles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: adminType.small,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     color: adminColors.textSecondary,
   },
   chipLabelSelected: {
     color: adminColors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   fieldRow: {
     paddingVertical: 10,
   },
   fieldLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -477,18 +479,18 @@ const styles = StyleSheet.create({
     fontSize: adminType.body,
     lineHeight: 20,
     color: adminColors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   fieldValueMono: {
     fontVariant: ['tabular-nums'],
-    fontWeight: '500',
+    fontFamily: fonts.medium,
   },
   avatar: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarLabel: {
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     letterSpacing: 0.5,
   },
   progressTrack: {
@@ -520,11 +522,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: adminType.small,
     lineHeight: 18,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   sectionTitle: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1.3,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',

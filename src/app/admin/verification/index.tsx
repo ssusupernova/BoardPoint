@@ -27,6 +27,7 @@ import {
 } from '@/services/admin';
 import { adminColors, adminRadii, adminType } from '@/theme/admin';
 import type { VerificationApplication, VerificationStatus } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 type StatusFilter = 'all' | 'pending' | 'needs_action' | 'completed';
 
@@ -279,24 +280,25 @@ const styles = StyleSheet.create({
     backgroundColor: adminColors.cream,
     borderRadius: adminRadii.lg,
     borderWidth: 1,
-    borderColor: '#EBCBA8',
+    borderColor: adminColors.creamBorder,
     padding: 16,
     gap: 6,
   },
   introTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.3,
   },
   introText: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
   },
   resultCount: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -323,14 +325,14 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   rowMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
     lineHeight: 16,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   rowProgress: {
     gap: 7,
@@ -343,7 +345,7 @@ const styles = StyleSheet.create({
   rowProgressText: {
     fontSize: adminType.tiny,
     color: adminColors.textMuted,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     flexShrink: 1,
   },
   rowAction: {
@@ -356,7 +358,7 @@ const styles = StyleSheet.create({
   },
   rowActionLabel: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.primary,
   },
   backLink: {
@@ -368,7 +370,7 @@ const styles = StyleSheet.create({
   },
   backLinkLabel: {
     fontSize: adminType.small,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.primary,
   },
 });

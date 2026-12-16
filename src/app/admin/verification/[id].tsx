@@ -45,6 +45,7 @@ import { useAdminActor } from '@/services/admin/actor';
 import { currency, adminColors, adminRadii, adminType, toneStyles } from '@/theme/admin';
 import type { AdminTone } from '@/theme/admin';
 import type { VerificationDocument, VerificationStatus } from '@/services/admin/types';
+import { fonts } from '@/theme/typography';
 
 type DecisionKind = 'approve' | 'reject' | 'info' | 'resubmit';
 
@@ -732,14 +733,14 @@ const styles = StyleSheet.create({
   },
   headlineTitle: {
     fontSize: adminType.title,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
     letterSpacing: -0.4,
   },
   headlineMeta: {
     fontSize: adminType.small,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   headlineActions: {
     flexDirection: 'row',
@@ -773,16 +774,17 @@ const styles = StyleSheet.create({
   },
   decidedTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   decidedMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   decidedReason: {
+    fontFamily: fonts.regular,
     marginTop: 8,
     fontSize: adminType.small,
     color: adminColors.textPrimary,
@@ -799,7 +801,7 @@ const styles = StyleSheet.create({
   },
   fieldRowLabel: {
     fontSize: adminType.tiny,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     letterSpacing: 1,
     color: adminColors.textSecondary,
     textTransform: 'uppercase',
@@ -815,7 +817,7 @@ const styles = StyleSheet.create({
   docSummaryText: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   docRow: {
     flexDirection: 'row',
@@ -829,14 +831,14 @@ const styles = StyleSheet.create({
   },
   docLabel: {
     fontSize: adminType.body,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: adminColors.textPrimary,
   },
   docMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textMuted,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   docActions: {
     alignItems: 'flex-end',
@@ -854,16 +856,17 @@ const styles = StyleSheet.create({
   },
   listingTitle: {
     fontSize: adminType.body,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.textPrimary,
   },
   listingMeta: {
     marginTop: 2,
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   noticeEmpty: {
+    fontFamily: fonts.regular,
     fontSize: adminType.small,
     color: adminColors.textSecondary,
     lineHeight: 18,
@@ -873,10 +876,11 @@ const styles = StyleSheet.create({
   },
   noticeTitle: {
     fontSize: adminType.subheading,
-    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: adminColors.darkBrown,
   },
   noticeBody: {
+    fontFamily: fonts.regular,
     fontSize: adminType.body,
     color: adminColors.textPrimary,
     lineHeight: 20,
@@ -884,17 +888,17 @@ const styles = StyleSheet.create({
   noticeSteps: {
     fontSize: adminType.small,
     color: adminColors.infoText,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     lineHeight: 18,
   },
   noticeMeta: {
     fontSize: adminType.tiny,
     color: adminColors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
   },
   historyIntro: {
     fontSize: adminType.small,
     color: adminColors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
 });
