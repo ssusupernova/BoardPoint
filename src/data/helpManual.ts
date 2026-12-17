@@ -130,7 +130,7 @@ export const RENTER_HELP_MANUAL: RoleHelpManual = {
       steps: [
         'Open an available room and review its rent, occupancy, and house rules.',
         'Tap Request Room to complete and submit your rental request.',
-        'Open Rental Requests from Home to monitor your request status (pending, approved, rejected, or withdrawn).',
+        'Open Rental Requests from Home to check decisions. Withdraw an incomplete pending request before resubmitting it.',
       ],
       note: 'Submitting or having a request approved does not create an active tenancy until the landlord completes your tenancy registration.',
       action: { label: 'View Rental Requests', route: routes.renterApplications, icon: 'document-text-outline' },
@@ -202,7 +202,7 @@ export const RENTER_HELP_MANUAL: RoleHelpManual = {
       summary: 'Update photos, personal info, emergency contact, and sign out safely.',
       steps: [
         'Open Profile from the bottom navigation bar.',
-        'Tap the camera icons on your cover photo or avatar to update your photos.',
+        'Tap the cover camera or use Edit Profile to choose, replace or remove either photo.',
         'Tap Edit Profile to update your name, email, username, 11-digit mobile number, or emergency contact details.',
         'Use Password & Security to review your sign-in method, and tap Sign Out at the bottom of Profile to end your session.',
       ],
@@ -357,9 +357,9 @@ export const LANDLORD_HELP_MANUAL: RoleHelpManual = {
       category: 'guide',
       icon: 'compass-outline',
       title: 'B. Navigating the Landlord Dashboard',
-      summary: 'Understand the five bottom tabs and Home management shortcuts.',
+      summary: 'Use the five bottom tabs and monthly overview.',
       steps: [
-        'Home: View your properties, occupancy summary, Needs Attention alerts, recent transactions, and quick shortcuts (Record Payment, Create Bill, Add Tenant, Add Property).',
+        'Home: Select a month to see rent collected and monthly performance. Occupancy and maintenance show current conditions. Tap Rental Requests to review applications.',
         'Properties: Create, edit, pin on the Dapitan map, and publish properties and rooms.',
         'Tenants: Review rental requests, register tenants, and manage active tenancies.',
         'Finances: Create rent bills, record payments, track shared expenses, and generate billing statements.',
@@ -373,7 +373,7 @@ export const LANDLORD_HELP_MANUAL: RoleHelpManual = {
       title: 'C. Creating Properties & Adding Rooms',
       summary: 'Publish eligible properties so renters can discover them in search.',
       steps: [
-        'Open Properties (or tap Add Property on Home) and fill in the property name, description, address, Dapitan City barangay, map pin, contact details, amenities, and photos.',
+        'Open Properties, tap Add Property and fill in the name, description, address, Dapitan City barangay, map pin, contact details, amenities, and photos.',
         'Add one or more rooms with room label, room type, monthly rent, capacity, availability (Available), furnishings, and photos.',
         'Set the property status to Published when all required fields are complete.',
       ],
@@ -415,7 +415,7 @@ export const LANDLORD_HELP_MANUAL: RoleHelpManual = {
       title: 'F. Managing Maintenance Tickets',
       summary: 'Review and update renter-reported property issues.',
       steps: [
-        'Open Maintenance from Needs Attention or your dashboard.',
+        'Tap Maintenance on Home to see current tickets and update their status.',
         'Inspect the tenant’s issue description and attached photos, then update the ticket status as work progresses.',
       ],
       action: { label: 'Open Maintenance', route: routes.landlordMaintenance, icon: 'construct-outline' },
@@ -430,7 +430,7 @@ export const LANDLORD_HELP_MANUAL: RoleHelpManual = {
         'Open Profile > Account & Security > Notification Preferences.',
         'Toggle individual alert categories on or off.',
       ],
-      note: 'Preferences are stored on this device. Overdue and due-soon rent alerts always remain visible in Needs Attention.',
+      note: 'Review due and overdue bills under Finances.',
       action: {
         label: 'Notification Preferences',
         route: routes.landlordNotificationSettings,
@@ -444,7 +444,7 @@ export const LANDLORD_HELP_MANUAL: RoleHelpManual = {
       title: 'H. Editing Profile, Username & Sign Out',
       summary: 'Update your landlord identity, username, and 11-digit phone.',
       steps: [
-        'Open Profile and tap Edit Profile (or the camera buttons for cover/avatar photos).',
+        'Open Edit Profile to manage your profile and cover photos. The cover camera is also available on Profile.',
         'Edit your full name, email, username (3–30 characters), or 11-digit mobile number (09XXXXXXXXX), then tap Save Changes.',
         'After changing your username, sign in with the updated username going forward.',
         'Tap Sign Out at the bottom of Profile and confirm to end your session.',

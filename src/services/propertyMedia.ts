@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/backend/config/supabase';
+import { onAccountChange } from './auth';
 
 /**
  * Listing photos live in a dedicated Storage bucket. The database only ever
@@ -39,6 +40,7 @@ export interface ListingPhotoContext {
 }
 
 const pickedPhotos = new Map<string, PickedListingPhoto>();
+onAccountChange(() => pickedPhotos.clear());
 
 /**
  * Image pickers keep the preview on the local URI, so remember the encoded

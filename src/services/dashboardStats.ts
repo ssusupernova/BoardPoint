@@ -1,9 +1,6 @@
-import type { LandlordData, LandlordTenant } from './landlordData';
+import type { LandlordData, LandlordProperty, LandlordTenant } from './landlordData';
 import { manilaDate, MONTH_ABBRS, monthWindow, parseISODate } from '../utils/date';
 import { moderationAllowsDiscovery } from './listingRules';
-
-export type ChartPeriod = 'This year' | 'Last year' | 'Last 6 months';
-export const periods: ChartPeriod[] = ['This year', 'Last year', 'Last 6 months'];
 
 export function monthAt(day: string, offset = 0) {
   const date = parseISODate(day)!;
@@ -14,63 +11,86 @@ export function monthAt(day: string, offset = 0) {
   return { ...monthWindow(year, index), year, label, title: `${label} ${year}` };
 }
 
-function lease(t: LandlordTenant) {
-  if (t.status !== 'Active' && t.status !== 'Former') return null;
-  const start = t.moveInAt ? manilaDate(t.moveInAt) : t.leaseStart;
-  const end = t.moveOutAt ? manilaDate(t.moveOutAt) : t.leaseEnd;
-  // A declined inquiry is also stored as ended. Never infer a stay from a request.
-  if (t.status === 'Former' && !t.moveOutAt && !t.moveInAt) return null;
-  return { start, end, former: t.status === 'Former', renter: t.renterId, room: t.roomId };
+export type Capacity = { total: number; occupied: number; available: number; reserved: number; unavailable: number };
+const empty = (): Capacity => ({ total: 0, occupied: 0, available: 0, reserved: 0, unavailable: 0 });
+
+// Inventory is mutable. Report today's physical use separately from marketable
+// places, including the unused part of an exclusive private room.
+function snapshot(property: LandlordProperty, tenants: LandlordTenant[], today: string) {
+  const result = empty();
+  for (const room of property.rooms) {
+    const commitments = tenants.filter(t => t.propertyId === property.id && t.roomId === room.id &&
+      (t.status === 'Active' || t.status === 'Reserved'));
+    let occupied = 0, reserved = 0;
+    for (const t of commitments) {
+      if ((t.leaseStart && t.leaseStart > today) || (t.leaseEnd && t.leaseEnd < today)) continue;
+      if (!t.occupantCount || !Number.isInteger(t.occupantCount) || t.occupantCount < 1) return null;
+      if (t.status === 'Reserved') reserved += t.occupantCount;
+      else occupied += t.occupantCount;
+    }
+    const free = room.maxCapacity - occupied - reserved;
+    if (free < 0) return null;
+    const open = property.listingStatus === 'Published' && moderationAllowsDiscovery(property.moderationStatus) &&
+      room.availability !== 'Maintenance' && (room.availability === 'Available' || commitments.length > 0) &&
+      (room.roomType !== 'Private Room' || occupied + reserved === 0);
+    result.total += room.maxCapacity;
+    result.occupied += occupied;
+    result.reserved += reserved;
+    if (open) result.available += free;
+    else result.unavailable += free;
+  }
+  return result;
 }
 
-export function dashboardStats(data: LandlordData, owner: string, today: string, selected: string, period: ChartPeriod) {
+export function dashboardStats(data: LandlordData, owner: string, today: string, selected: string, months: number) {
   const month = monthAt(selected);
   const cutoff = month.end < today ? month.end : today;
-  const current = month.start <= today && month.end >= today;
   const owned = data.properties.filter(p => p.landlordId === owner);
   const ids = new Set(owned.map(p => p.id));
-  const rooms = new Set(owned.flatMap(p => p.rooms.map(r => r.id)));
-  const inventory = owned.filter(p => p.listingStatus === 'Published' && moderationAllowsDiscovery(p.moderationStatus))
-    .flatMap(p => p.rooms).filter(r => r.availability !== 'Maintenance');
-  const created = owned.map(p => p.createdAt && manilaDate(p.createdAt));
-  const properties = current ? owned.length : created.some(date => !date) ? null : created.filter(date => date && date <= cutoff).length;
-  // Capacity/room state are mutable. Without dated inventory snapshots, past
-  // bed and vacancy counts cannot be reconstructed from today's room rows.
-  const capacity = current ? inventory.reduce((sum,r) => sum + r.maxCapacity, 0) : null;
-  const renters = new Set<string>();
-  const occupied = new Set<string>();
-  const holds = new Set<string>();
-  let incomplete = false;
-  for (const t of data.tenants) {
-    if (!ids.has(t.propertyId)) continue;
-    if (t.roomId && t.status === 'Reserved' && (!t.leaseStart || t.leaseStart <= today) && (!t.leaseEnd || t.leaseEnd > today)) holds.add(t.roomId);
-    const l = lease(t);
-    if (!l) continue;
-    if (!l.former && l.room && (!l.start || l.start <= today) && (!l.end || l.end > today)) occupied.add(l.room);
-    if ((l.start && l.start > cutoff) || (l.end && l.end <= month.start)) continue;
-    if ((!l.start && !current) || (l.former && !l.end) || !l.renter) incomplete = true;
-    else renters.add(l.renter);
-  }
-  let requestsToday = 0;
-  const counts = new Map<string, number>();
-  for (const request of data.requests) {
-    if (!ids.has(request.propertyId) || !rooms.has(request.roomId)) continue;
-    const date = manilaDate(request.createdAt);
-    if (!date || date > today) continue;
-    if (date === today) requestsToday++;
-    const key = date.slice(0,7);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  const rolling = period === 'Last 6 months';
-  const first = rolling ? -5 : 1 - Number(today.slice(5,7)) - (period === 'Last year' ? 12 : 0);
-  const series = Array.from({ length: rolling ? 6 : 12 }, (_, i) => {
-    const m = monthAt(today, first + i);
-    const now = m.start <= today && today <= m.end;
-    return { ...m, future: m.start > today,
-      requests: m.start > today ? null : counts.get(m.start.slice(0,7)) ?? 0,
-      occupied: now ? inventory.filter(r => occupied.has(r.id) || r.availability === 'Occupied').length : null,
-      available: now ? inventory.filter(r => r.availability === 'Available' && !occupied.has(r.id) && !holds.has(r.id)).length : null,
-    };
+  const inventory = owned.map(property => ({ property, spaces: snapshot(property, data.tenants, today) }));
+  const capacity = inventory.reduce<Capacity | null>((sum, { spaces }) => {
+    if (!sum || !spaces) return null;
+    for (const key of Object.keys(sum) as (keyof Capacity)[]) sum[key] += spaces[key];
+    return sum;
+  }, empty());
+  const properties = cutoff === today ? owned.length : owned.some(p => !p.createdAt || !manilaDate(p.createdAt))
+    ? null : owned.filter(p => manilaDate(p.createdAt!) <= cutoff).length;
+  const requests = data.requests.filter(q => ids.has(q.propertyId));
+  const requestsToday = requests.filter(q => manilaDate(q.createdAt) === today).length;
+  // Payments are confirmed by the loader. Only a matching live rent bill
+  // identifies rent; deposits, unlinked receipts and expense lines never do.
+  const bills = data.bills.filter(b => ids.has(b.propertyId) && b.kind !== 'expense' && (!b.billType || b.billType === 'rent'));
+  const index = new Map(bills.map(b => [b.id,b]));
+  const payments = data.payments.filter(p => {
+    const bill = index.get(p.billId);
+    return bill && bill.propertyId === p.propertyId && bill.tenantId === p.tenantId && p.paidAt <= today;
   });
-  return { month, current, properties, capacity, tenants: incomplete ? null : renters.size, requestsToday, series };
+  const series = Array.from({length:months}, (_,i) => {
+    const m = monthAt(selected,i+1-months);
+    const end = m.end < today ? m.end : today;
+    let cash = 0, balance = 0;
+    let reliable = end === today || !data.incompleteRentHistory;
+    const paid = new Map<string,number>();
+    for (const payment of payments) {
+      if (payment.paidAt > end) continue;
+      const cents = Math.round(payment.amount * 100);
+      if (payment.paidAt >= m.start) cash += cents;
+      if (end !== today && (!payment.createdAt || manilaDate(payment.createdAt) > end)) reliable = false;
+      paid.set(payment.billId,(paid.get(payment.billId) ?? 0) + cents);
+    }
+    for (const bill of bills) {
+      if (bill.dueDate > end) continue;
+      if (end !== today) {
+        if (!bill.createdAt || !manilaDate(bill.createdAt)) reliable = false;
+        else if (manilaDate(bill.createdAt) > end) continue;
+        if (bill.updatedAt && manilaDate(bill.updatedAt) > end) reliable = false;
+      }
+      const remaining = Math.round(bill.amount * 100) - (paid.get(bill.id) ?? 0);
+      if (bill.paidAt && remaining > 0) reliable = false;
+      balance += Math.max(0,remaining);
+    }
+    return { ...m, collected:cash/100, outstanding:reliable ? balance/100 : null };
+  });
+  return { month, properties, requestsToday, capacity, inventory, series, payments, requests,
+    hasRent: bills.length > 0, revenue:series[series.length-1].collected };
 }

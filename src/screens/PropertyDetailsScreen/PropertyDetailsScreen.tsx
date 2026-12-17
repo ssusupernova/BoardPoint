@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { PropertyMarkersMap } from '@/components/landlord/property/PropertyMarkersMap';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useAuthSession } from '@/services/auth';
 import {
   canViewProperty,
@@ -15,6 +17,7 @@ import {
   toPropertyViews,
   useLandlordData,
   useLandlordDataReady,
+  activeOccupantsOf,
   type ListingStatus,
   type PublishField,
 } from '@/services/landlordData';
@@ -99,7 +102,7 @@ export default function PropertyDetailsScreen() {
   };
 
   const handlePublish = async () => {
-    if (!property || publishingRef.current || !canWrite) return;
+    if (!property || publishingRef.current) return;
     setPublishFeedback(null);
     if (!requireWriteAccess()) return;
     const errors = publishValidationErrors(property);
@@ -119,7 +122,7 @@ export default function PropertyDetailsScreen() {
       const saved = await setListingStatus(property.id, 'Published', landlordId);
       setPublishFeedback({
         tone: 'success',
-        text: saved.moderationStatus === 'pending' ? 'Submitted for Review' : `${saved.name} is published.`,
+        text: `${saved.name} is published.`,
       });
     } catch (error) {
       const msg = toErrorMessage(error);
@@ -258,15 +261,7 @@ export default function PropertyDetailsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={st.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [st.backButton, pressed && st.backButtonPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              hitSlop={8}
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/properties" />
             <View style={st.headerCopy}>
               <Text style={styles.brandTitle} numberOfLines={1}>
                 {property.name}
@@ -308,12 +303,12 @@ export default function PropertyDetailsScreen() {
                   <Text style={st.statLabel}>Rooms</Text>
                 </View>
                 <View style={st.statBox}>
-                  <Text style={st.statValue}>{property.occupiedRooms}</Text>
+                  <Text style={st.statValue}>{tenantsReady ? property.occupiedRooms : '—'}</Text>
                   <Text style={st.statLabel}>Occupied</Text>
                 </View>
                 <View style={st.statBox}>
                   <Text style={[st.statValue, st.statValueAccent]}>
-                    {property.availableRooms}
+                    {tenantsReady ? property.availableRooms : '—'}
                   </Text>
                   <Text style={st.statLabel}>Available</Text>
                 </View>
@@ -427,7 +422,7 @@ export default function PropertyDetailsScreen() {
                 </View>
               ) : (
                 property.rooms.map((room) => {
-                  const tenant = data.tenants.find((item) => item.roomId === room.id && item.status === 'Active');
+                  const occupants = activeOccupantsOf(data, room.id);
                   return (
                     <Pressable
                       key={room.id}
@@ -469,7 +464,7 @@ export default function PropertyDetailsScreen() {
                         {room.maxCapacity === 1 ? 'tenant' : 'tenants'}
                       </Text>
                       <Text style={st.roomMeta} numberOfLines={1}>
-                        {tenantsReady ? tenant?.fullName ?? 'No active tenant' : 'Occupancy unavailable'}
+                        {tenantsReady ? occupants.map(t => t.fullName).join(', ') || 'No active tenant' : 'Occupancy unavailable'}
                       </Text>
                       <Ionicons
                         name="chevron-forward"
@@ -562,7 +557,7 @@ export default function PropertyDetailsScreen() {
                 <Text style={form.sectionTitle}>Listing status</Text>
                 <View style={st.statusRow}>
                   <ListingStatusBadge status={property.listingStatus} moderation={property.moderationStatus} />
-                  <Text style={st.statusText}>{property.moderationStatus === 'pending' ? 'Submitted for Review' : STATUS_COPY[property.listingStatus]}</Text>
+                  <Text style={st.statusText}>{property.moderationStatus === 'hidden' ? 'Hidden by moderation' : STATUS_COPY[property.listingStatus]}</Text>
                 </View>
               </View>
 

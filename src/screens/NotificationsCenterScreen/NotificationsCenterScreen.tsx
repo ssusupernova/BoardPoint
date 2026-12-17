@@ -19,11 +19,13 @@ import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, toISODate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { retryLandlordWorkspace } from '@/services/landlordData';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Filter = 'all' | 'unread';
@@ -126,17 +128,7 @@ export default function NotificationsCenterScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={notif.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                notif.headerBackBtn,
-                pressed && notif.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord" />
 
             <View style={notif.headerTextCol}>
               <View style={notif.headerTitleRow}>

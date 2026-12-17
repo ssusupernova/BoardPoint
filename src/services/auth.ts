@@ -320,7 +320,7 @@ async function revalidateAccountStatus(): Promise<void> {
       return;
     }
 
-    if (data && data.account_status !== "active") {
+    if (data && data.account_status !== "active" && getAuthState().session?.user.id === session.user.id) {
       await supabase.auth.signOut();
       setAuthState({
         session: null,
@@ -879,9 +879,9 @@ export const authService: AuthService = {
           full_name: normalizedFullName,
           username: normalizedUsername,
           role,
+          phone: normalizedPhone,
           ...(role === "renter"
             ? {
-                phone: normalizedPhone,
                 emergency_contact_name: contactName,
                 emergency_contact_phone: contactPhone,
                 emergency_contact_relationship: contactRelationship,

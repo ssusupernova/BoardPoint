@@ -10,6 +10,7 @@ import {
 import { Animated, BackHandler, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { router, usePathname, type Href } from 'expo-router';
 import { authService } from '@/services/auth';
 import { routes } from '@/routes';
@@ -99,15 +100,7 @@ export function AdminHeader({ navigation }: { navigation: HeaderNavigation }) {
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.headerSide}>
         {canGoBack ? (
-          <Pressable
-            onPress={goBack}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            hitSlop={8}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
-          >
-            <Ionicons name="arrow-back" size={21} color={adminColors.darkBrown} />
-          </Pressable>
+          <BackButton onPress={goBack} />
         ) : null}
         <Pressable
           onPress={openDrawer}

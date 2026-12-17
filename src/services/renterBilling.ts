@@ -13,7 +13,7 @@ import type {
 } from '@/data/types';
 import { useAuthSession } from '@/services/auth';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
-import { formatDisplayDate, toISODate } from '@/utils/date';
+import { formatDisplayDate, manilaDate, toISODate } from '@/utils/date';
 
 /**
  * Renter tenancy + billing reads.
@@ -57,6 +57,8 @@ interface DbRoomRow {
 }
 
 interface DbBillRow {
+  bill_type: 'rent' | 'utility' | 'other';
+  description: string | null;
   id: string;
   tenancy_id: string;
   property_id: string;
@@ -111,7 +113,7 @@ export interface RenterBillingSnapshot {
   transactions: PaymentTransaction[];
   records: PaymentRecord[];
   reminders: Reminder[];
-  outstanding: { billId: string; tenancyId: string; amount: number; dueDate: string }[];
+  outstanding: { billId: string; tenancyId: string; amount: number; dueDate: string; pending: boolean }[];
 }
 
 const EMPTY_BILLING: RenterBillingSnapshot = {
@@ -158,11 +160,14 @@ function addressOf(property: DbPropertyRow | null | undefined): string {
 }
 
 async function loadActiveTenancy(renterId: string): Promise<DbTenancyRow | null> {
+  const today = manilaDate();
   const { data, error } = await supabase
     .from('tenancies')
     .select('*')
     .eq('renter_id', renterId)
     .eq('status', 'active')
+    .lte('lease_start', today)
+    .or(`lease_end.is.null,lease_end.gte.${today}`)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle<DbTenancyRow>();
@@ -227,7 +232,9 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
 
   const tenancyRows = tenancies;
   const tenancyIds = tenancyRows.map((row) => row.id);
-  const activeRow = tenancyRows.find((row) => row.status === 'active') ?? null;
+  const currentDay = manilaDate();
+  const activeRow = tenancyRows.find(row => row.status === 'active' && row.lease_start && row.lease_start <= currentDay &&
+    (!row.lease_end || row.lease_end >= currentDay)) ?? null;
 
   const [billsResult, paymentsResult, allocationsResult] = await Promise.all([
     supabase.from('rent_bills').select('*').in('tenancy_id', tenancyIds).order('due_date', { ascending: true }),
@@ -273,22 +280,23 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
 
   const openBillRows = bills.filter((bill) => bill.status !== 'cancelled');
   const remainingByBill = new Map<string, number>();
+  const pendingIds = new Set(payments.filter(p => p.status === 'pending').map(p => p.bill_id));
   for (const bill of openBillRows) {
     const remaining = roundMoney(numberValue(bill.amount) - (paidByBill.get(bill.id) ?? 0));
     remainingByBill.set(bill.id, Math.max(0, remaining));
   }
 
-  const today = toISODate(new Date());
+  const today = currentDay;
   const outstanding: RenterBillingSnapshot['outstanding'] = [];
   const lines: BillLine[] = [];
 
   for (const bill of openBillRows) {
     const remaining = remainingByBill.get(bill.id) ?? 0;
     if (remaining <= 0) continue;
-    outstanding.push({ tenancyId: bill.tenancy_id, billId: bill.id, amount: remaining, dueDate: bill.due_date });
+    outstanding.push({ tenancyId: bill.tenancy_id, billId: bill.id, amount: remaining, dueDate: bill.due_date, pending: pendingIds.has(bill.id) });
     lines.push({
       id: bill.id,
-      label: 'Monthly rent',
+      label: bill.bill_type === 'rent' ? 'Monthly rent' : bill.description || (bill.bill_type === 'utility' ? 'Utility' : 'Other charge'),
       amount: remaining,
       meta: `${monthLabel(bill.billing_period_start ?? bill.due_date)} · Due ${formatDisplayDate(bill.due_date)}`,
     });
@@ -336,7 +344,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
     const period = monthLabel(
       bill?.billing_period_start ?? bill?.due_date ?? payment.created_at,
     );
-    const paidDate = toISODate(new Date(payment.paid_at ?? payment.created_at));
+    const paidDate = manilaDate(payment.paid_at ?? payment.created_at);
     const method = payment.method?.trim() || 'Payment';
     const amount = numberValue(payment.amount);
     transactions.push({

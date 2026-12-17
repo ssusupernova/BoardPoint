@@ -1,522 +1,131 @@
-/**
- * BoardPoint profile-photo service.
- *
- * Avatars live in the private `profile-avatars` bucket under
- * `<auth uid>/avatar-<timestamp>.<ext>` so storage policies can scope every
- * read and write to the signed-in user. The profile row only stores the object
- * path (`avatar_path`); the app displays a short-lived signed URL that is
- * resolved on demand.
- *
- * The bucket, column and policies are provisioned by a reviewed migration. If
- * they are not present yet, `useAvatarUrl` simply resolves to no image and the
- * initials fallback keeps rendering.
- */
-
 import { useEffect, useSyncExternalStore } from 'react';
+import { randomUUID } from 'expo-crypto';
 import { supabase } from '@/backend/config/supabase';
-import { onAccountChange } from '@/services/auth';
+import { getAuthState, onAccountChange } from './auth';
 
 export const AVATAR_BUCKET = 'profile-avatars';
 export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const SIGNED_URL_SECONDS = 60 * 60;
-const COVER_COLUMN = 'cover_photo_path';
+const lifetime = 3600;
+const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+export type PhotoKind = 'avatar' | 'cover';
+export interface AvatarUploadInput { base64: string; mimeType?: string | null; fileName?: string | null }
+export type CoverUploadInput = AvatarUploadInput;
+export type AvatarState = { userId: string | null; path: string | null; url: string | null; loading: boolean; error: string | null };
+export type CoverState = AvatarState;
+const empty: AvatarState = { userId: null, path: null, url: null, loading: false, error: null };
+const signedIn = (owner: string) => getAuthState().session?.user.id === owner;
 
-const MIME_EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
-
-export interface AvatarUploadInput {
-  base64: string;
-  mimeType?: string | null;
-  fileName?: string | null;
-}
-
-export interface AvatarState {
-  userId: string | null;
-  path: string | null;
-  url: string | null;
-  loading: boolean;
-  error: string | null;
-}
-
-let state: AvatarState = {
-  userId: null,
-  path: null,
-  url: null,
-  loading: false,
-  error: null,
-};
-let requestId = 0;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) listener();
-}
-
-function setState(next: AvatarState): void {
-  state = next;
-  emit();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function getSnapshot(): AvatarState {
-  return state;
-}
-
-async function resolveAvatar(userId: string, path: string | null): Promise<void> {
-  const currentRequest = ++requestId;
-  if (!path) {
-    setState({ userId, path: null, url: null, loading: false, error: null });
-    return;
-  }
-
-  const { data, error } = await supabase.storage
-    .from(AVATAR_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_SECONDS);
-  if (currentRequest !== requestId) return;
-
-  if (error || !data?.signedUrl) {
-    setState({
-      userId,
-      path,
-      url: null,
-      loading: false,
-      error: error?.message ?? 'Could not load your profile photo.',
-    });
-    return;
-  }
-
-  setState({ userId, path, url: data.signedUrl, loading: false, error: null });
-}
-
-async function loadAvatar(userId: string): Promise<void> {
-  const currentRequest = ++requestId;
-  setState({ userId, path: null, url: null, loading: true, error: null });
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('avatar_path')
-    .eq('id', userId)
-    .maybeSingle<{ avatar_path: string | null }>();
-
-  if (currentRequest !== requestId) return;
-
-  if (error) {
-    // The column may not exist yet; treat that as "no avatar" rather than an
-    // error the user needs to see.
-    setState({ userId, path: null, url: null, loading: false, error: null });
-    return;
-  }
-
-  await resolveAvatar(userId, data?.avatar_path ?? null);
-}
-
-/** Signed URL for the signed-in user's avatar (or the given account's). */
-export function useAvatarUrl(userId: string | null): {
-  url: string | null;
-  loading: boolean;
-  error: string | null;
-} {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-
-  useEffect(() => {
-    if (!userId) {
-      requestId += 1;
-      setState({ userId: null, path: null, url: null, loading: false, error: null });
-      return;
-    }
-    if (snapshot.userId !== userId) void loadAvatar(userId);
-  }, [userId, snapshot.userId]);
-
-  const fresh = snapshot.userId === userId;
-  return {
-    url: fresh ? snapshot.url : null,
-    loading: userId ? !fresh || snapshot.loading : false,
-    error: fresh ? snapshot.error : null,
-  };
-}
-
-function decodeBase64(value: string): ArrayBuffer {
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
-    throw new Error('The selected image data is invalid.');
-  }
+export function imageBytes(value: string) {
+  if (!value || value.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw new Error('Choose a valid image.');
+  const size = value.length * 3 / 4 - (value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0);
+  if (size > MAX_AVATAR_BYTES) throw new Error('Photos must be 5 MB or smaller.');
+  const bytes = new Uint8Array(size);
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0;
-  const output = new Uint8Array(Math.floor((value.length * 3) / 4) - padding);
-  let buffer = 0;
-  let bits = 0;
-  let offset = 0;
+  let buffer = 0, bits = 0, offset = 0;
   for (const character of value) {
     if (character === '=') break;
-    const index = alphabet.indexOf(character);
-    if (index < 0) continue;
-    buffer = (buffer << 6) | index;
+    buffer = (buffer << 6) | alphabet.indexOf(character);
     bits += 6;
     if (bits >= 8) {
       bits -= 8;
-      output[offset] = (buffer >> bits) & 0xff;
-      offset += 1;
+      bytes[offset++] = (buffer >> bits) & 255;
     }
   }
-  return output.buffer.slice(0, offset);
+  return bytes.buffer;
 }
 
-/**
- * Upload a new profile photo and point the profile at it. Returns the storage
- * path. Rejects with a friendly message for unsupported or oversized images.
- */
-export async function uploadAvatar(input: AvatarUploadInput): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const userId = session?.user.id;
-  if (!userId) throw new Error('Sign in before changing your profile photo.');
-
-  const mime = (input.mimeType ?? '').toLowerCase() || 'image/jpeg';
-  const extension = MIME_EXTENSIONS[mime];
-  if (!extension) {
-    throw new Error('Profile photos must be JPEG, PNG, or WebP images.');
+// Separate stores keep a cover update from replacing or invalidating an avatar.
+function photoStore(kind: PhotoKind) {
+  const column = kind === 'avatar' ? 'avatar_path' : 'cover_photo_path';
+  const other = kind === 'avatar' ? 'cover_photo_path' : 'avatar_path';
+  const listeners = new Set<() => void>();
+  let state = empty;
+  let revision = 0;
+  let writing: string | null = null;
+  let renewal: ReturnType<typeof setTimeout> | undefined;
+  const snapshot = () => state;
+  const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+  function publish(next: AvatarState) {
+    state = next;
+    listeners.forEach(fn => fn());
   }
-
-  const bytes = decodeBase64(input.base64);
-  if (bytes.byteLength === 0) {
-    throw new Error('That photo is empty. Choose a different image.');
-  }
-  if (bytes.byteLength > MAX_AVATAR_BYTES) {
-    throw new Error('Profile photos must be 5 MB or smaller.');
-  }
-
-  const path = `${userId}/avatar-${Date.now()}.${extension}`;
-  const { error: uploadError } = await supabase.storage
-    .from(AVATAR_BUCKET)
-    .upload(path, bytes, { contentType: mime, upsert: false });
-  if (uploadError) throw uploadError;
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('avatar_path')
-    .eq('id', userId)
-    .maybeSingle<{ avatar_path: string | null }>();
-  const previousPath = profile?.avatar_path ?? null;
-
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ avatar_path: path })
-    .eq('id', userId);
-
-  if (updateError) {
-    // Roll back the orphaned upload so a failed save doesn't leave clutter.
-    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
-    throw updateError;
-  }
-
-  if (previousPath && previousPath !== path) {
-    await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]);
-  }
-
-  await resolveAvatar(userId, path);
-  return path;
-}
-
-/** Remove the custom profile photo and restore the initials avatar. */
-export async function removeAvatar(): Promise<void> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const userId = session?.user.id;
-  if (!userId) throw new Error('Sign in before changing your profile photo.');
-
-  const { data: profile, error: selectError } = await supabase
-    .from('profiles')
-    .select('avatar_path')
-    .eq('id', userId)
-    .maybeSingle<{ avatar_path: string | null }>();
-  if (selectError) {
-    if (selectError.code === '42703' || selectError.message.includes('avatar_path')) {
-      await resolveAvatar(userId, null);
-      return;
+  onAccountChange(() => {
+    revision++;
+    clearTimeout(renewal);
+    publish(empty);
+  });
+  async function load(owner: string) {
+    if (!signedIn(owner)) return;
+    const ticket = ++revision;
+    clearTimeout(renewal);
+    const previous = state.userId === owner ? state : empty;
+    publish({ ...previous, userId: owner, loading: true });
+    let path = previous.path;
+    try {
+      const { data, error } = await supabase.from('profiles').select('avatar_path,cover_photo_path').eq('id',owner).single();
+      if (error) throw error;
+      path = data[column] ?? null;
+      const signed = path ? await supabase.storage.from(AVATAR_BUCKET).createSignedUrl(path,lifetime) : null;
+      if (signed?.error) throw signed.error;
+      if (ticket !== revision || !signedIn(owner)) return;
+      publish({ userId:owner, path, url:signed?.data?.signedUrl ?? null, loading:false, error:null });
+      if (path) renewal = setTimeout(() => void load(owner), (lifetime - 120) * 1000);
+    } catch (cause) {
+      if (ticket !== revision || !signedIn(owner)) return;
+      publish({ userId:owner, path, url:previous.path === path ? previous.url : null, loading:false,
+        error:cause instanceof Error ? cause.message : 'Unable to refresh photo.' });
     }
-    throw selectError;
   }
-  const previousPath = profile?.avatar_path ?? null;
-
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ avatar_path: null })
-    .eq('id', userId);
-  if (updateError) throw updateError;
-
-  if (previousPath) {
-    await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]);
+  function usePhoto(userId: string | null) {
+    const value = useSyncExternalStore(subscribe,snapshot,snapshot);
+    useEffect(() => {
+      if (userId && state.userId !== userId) void load(userId);
+    }, [userId]);
+    return userId && value.userId === userId ? value : empty;
   }
-
-  await resolveAvatar(userId, null);
-}
-
-/* ------------------------------------------------------------ cover photo */
-
-/**
- * Profile cover photos reuse the private `profile-avatars` bucket under
- * `<auth uid>/cover-<timestamp>.<ext>`. The existing folder-scoped storage
- * policies already restrict reads/writes to the owner, so no new bucket or
- * policy is required. The profile row stores the object path in the
- * `cover_photo_path` column (see the reviewed migration); when the column is
- * absent the service degrades to "no cover" instead of surfacing an error.
- */
-
-export interface CoverUploadInput {
-  base64: string;
-  mimeType?: string | null;
-  fileName?: string | null;
-}
-
-export interface CoverState {
-  userId: string | null;
-  path: string | null;
-  url: string | null;
-  loading: boolean;
-  error: string | null;
-}
-
-let coverState: CoverState = {
-  userId: null,
-  path: null,
-  url: null,
-  loading: false,
-  error: null,
-};
-let coverRequestId = 0;
-const coverListeners = new Set<() => void>();
-onAccountChange(() => {
-  requestId++;
-  coverRequestId++;
-  setState({ userId: null, path: null, url: null, loading: false, error: null });
-  setCoverState({ userId: null, path: null, url: null, loading: false, error: null });
-});
-
-function emitCover(): void {
-  for (const listener of coverListeners) listener();
-}
-
-function setCoverState(next: CoverState): void {
-  coverState = next;
-  emitCover();
-}
-
-function subscribeCover(listener: () => void): () => void {
-  coverListeners.add(listener);
-  return () => {
-    coverListeners.delete(listener);
-  };
-}
-
-function getCoverSnapshot(): CoverState {
-  return coverState;
-}
-
-function missingCoverColumn(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  return (
-    error.code === 'PGRST204' ||
-    /cover_photo_path/i.test(error.message ?? '') ||
-    /column .* does not exist/i.test(error.message ?? '')
-  );
-}
-
-async function resolveCover(userId: string, path: string | null): Promise<void> {
-  const currentRequest = ++coverRequestId;
-  if (!path) {
-    setCoverState({ userId, path: null, url: null, loading: false, error: null });
-    return;
-  }
-
-  const { data, error } = await supabase.storage
-    .from(AVATAR_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_SECONDS);
-  if (currentRequest !== coverRequestId) return;
-
-  if (error || !data?.signedUrl) {
-    setCoverState({
-      userId,
-      path,
-      url: null,
-      loading: false,
-      error: error?.message ?? 'Could not load your cover photo.',
-    });
-    return;
-  }
-
-  setCoverState({ userId, path, url: data.signedUrl, loading: false, error: null });
-}
-
-async function loadCover(userId: string): Promise<void> {
-  const currentRequest = ++coverRequestId;
-  setCoverState({ userId, path: null, url: null, loading: true, error: null });
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .select(COVER_COLUMN)
-    .eq('id', userId)
-    .maybeSingle<{ cover_photo_path: string | null }>();
-
-  if (currentRequest !== coverRequestId) return;
-
-  if (error) {
-    // Column may not be provisioned yet; treat as "no cover".
-    setCoverState({ userId, path: null, url: null, loading: false, error: null });
-    return;
-  }
-
-  await resolveCover(userId, data?.cover_photo_path ?? null);
-}
-
-/** Signed URL for the signed-in user's cover photo (or the given account's). */
-export function useCoverUrl(userId: string | null): {
-  url: string | null;
-  loading: boolean;
-  error: string | null;
-} {
-  const snapshot = useSyncExternalStore(subscribeCover, getCoverSnapshot, getCoverSnapshot);
-
-  useEffect(() => {
-    if (!userId) {
-      coverRequestId += 1;
-      setCoverState({ userId: null, path: null, url: null, loading: false, error: null });
-      return;
+  async function change(input: AvatarUploadInput | null, owner = getAuthState().session?.user.id) {
+    if (!owner || !signedIn(owner)) throw new Error('Sign in again to manage photos.');
+    if (writing === owner) throw new Error('A photo is already being saved.');
+    writing = owner;
+    const bucket = supabase.storage.from(AVATAR_BUCKET);
+    try {
+      const { data, error } = await supabase.from('profiles').select('avatar_path,cover_photo_path').eq('id',owner).single();
+      if (error) throw error;
+      const previous: string | null = data[column];
+      let path: string | null = null;
+      if (input) {
+        const mime = input.mimeType?.toLowerCase() || 'image/jpeg';
+        if (!extensions[mime]) throw new Error('Choose a JPEG, PNG or WebP photo.');
+        path = `${owner}/${kind}-${randomUUID()}.${extensions[mime]}`;
+        const upload = await bucket.upload(path,imageBytes(input.base64),{contentType:mime,upsert:false});
+        if (upload.error) throw upload.error;
+      }
+      // Compare the previous path so a stale editor cannot clear a replacement.
+      const update = supabase.from('profiles').update({ [column]: path }).eq('id',owner);
+      const result = await (previous == null ? update.is(column,null) : update.eq(column,previous))
+        .select('id,avatar_path,cover_photo_path').single();
+      if (result.error || result.data?.id !== owner || result.data[column] !== path) {
+        if (path && result.status >= 400 && result.status < 500) await bucket.remove([path]);
+        throw new Error(result.error?.message || 'Photo update was not confirmed. Please retry.');
+      }
+      await load(owner);
+      if (previous?.startsWith(`${owner}/${kind}-`) && previous !== result.data[other] && signedIn(owner)) {
+        await bucket.remove([previous]);
+      }
+      return path;
+    } finally {
+      if (writing === owner) writing = null;
     }
-    if (snapshot.userId !== userId) void loadCover(userId);
-  }, [userId, snapshot.userId]);
-
-  const fresh = snapshot.userId === userId;
-  return {
-    url: fresh ? snapshot.url : null,
-    loading: userId ? !fresh || snapshot.loading : false,
-    error: fresh ? snapshot.error : null,
-  };
+  }
+  return { usePhoto, change, load };
 }
 
-function validateImage(input: CoverUploadInput, label: string): {
-  mime: string;
-  bytes: ArrayBuffer;
-} {
-  const mime = (input.mimeType ?? '').toLowerCase() || 'image/jpeg';
-  const extension = MIME_EXTENSIONS[mime];
-  if (!extension) {
-    throw new Error(`${label} must be a JPEG, PNG, or WebP image.`);
-  }
-  const bytes = decodeBase64(input.base64);
-  if (bytes.byteLength === 0) {
-    throw new Error(`That ${label.toLowerCase()} is empty. Choose a different image.`);
-  }
-  if (bytes.byteLength > MAX_AVATAR_BYTES) {
-    throw new Error(`${label} must be 5 MB or smaller.`);
-  }
-  return { mime, bytes };
-}
-
-/**
- * Upload/replace the profile cover photo, point `cover_photo_path` at it, and
- * remove the previous object. Rejects (and rolls back the new object) unless
- * both the upload and the profile update succeed.
- */
-export async function uploadCover(input: CoverUploadInput): Promise<string> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const userId = session?.user.id;
-  if (!userId) throw new Error('Sign in before changing your cover photo.');
-
-  const { mime, bytes } = validateImage(input, 'Cover photos');
-  const extension = MIME_EXTENSIONS[mime];
-  const path = `${userId}/cover-${Date.now()}.${extension}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from(AVATAR_BUCKET)
-    .upload(path, bytes, { contentType: mime, upsert: false });
-  if (uploadError) throw uploadError;
-
-  const { data: profile, error: selectError } = await supabase
-    .from('profiles')
-    .select(COVER_COLUMN)
-    .eq('id', userId)
-    .maybeSingle<{ cover_photo_path: string | null }>();
-  if (selectError && missingCoverColumn(selectError)) {
-    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
-    throw new Error(
-      'Cover photos are not available right now because the database cover-photo column is unavailable.',
-    );
-  }
-  const previousPath = profile?.cover_photo_path ?? null;
-
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ cover_photo_path: path })
-    .eq('id', userId);
-
-  if (updateError) {
-    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
-    if (missingCoverColumn(updateError)) {
-      throw new Error(
-        'Cover photos are not available right now because the database cover-photo column is unavailable.',
-      );
-    }
-    throw updateError;
-  }
-
-  if (previousPath && previousPath !== path) {
-    await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]);
-  }
-
-  await resolveCover(userId, path);
-  return path;
-}
-
-/** Remove the custom cover photo and restore the default BoardPoint cover. */
-export async function removeCover(): Promise<void> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const userId = session?.user.id;
-  if (!userId) throw new Error('Sign in before changing your cover photo.');
-
-  const { data: profile, error: selectError } = await supabase
-    .from('profiles')
-    .select(COVER_COLUMN)
-    .eq('id', userId)
-    .maybeSingle<{ cover_photo_path: string | null }>();
-  if (selectError && missingCoverColumn(selectError)) {
-    throw new Error(
-      'Cover photos are not available right now because the database cover-photo column is unavailable.',
-    );
-  }
-  const previousPath = profile?.cover_photo_path ?? null;
-
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ cover_photo_path: null })
-    .eq('id', userId);
-  if (updateError) {
-    if (missingCoverColumn(updateError)) {
-      throw new Error(
-        'Cover photos are not available right now because the database cover-photo column is unavailable.',
-      );
-    }
-    throw updateError;
-  }
-
-  if (previousPath) {
-    await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]);
-  }
-
-  await resolveCover(userId, null);
-}
-
+const avatar = photoStore('avatar');
+const cover = photoStore('cover');
+export const useAvatarUrl = avatar.usePhoto;
+export const useCoverUrl = cover.usePhoto;
+export const uploadAvatar = async (input: AvatarUploadInput, owner?: string) => (await avatar.change(input,owner))!;
+export const uploadCover = async (input: CoverUploadInput, owner?: string) => (await cover.change(input,owner))!;
+export const removeAvatar = async (owner?: string) => { await avatar.change(null,owner); };
+export const removeCover = async (owner?: string) => { await cover.change(null,owner); };
+export const refreshPhoto = (kind: PhotoKind, owner: string) => (kind === 'avatar' ? avatar : cover).load(owner);

@@ -11,10 +11,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useAuthSession } from '@/services/auth';
 import {
   billStatus,
   activeOccupantsOf,
+  claimedSlotsOf,
   effectiveRoom,
   canViewProperty,
   roomAvailability,
@@ -24,7 +26,7 @@ import {
 import { landlordPropertyDetails, landlordRoomForm } from '@/routes';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { formatPeso } from '@/utils/currency';
-import { formatShortDate } from '@/utils/date';
+import { formatShortDate, manilaDate } from '@/utils/date';
 import { RoomAvailabilityBadge } from '@/components/landlord/property/RoomAvailabilityBadge';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
@@ -55,7 +57,7 @@ export default function RoomDetailsScreen() {
 
   const ready = useLandlordDataReady('properties');
   const tenantsReady = useLandlordDataReady('tenancies');
-  const financesReady = useLandlordDataReady();
+  const financesReady = useLandlordDataReady('rent');
   const data = useLandlordData();
   const [tab, setTab] = useState<Tab>('Overview');
 
@@ -100,15 +102,7 @@ export default function RoomDetailsScreen() {
         <StatusBar style="dark" />
         <View style={[styles.content, { paddingTop: insets.top + 16 }]}>
           <View style={st.header}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/properties" />
             <Text style={st.headerTitle}>Room</Text>
           </View>
           <View style={st.centerFill}>
@@ -137,15 +131,7 @@ export default function RoomDetailsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={st.header}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/properties" />
             <View style={st.headerCopy}>
               <Text style={st.headerTitle} numberOfLines={1}>
                 {room.label}
@@ -245,7 +231,7 @@ export default function RoomDetailsScreen() {
                   <View style={st.capacityDivider} />
                   <View style={st.capacityItem}>
                     <Text style={st.capacityValue}>
-                      {!tenantsReady ? '—' : room.roomType === 'Private Room' && occupied ? 0 : Math.max(0, room.maxCapacity - occupied)}
+                      {!tenantsReady ? '—' : availability !== 'Available' ? 0 : Math.max(0, room.maxCapacity - claimedSlotsOf(data,room.id,manilaDate(),manilaDate()))}
                     </Text>
                     <Text style={st.capacityLabel}>Slots free</Text>
                   </View>

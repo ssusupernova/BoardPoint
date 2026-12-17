@@ -1,4 +1,4 @@
-﻿import { Redirect } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useAuthSession } from '@/services/auth';
 import { routes, dashboardForRole } from '@/routes';
 import { getLandlordVerification } from '@/services/landlordVerification';

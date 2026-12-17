@@ -27,7 +27,7 @@ export const roomManagerStyles = StyleSheet.create({
   },
 
   roomForm: {
-    gap: 10,
+    gap: 12,
     padding: 12,
     borderRadius: 14,
     backgroundColor: '#FAF7F3',
@@ -43,10 +43,12 @@ export const roomManagerStyles = StyleSheet.create({
   },
   occupancyRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   occupancyChip: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 94,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
@@ -82,12 +84,14 @@ export const roomManagerStyles = StyleSheet.create({
   },
   roomFormButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: 2,
   },
   formButton: {
-    flex: 1,
-    height: 44,
+    flexGrow: 1,
+    flexBasis: 98,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',

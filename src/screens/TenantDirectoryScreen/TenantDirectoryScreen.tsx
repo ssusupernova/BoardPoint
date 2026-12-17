@@ -26,8 +26,8 @@ import {
 import {
   landlordTenantForm,
   landlordTenantProfile,
+  routes,
 } from '@/routes';
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
 import { TenantStatusBadge } from '@/components/landlord/tenant/TenantStatusBadge';
 import { formatPeso } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
@@ -53,7 +53,7 @@ export default function TenantDirectoryScreen() {
     : params.propertyId;
 
   const ready = useLandlordDataReady('tenancies');
-  const financial = useLandlordDataReady();
+  const financial = useLandlordDataReady('rent');
   const data = useLandlordData();
 
   const [query, setQuery] = useState('');
@@ -90,9 +90,8 @@ export default function TenantDirectoryScreen() {
 
   const activeCount = allTenants.filter((t) => t.status === 'Active').length;
   const reservedCount = allTenants.filter((t) => t.status === 'Reserved').length;
-  const inquiryCount = allTenants.filter(
-    (t) => t.status === 'Inquiry' || t.status === 'Requested'
-  ).length;
+  const requestsReady = useLandlordDataReady('requests');
+  const inquiryCount = data.requests.filter(q => q.status === 'Pending' && properties.some(p => p.id === q.propertyId)).length;
   const outstandingTotal = allTenants
     .filter((t) => t.status === 'Active')
     .reduce((sum, t) => sum + t.outstandingBalance, 0);
@@ -198,10 +197,10 @@ export default function TenantDirectoryScreen() {
                   <Text style={st.statValue}>{reservedCount}</Text>
                   <Text style={st.statLabel}>Reserved</Text>
                 </View>
-                <View style={st.statBox}>
-                  <Text style={st.statValue}>{inquiryCount}</Text>
-                  <Text style={st.statLabel}>Prospects</Text>
-                </View>
+                <Pressable style={st.statBox} accessibilityRole="button" accessibilityLabel="Rental requests" onPress={() => router.push(routes.landlordRequests)}>
+                  <Text style={st.statValue}>{requestsReady ? inquiryCount : '—'}</Text>
+                  <Text style={st.statLabel}>Requests</Text>
+                </Pressable>
                 <View style={st.statBox}>
                   <Text style={[st.statValue, outstandingTotal > 0 && st.statValueAlert]}>
                     {financial ? formatPeso(outstandingTotal) : '—'}
@@ -283,7 +282,7 @@ export default function TenantDirectoryScreen() {
                   </Text>
                   <Text style={st.emptyBody}>
                     {allTenants.length === 0
-                      ? 'Log a renter inquiry or add a tenant to start tracking tenancies.'
+                      ? 'Reserve a room or add an active tenant to start tracking tenancies.'
                       : 'Try different filters or clear the search.'}
                   </Text>
                   {allTenants.length === 0 ? (
@@ -320,7 +319,6 @@ export default function TenantDirectoryScreen() {
           )}
         </View>
       </ScrollView>
-      <LandlordBottomBar active="tenants" />
     </View>
   );
 }

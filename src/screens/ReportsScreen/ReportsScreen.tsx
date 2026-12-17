@@ -25,10 +25,10 @@ import {
 import { formatPeso } from '@/utils/currency';
 import { MONTH_ABBRS, formatDisplayDate, parseISODate, toISODate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportStyles as rep } from '../../styles/landlord/reports.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
@@ -167,7 +167,6 @@ function BarRow({
  */
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const ready = useLandlordDataReady();
   const data = useLandlordData();
   const { session } = useAuthSession();
@@ -269,17 +268,7 @@ export default function ReportsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={rep.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                rep.headerBackBtn,
-                pressed && rep.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/bills" />
             <View style={rep.headerTextCol}>
               <Text style={styles.brandTitle}>Reports</Text>
               <Text style={styles.brandSubtitle}>FINANCIAL & OCCUPANCY SUMMARY</Text>

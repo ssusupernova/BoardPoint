@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
+import { Alert } from '@/utils/alert';
 import { countEdit, moneyEdit, parseCount, parseMoney } from '@/utils/numeric';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,7 +12,9 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -58,7 +60,6 @@ export default function RoomFormScreen() {
 function RoomEditor() {
   const submitting = useRef(false);
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { session } = useAuthSession();
   const landlordId = session?.user?.id;
   const params = useLocalSearchParams<{ roomId?: string; propertyId?: string }>();
@@ -202,7 +203,7 @@ function RoomEditor() {
       } else {
         await addRoom(targetPropertyId, payload, landlordId);
       }
-      router.back();
+      goBackOr('/landlord/properties');
     } catch (error) {
       Alert.alert('Could not save room', toErrorMessage(error));
     } finally {
@@ -220,22 +221,14 @@ function RoomEditor() {
       >
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.inner}>
             {/* Header */}
             <View style={st.header}>
-              <Pressable
-                onPress={() => router.back()}
-                hitSlop={10}
-                style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/properties" />
               <View style={st.headerCopy}>
                 <Text style={st.headerTitle}>{existing ? 'Edit Room' : 'Add Room'}</Text>
                 <Text style={st.headerSubtitle}>

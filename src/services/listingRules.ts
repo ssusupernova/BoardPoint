@@ -30,7 +30,7 @@ export function fullAddress(address: string) {
 }
 
 export function moderationAllowsDiscovery(status?: string | null) {
-  return !status || ['active','approved'].includes(status.toLowerCase());
+  return ['clear','flagged','correction_requested'].includes(status?.toLowerCase() ?? '');
 }
 
 export type PublishField = keyof PropertyFormInput | 'rooms';

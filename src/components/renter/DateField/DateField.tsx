@@ -12,6 +12,7 @@ type Props = {
   /** Selected ISO date (yyyy-mm-dd), or null. */
   value: string | null;
   onChange: (iso: string) => void;
+  onRange?: (start: string, end: string) => void;
   error?: string;
   /** Require Apply before committing a date (recommended for forms). */
   showActions?: boolean;
@@ -25,6 +26,7 @@ export function DateField({
   label,
   value,
   onChange,
+  onRange,
   error,
   showActions = false,
   rangeStart,
@@ -32,7 +34,7 @@ export function DateField({
   placeholder = 'Choose a date',
 }: Props) {
   const [open, setOpen] = useState(false);
-  const display = formatDisplayDate(value);
+  const display = onRange && rangeStart && rangeEnd ? `${formatDisplayDate(rangeStart)} – ${formatDisplayDate(rangeEnd)}` : formatDisplayDate(value);
 
   return (
     <View>
@@ -47,7 +49,7 @@ export function DateField({
           pressed && styles.fieldPressed,
         ]}
       >
-        <Text style={[styles.value, !value && styles.placeholder]} numberOfLines={1}>
+        <Text style={[styles.value, !value && styles.placeholder]} numberOfLines={onRange ? 2 : 1}>
           {value ? display : placeholder}
         </Text>
         <Ionicons
@@ -63,6 +65,8 @@ export function DateField({
         visible={open}
         value={value}
         onSelect={onChange}
+        selectionMode={onRange ? 'range' : 'single'}
+        onSelectRange={onRange}
         onClose={() => setOpen(false)}
         showActions={showActions}
         rangeStart={rangeStart}

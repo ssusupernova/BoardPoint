@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import { GlassIconButton, GlassSearchBar } from '@/components/glass';
 import { MasonryGrid } from '@/components/renter/rooms/MasonryGrid/MasonryGrid';
+import { PropertyMarkersMap } from '@/components/landlord/property/PropertyMarkersMap';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { ROOM_CATEGORY_ORDER, type RoomCategory } from '@/data/renter';
 import { routes } from '@/routes';
@@ -41,6 +42,7 @@ export default function RoomsScreen() {
   );
   const [searchQuery, setSearchQuery] = useState(() => (typeof q === 'string' ? q : ''));
   const [showFilters, setShowFilters] = useState(() => sort === 'nearby');
+  const [selectedPin, setSelectedPin] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>(() =>
     sort === 'nearby' ? 'nearby' : 'match',
   );
@@ -76,6 +78,12 @@ export default function RoomsScreen() {
     }
     return [...base].sort((a, b) => b.matchPercent - a.matchPercent);
   }, [listings, selectedCategory, searchQuery, checklist, sortMode]);
+  const pins = useMemo(() => Array.from(new Map(filteredRooms.flatMap(room =>
+    room.latitude == null || room.longitude == null ? [] : [[room.propertyId, {
+      id: room.propertyId, name: room.propertyName, address: room.area, latitude: room.latitude,
+      longitude: room.longitude, confirmed: true,
+    }] as const])).values()), [filteredRooms]);
+  const selected = sort === 'nearby' ? pins.find(pin => pin.id === selectedPin) : undefined;
 
   return (
     <ScreenContainer maxWidth={1160}>
@@ -210,8 +218,13 @@ export default function RoomsScreen() {
         </View>
       ) : (
         <View style={styles.masonryWrap}>
+          {sort === 'nearby' && pins.length > 0 && <View style={{ gap: 10, marginBottom: 12 }}>
+            <PropertyMarkersMap properties={pins} selectedId={selected?.id} onSelect={setSelectedPin} height={260} />
+            {selected ? <OutlineButton label={`${selected.name} · Show all locations`} onPress={() => setSelectedPin(null)} />
+              : <Text style={styles.stateText}>Select a pin to see its rooms.</Text>}
+          </View>}
           <MasonryGrid
-            rooms={filteredRooms}
+            rooms={selected ? filteredRooms.filter(room => room.propertyId === selected.id) : filteredRooms}
             favoriteIds={favoriteIds}
             onToggleFavorite={(roomId) => void toggleFavoriteRoom(roomId)}
             onOpenRoom={(room) => router.push(routes.renterRoom(room.id))}

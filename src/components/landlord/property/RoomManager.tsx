@@ -183,7 +183,7 @@ export function RoomManager({
               accessibilityLabel="Monthly rent"
             />
           </View>
-          <CompactSelectField label="Room type" value={formState.type}
+          <CompactSelectField fullWidth label="Room type" value={formState.type}
             options={ROOM_TYPES.map(value => ({ label: value, value }))}
             onSelect={type => setFormState(prev => ({ ...prev, type: type as RoomType }))} />
           <Text style={form.fieldLabel}>Maximum Occupants</Text>

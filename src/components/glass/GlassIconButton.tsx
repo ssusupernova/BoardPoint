@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle }
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { colors, shadows } from '@/theme';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 
 type Props = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -36,6 +37,9 @@ export function GlassIconButton({
   badgeCount = 0,
   style,
 }: Props) {
+  if (icon === 'chevron-back' || icon === 'arrow-back') {
+    return <BackButton onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel} />;
+  }
   return (
     <Pressable
       onPress={onPress}

@@ -42,7 +42,7 @@ export const styles = StyleSheet.create({
 
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
   },
 
   // HEADER

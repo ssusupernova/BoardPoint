@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { Alert } from '@/utils/alert';
 import { moneyEdit, parseMoney } from '@/utils/numeric';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useAuthSession } from '@/services/auth';
 import {
   addRentBill,
@@ -42,7 +43,7 @@ import {
 import { TenantStatusBadge } from '@/components/landlord/tenant/TenantStatusBadge';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { formatPeso } from '@/utils/currency';
-import { formatDisplayDate, formatShortDate, toISODate } from '@/utils/date';
+import { formatDisplayDate, formatShortDate, manilaDate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { tenantDetailsStyles as st } from './TenantDetailsScreen.styles';
@@ -84,7 +85,7 @@ export default function TenantDetailsScreen() {
   const tenantId = Array.isArray(params.tenantId) ? params.tenantId[0] : params.tenantId;
 
   const ready = useLandlordDataReady('tenancies');
-  const financial = useLandlordDataReady();
+  const financial = useLandlordDataReady('rent');
   const data = useLandlordData();
 
   const [tab, setTab] = useState<Tab>('Profile');
@@ -100,9 +101,9 @@ export default function TenantDetailsScreen() {
   const [approveDeposit, setApproveDeposit] = useState('');
   const [approveStart, setApproveStart] = useState('');
   const [approveEnd, setApproveEnd] = useState('');
-  const [moveInAt, setMoveInAt] = useState(() => toISODate(new Date()));
+  const [moveInAt, setMoveInAt] = useState(() => manilaDate());
   const [moveInEnd, setMoveInEnd] = useState('');
-  const [moveOutAt, setMoveOutAt] = useState(() => toISODate(new Date()));
+  const [moveOutAt, setMoveOutAt] = useState(() => manilaDate());
   const [moveOutReason, setMoveOutReason] = useState('');
   const [billDue, setBillDue] = useState(() => toISODate(new Date()));
   const [expenseAmount, setExpenseAmount] = useState('');
@@ -131,15 +132,7 @@ export default function TenantDetailsScreen() {
         <StatusBar style="dark" />
         <View style={[styles.content, { paddingTop: insets.top + 16 }]}>
           <View style={st.header}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/tenants" />
             <Text style={st.headerTitle}>Tenant</Text>
           </View>
           <View style={st.centerFill}>
@@ -235,7 +228,7 @@ export default function TenantDetailsScreen() {
   const onRelease = () => {
     Alert.alert(
       'Release reserved room',
-      `Release the room held for ${tenant.fullName}? They return to the request queue and the room becomes available again.`,
+      `End the reservation for ${tenant.fullName}? The record will remain in tenancy history.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -244,7 +237,7 @@ export default function TenantDetailsScreen() {
             void run(
               () => cancelReservation(tenant.id, landlordId),
               'Reservation released',
-              'The room is available again and the request stays on record.'
+              'The reserved capacity was released.'
             ),
         },
       ]
@@ -345,15 +338,7 @@ export default function TenantDetailsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={st.header}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/tenants" />
             <View style={st.headerCopy}>
               <Text style={st.headerTitle} numberOfLines={1}>
                 {tenant.fullName}

@@ -18,6 +18,7 @@ import {
 import { formatPeso } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
@@ -132,17 +133,7 @@ export default function SharedExpensesScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/bills" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Shared Expenses</Text>

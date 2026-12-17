@@ -6,19 +6,21 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BillingPeriodFilter, type BillingPeriodSelection } from '@/components/common/BillingPeriodFilter/BillingPeriodFilter';
 import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
-import { landlordPaymentDetails, routes } from '@/routes';
+import { landlordExpenseDetails, landlordPaymentDetails, landlordStatementsFor, routes } from '@/routes';
 import {
   billStatus,
   outstandingOfBill,
   paidAmountOfBill,
   useLandlordData,
   useLandlordDataError,
+  retryLandlordWorkspace,
   useLandlordDataReady,
 } from '@/services/landlordData';
 import { formatPeso } from '@/utils/currency';
-import { formatShortDate, toISODate } from '@/utils/date';
+import { formatShortDate, manilaDate, toISODate } from '@/utils/date';
+import { Alert } from '@/utils/alert';
+import { recordPayment, type PaymentEntry } from '@/services/landlordData';
 import { billStyles } from '../../styles/landlord/bills.styles';
 import { paymentStyles as pay } from '../../styles/landlord/payments.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
@@ -57,13 +59,28 @@ export default function BillingOverviewScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const data = useLandlordData();
-  const dataError = useLandlordDataError(true);
-  const ready = useLandlordDataReady();
+  const dataError = useLandlordDataError(true, 'rent');
+  const ready = useLandlordDataReady('rent');
+  const expenseError = useLandlordDataError(true);
+  const expensesReady = useLandlordDataReady();
 
   const [activeTab, setActiveTab] = useState<FinanceTab>('bills');
   const [propertyId, setPropertyId] = useState<string>('all');
   const [periodFilter, setPeriodFilter] = useState<BillingPeriodSelection>({ kind: 'all' });
   const [statusFilter, setStatusFilter] = useState<BillStatusFilter>('all');
+  const [reviewing,setReviewing] = useState(false);
+  const tenantMap = useMemo(() => new Map(data.tenants.map(t => [t.id, t])), [data.tenants]);
+  const confirmReceipt = (payment: PaymentEntry) => {
+    Alert.alert('Confirm receipt?', `Confirm only after receiving ${formatPeso(payment.amount)} from ${tenantMap.get(payment.tenantId)?.fullName ?? 'this renter'}.`, [
+      {text:'Cancel',style:'cancel'},
+      {text:'Confirm receipt', onPress:() => {
+        setReviewing(true);
+        void recordPayment({...payment,paidAt:manilaDate()},payment.id)
+          .catch(error => Alert.alert('Payment not confirmed',error.message))
+          .finally(() => setReviewing(false));
+      }},
+    ]);
+  };
 
   const periodBounds = useMemo(() => {
     if (periodFilter.kind === 'month') {
@@ -82,16 +99,13 @@ export default function BillingOverviewScreen() {
     () => new Map(data.properties.map((p) => [p.id, p])),
     [data.properties],
   );
-  const tenantMap = useMemo(
-    () => new Map(data.tenants.map((t) => [t.id, t])),
-    [data.tenants],
-  );
 
   const filteredBills = useMemo(() => {
     return data.bills
       .filter((bill) => {
         if (propertyId !== 'all' && bill.propertyId !== propertyId) return false;
-        if (periodBounds && !dateWithin(bill.dueDate, periodBounds)) return false;
+        if (periodBounds && ((bill.periodEnd ?? bill.dueDate) < periodBounds.start ||
+          (bill.periodStart ?? bill.dueDate) > periodBounds.end)) return false;
         const st = billStatus(bill);
         if (statusFilter !== 'all' && st !== statusFilter) return false;
         return true;
@@ -100,14 +114,14 @@ export default function BillingOverviewScreen() {
   }, [data.bills, propertyId, periodBounds, statusFilter]);
 
   const filteredPayments = useMemo(() => {
-    return data.payments
+    return [...data.pendingPayments.map(p=>({...p,pending:true})), ...data.payments.map(p=>({...p,pending:false}))]
       .filter((payment) => {
         if (propertyId !== 'all' && payment.propertyId !== propertyId) return false;
         if (periodBounds && !dateWithin(payment.paidAt, periodBounds)) return false;
         return true;
       })
       .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
-  }, [data.payments, propertyId, periodBounds]);
+  }, [data.pendingPayments, data.payments, propertyId, periodBounds]);
 
   const filteredExpenses = useMemo(() => {
     return data.sharedExpenses
@@ -124,8 +138,8 @@ export default function BillingOverviewScreen() {
   }, [data.sharedExpenses, propertyId, periodBounds]);
 
   if (!ready) return <View style={styles.root}>
-    {!dataError && <Text style={{ padding: 32 }}>Loading finances…</Text>}
-    <LandlordBottomBar active="finances" />
+    <Text style={{ padding: 32, marginTop: insets.top }}>{dataError || 'Loading finances…'}</Text>
+    {dataError && <Pressable accessibilityRole="button" style={form.secondaryButton} onPress={() => void retryLandlordWorkspace(true)}><Text>Retry</Text></Pressable>}
   </View>;
   return (
     <View style={styles.root}>
@@ -209,7 +223,7 @@ export default function BillingOverviewScreen() {
               ]}
               onSelect={setPropertyId}
             />
-            <View style={{ flexGrow: 1, flexBasis: '47%', minWidth: 136 }}>
+            <View style={{ flexGrow: 1, flexBasis: periodFilter.kind==='range' ? '100%' : '47%', minWidth: 150 }}>
               <BillingPeriodFilter value={periodFilter} onChange={setPeriodFilter} />
             </View>
             {activeTab === 'bills' ? (
@@ -252,13 +266,15 @@ export default function BillingOverviewScreen() {
                           <Text style={pay.dueName} numberOfLines={1}>
                             {tenant?.fullName ?? 'Tenant'}
                           </Text>
-                          <Text style={pay.dueMeta} numberOfLines={1}>
+                          <Text style={pay.dueMeta}>
                             {[property?.name, room?.label, bill.period].filter(Boolean).join(' · ')}
                           </Text>
+                          <Text style={pay.dueMeta}>{bill.note || 'Monthly rent'} · {formatPeso(bill.amount)}</Text>
+                          <Text style={pay.dueMeta}>Paid {formatPeso(paid)}</Text>
                         </View>
                         <View style={pay.dueRight}>
                           <Text style={pay.dueAmount}>
-                            {formatPeso(remaining > 0 ? remaining : bill.amount)}
+                            {formatPeso(remaining)} left
                           </Text>
                           <Text style={pay.dueDate}>
                             {status} · Due {formatShortDate(bill.dueDate)}
@@ -280,12 +296,12 @@ export default function BillingOverviewScreen() {
                   <Text style={form.primaryButtonText}>Record payment</Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => router.push(routes.landlordStatements)}
+                  onPress={() => router.push(landlordStatementsFor(propertyId === 'all' ? undefined : propertyId))}
                   style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
                   accessibilityRole="button"
                 >
                   <Ionicons name="document-text-outline" size={18} color={LANDLORD_THEME.primaryDark} />
-                  <Text style={form.secondaryButtonText}>Billing statements</Text>
+                  <Text style={form.secondaryButtonText}>Create Bill</Text>
                 </Pressable>
               </View>
             </>
@@ -318,7 +334,8 @@ export default function BillingOverviewScreen() {
                     return (
                       <Pressable
                         key={payment.id}
-                        onPress={() => router.push(landlordPaymentDetails(payment.billId))}
+                        disabled={!payment.billId || reviewing}
+                        onPress={() => payment.pending ? confirmReceipt(payment) : router.push(landlordPaymentDetails(payment.billId))}
                         style={({ pressed }) => [pay.recentRow, pressed && pay.dueRowPressed]}
                         accessibilityRole="button"
                       >
@@ -331,10 +348,11 @@ export default function BillingOverviewScreen() {
                           </Text>
                         </View>
                         <View style={pay.dueRight}>
-                          <Text style={pay.recentAmount}>+{formatPeso(payment.amount)}</Text>
+                          <Text style={pay.recentAmount}>{payment.pending ? '' : '+'}{formatPeso(payment.amount)}</Text>
                           <Text style={pay.recentMeta}>
                             {formatShortDate(payment.paidAt)} · {payment.method}
                           </Text>
+                          <Text style={pay.recentMeta}>{payment.pending ? 'Pending · Review' : 'Confirmed'}</Text>
                         </View>
                       </Pressable>
                     );
@@ -356,7 +374,10 @@ export default function BillingOverviewScreen() {
           ) : null}
 
           {/* Shared Expenses Tab */}
-          {activeTab === 'expenses' ? (
+          {activeTab === 'expenses' && !expensesReady ? <View style={pay.sectionCard}>
+            <Text>{expenseError || 'Loading expenses…'}</Text>
+            {expenseError && <Pressable accessibilityRole="button" style={form.secondaryButton} onPress={() => void retryLandlordWorkspace(true)}><Text>Retry</Text></Pressable>}
+          </View> : activeTab === 'expenses' ? (
             <>
               <View style={pay.sectionCard}>
                 <View style={pay.sectionHead}>
@@ -380,7 +401,7 @@ export default function BillingOverviewScreen() {
                     return (
                       <Pressable
                         key={expense.id}
-                        onPress={() => router.push(routes.landlordExpenses)}
+                        onPress={() => router.push(landlordExpenseDetails(expense.id))}
                         style={({ pressed }) => [pay.dueRow, pressed && pay.dueRowPressed]}
                         accessibilityRole="button"
                       >
@@ -431,7 +452,6 @@ export default function BillingOverviewScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="finances" />
     </View>
   );
 }

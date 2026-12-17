@@ -2,17 +2,17 @@ import { StyleSheet } from 'react-native';
 
 export const LANDLORD_THEME = {
   background: '#F8F3EB',
-  surface: '#FFFEFC',
+  surface: '#FFFFFF',
   surfacePressed: '#F5E6D5',
   border: '#EDE0D2',
   borderSubtle: '#F4EFEA',
-  primary: '#A85F3C',
+  primary: '#BF7E46',
   primaryLight: '#D9A877',
   primaryPressed: '#8F4E30',
   primaryDark: '#A85F3C',
   onPrimary: '#FFFFFF',
-  textPrimary: '#45372E',
-  textSecondary: '#9A8779',
+  textPrimary: '#4A3425',
+  textSecondary: '#796353',
   textMuted: '#9A8779',
   badgePeachBg: '#FCEBD8',
   badgePeachText: '#A85F3C',
@@ -34,7 +34,7 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingBottom: 28,
   },
   inner: {

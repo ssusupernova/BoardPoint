@@ -18,6 +18,12 @@ export const styles = StyleSheet.create({
   coverWrap: {
     position: 'relative',
     overflow: 'visible',
+    zIndex: 1,
+  },
+  coverCamera: {
+    position: 'absolute', right: 10, top: 10, width: 40, height: 40,
+    borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.ivory, ...shadows.subtle,
   },
   cover: {
     width: '100%',

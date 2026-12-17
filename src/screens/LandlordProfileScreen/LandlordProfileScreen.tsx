@@ -1,9 +1,8 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import {
     Pressable,
     ScrollView,
@@ -12,10 +11,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PhotoManagerModal } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
+import { usePhotoManager } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
 import { ProfileIdentityCard } from '@/components/common/ProfileIdentityCard/ProfileIdentityCard';
 import { SignOutConfirmation } from '@/components/common/SignOutConfirmation/SignOutConfirmation';
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
+import { tabClearance } from '@/components/navigation/FloatingBottomNavigation/FloatingBottomNavigation.styles';
 
 import { routes } from '@/routes';
 import {
@@ -26,14 +25,6 @@ import {
 } from '@/services/accountProfile';
 import { useAuthSession } from '@/services/auth';
 
-import {
-    removeAvatar,
-    removeCover,
-    uploadAvatar,
-    uploadCover,
-    useAvatarUrl,
-    useCoverUrl,
-} from '@/services/avatar';
 import type { LandlordVerificationState } from '@/services/admin/types';
 
 import { styles } from './LandlordProfileScreen.styles';
@@ -208,24 +199,11 @@ export default function LandlordProfileScreen() {
 
   const userId = session?.user.id ?? null;
 
-  const avatar = useAvatarUrl(userId);
-  const cover = useCoverUrl(userId);
+  const { avatar, cover, open, modal } = usePhotoManager(userId);
   const accountProfile = useAccountProfile(userId);
   const draft = useProfileDraft(userId);
   const standing = useAccountStanding(
     session?.user.email ?? null,
-  );
-
-  const [coverBusy, setCoverBusy] = useState(false);
-  const [avatarBusy, setAvatarBusy] = useState(false);
-  const [photoTarget, setPhotoTarget] = useState<'avatar' | 'cover' | null>(null);
-
-  const [error, setError] = useState<string | null>(
-    null,
-  );
-
-  const [notice, setNotice] = useState<string | null>(
-    null,
   );
 
   if (!session) {
@@ -244,97 +222,6 @@ export default function LandlordProfileScreen() {
   const verificationTone =
     VERIFICATION_TONES[verificationMeta.tone];
 
-  const handlePhotoUpload = async (target: 'avatar' | 'cover') => {
-    if (avatarBusy || coverBusy) return;
-
-    const setBusy = target === 'avatar' ? setAvatarBusy : setCoverBusy;
-    const label = target === 'avatar' ? 'profile photo' : 'cover photo';
-    setPhotoTarget(null);
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-
-    try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (!permission.granted) {
-        setError(
-          `Please allow photo access to choose a ${label}.`,
-        );
-        return;
-      }
-
-      const result =
-        await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ['images'],
-          allowsEditing: true,
-          aspect: target === 'avatar' ? [1, 1] : [16, 9],
-          quality: 0.8,
-          base64: true,
-        });
-
-      if (result.canceled) return;
-
-      const asset = result.assets[0];
-
-      if (!asset?.base64) {
-        throw new Error(
-          'Unable to read this image. Please choose another photo.',
-        );
-      }
-
-      if (target === 'avatar') {
-        await uploadAvatar({
-          base64: asset.base64,
-          mimeType: asset.mimeType,
-        });
-      } else {
-        await uploadCover({
-          base64: asset.base64,
-          mimeType: asset.mimeType,
-        });
-      }
-
-      setNotice(`Your ${label} has been updated.`);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : `Unable to update your ${label}.`,
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRemovePhoto = async () => {
-    if (avatarBusy || coverBusy) return;
-
-    const target = photoTarget;
-    if (!target) return;
-    const setBusy = target === 'avatar' ? setAvatarBusy : setCoverBusy;
-    const label = target === 'avatar' ? 'profile photo' : 'cover photo';
-    setPhotoTarget(null);
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-
-    try {
-      if (target === 'avatar') await removeAvatar();
-      else await removeCover();
-      setNotice(`Your ${label} has been removed.`);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : `Unable to remove your ${label}.`,
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const navigate = (route: Href) => {
     router.push(route);
   };
@@ -342,11 +229,6 @@ export default function LandlordProfileScreen() {
   const handleContinueEditing = () => {
     router.push(routes.landlordProfileEdit);
   };
-
-  const hasTargetPhoto =
-    photoTarget === 'avatar'
-      ? Boolean(avatar.url || accountProfile.photoUri)
-      : Boolean(cover.url);
 
   return (
     <View style={styles.page}>
@@ -359,7 +241,7 @@ export default function LandlordProfileScreen() {
             styles.scrollContent,
             {
               paddingTop: insets.top + 18,
-              paddingBottom: insets.bottom + 132,
+              paddingBottom: tabClearance(insets.bottom),
             },
           ]}
           showsVerticalScrollIndicator={false}
@@ -375,62 +257,6 @@ export default function LandlordProfileScreen() {
               Manage your account and preferences.
             </Text>
           </View>
-
-          {/* LOCAL ACTION FEEDBACK */}
-          {error ? (
-            <View
-              style={styles.errorCard}
-              accessibilityLiveRegion="polite"
-            >
-              <Ionicons
-                name="alert-circle-outline"
-                size={21}
-                color="#B34F47"
-              />
-
-              <Text style={styles.errorText}>
-                {error}
-              </Text>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss error"
-                onPress={() => setError(null)}
-              >
-                <Ionicons
-                  name="close"
-                  size={20}
-                  color="#B34F47"
-                />
-              </Pressable>
-            </View>
-          ) : null}
-
-          {notice ? (
-            <View style={styles.noticeCard}>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={20}
-                color="#527C5B"
-              />
-
-              <Text style={styles.noticeText}>
-                {notice}
-              </Text>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss message"
-                onPress={() => setNotice(null)}
-              >
-                <Ionicons
-                  name="close"
-                  size={19}
-                  color="#527C5B"
-                />
-              </Pressable>
-            </View>
-          ) : null}
 
           {standing.error ? (
             <View
@@ -506,10 +332,8 @@ export default function LandlordProfileScreen() {
             avatarUri={avatar.url}
             fallbackAvatarUrl={accountProfile.photoUri}
             coverUrl={cover.url}
-            coverBusy={coverBusy}
-            avatarBusy={avatarBusy}
-            onPressCoverPhoto={() => setPhotoTarget('cover')}
-            onPressAvatar={() => setPhotoTarget('avatar')}
+            onPressCoverPhoto={() => open('cover')}
+            onPressAvatar={() => open('avatar')}
             onPressEditProfile={() => navigate(routes.landlordProfileEdit)}
             badge={
               <View style={[styles.roleBadge, verificationTone.badge]}>
@@ -529,7 +353,7 @@ export default function LandlordProfileScreen() {
                 label: 'Standing',
                 value: standing.loading
                   ? 'Checking…'
-                  : suspended
+                  : standing.error || !standing.accountStatus ? 'Unavailable' : suspended
                     ? 'Suspended'
                     : 'Active',
               },
@@ -572,27 +396,9 @@ export default function LandlordProfileScreen() {
           </View>
         </ScrollView>
 
-        {/* FIXED NAVIGATION */}
-        <LandlordBottomBar active="profile" />
       </View>
 
-      <PhotoManagerModal
-        visible={photoTarget !== null}
-        title={photoTarget === 'avatar' ? 'Profile Photo' : 'Cover Photo'}
-        description={
-          photoTarget === 'avatar'
-            ? 'Choose a clear square photo for your profile picture.'
-            : 'Choose a landscape photo for your profile background.'
-        }
-        busy={avatarBusy || coverBusy}
-        hasPhoto={hasTargetPhoto}
-        onChoose={() => {
-          const target = photoTarget;
-          if (target) void handlePhotoUpload(target);
-        }}
-        onRemove={() => void handleRemovePhoto()}
-        onClose={() => setPhotoTarget(null)}
-      />
+      {modal}
     </View>
   );
 }

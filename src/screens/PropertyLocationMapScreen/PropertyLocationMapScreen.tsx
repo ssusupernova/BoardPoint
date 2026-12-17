@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useAuthSession } from '@/services/auth';
 import { canViewProperty, toPropertyViews, useLandlordData } from '@/services/landlordData';
 import { landlordPropertyDetails, routes } from '@/routes';
@@ -66,15 +67,7 @@ export default function PropertyLocationMapScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={st.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [st.backButton, pressed && st.backButtonPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              hitSlop={8}
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/properties" />
             <View style={st.headerCopy}>
               <Text style={styles.brandTitle}>Property Map</Text>
               <Text style={styles.brandSubtitle}>YOUR PROPERTIES AT A GLANCE</Text>

@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -7,7 +8,6 @@ import { RenterScreen } from '@/components/navigation/RenterScreen/RenterScreen'
 import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
 import { OutlineButton } from '@/components/ui/OutlineButton/OutlineButton';
 import { routes } from '@/routes';
-import { pushNotification } from '@/services/notifications';
 import { useSelectedPaymentMethod } from '@/services/paymentMethods';
 import { submitOutstandingPayments, useRenterBillingState } from '@/services/renterBilling';
 import { colors } from '@/theme';
@@ -30,12 +30,13 @@ export default function PaymentsScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const canPay = Boolean(tenancy && outstanding.length > 0 && !submitting);
+  const pending = outstanding.some(bill => bill.pending);
+  const canPay = Boolean(tenancy && outstanding.length > 0 && !pending && !submitting);
   const total = currentBill?.total ?? 0;
   const recent = transactions.slice(0, 3);
 
   const pay = async () => {
-    if (!tenancy || outstanding.length === 0) return;
+    if (!tenancy || !canPay) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -44,19 +45,9 @@ export default function PaymentsScreen() {
         method: selectedMethod.provider,
         outstanding,
       });
-      try {
-        await pushNotification({
-          category: 'bills',
-          title: 'Payment submitted',
-          description: `${count} payment${count === 1 ? '' : 's'} sent for landlord confirmation.`,
-          statusLabel: 'Pending',
-        });
-      } catch {
-        // Notification is best-effort.
-      }
       Alert.alert(
         'Payment submitted',
-        'Your landlord will confirm the payment. The balance updates once it is verified.',
+        `${count} payment${count === 1 ? '' : 's'} sent for landlord confirmation. The balance updates once verified.`,
       );
       reload();
     } catch (cause) {
@@ -178,8 +169,8 @@ export default function PaymentsScreen() {
               </Pressable>
             ) : (
               <View style={styles.settledPill}>
-                <Ionicons name="checkmark-circle" size={16} color="rgba(255, 253, 249, 0.9)" />
-                <Text style={styles.settledText}>All settled</Text>
+                <Ionicons name={outstanding.length ? 'time-outline' : 'checkmark-circle'} size={16} color="rgba(255, 253, 249, 0.9)" />
+                <Text style={styles.settledText}>{submitting ? 'Submitting…' : pending ? 'Awaiting landlord confirmation' : outstanding.length ? 'Balance due' : 'All settled'}</Text>
               </View>
             )}
           </LinearGradient>

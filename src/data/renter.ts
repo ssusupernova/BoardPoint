@@ -272,6 +272,8 @@ export type RentalRequestStatus = 'Pending' | 'Confirmed' | 'Declined';
  * Renter badge on the renter profile.
  */
 export interface RentalRequest {
+  incomplete?: boolean;
+  released?: boolean;
   id: string;
   roomId: string;
   roomTitle: string;

@@ -9,7 +9,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
 import type { PaymentMethod } from '@/data/types';
-import { useAuthSession } from '@/services/auth';
+import { getAuthState, onAccountChange, useAuthSession } from '@/services/auth';
 import { storageGet, storageSet } from '@/services/storage';
 
 const STORAGE_KEY = 'payments.method';
@@ -38,6 +38,12 @@ export const paymentMethodOptions: PaymentMethod[] = [
 let selectedId = paymentMethodOptions[0].id;
 let hydratedFor: string | null = null;
 const listeners = new Set<() => void>();
+let revision = 0;
+onAccountChange(() => {
+  revision++;
+  hydratedFor = null;
+  setSelectedId(paymentMethodOptions[0].id);
+});
 
 function emit(): void {
   for (const listener of listeners) listener();
@@ -82,26 +88,26 @@ export function useSelectedPaymentMethod(): PaymentMethod {
 async function hydrate(userId: string | null): Promise<void> {
   if (!userId || hydratedFor === userId) return;
   hydratedFor = userId;
+  const ticket = ++revision;
   const { data, error } = await supabase
     .from('renter_payment_methods')
     .select('selected_method_id')
     .eq('renter_id', userId)
     .maybeSingle();
+  if (ticket !== revision) return;
   if (!error && data && isKnownMethod(data.selected_method_id)) {
     setSelectedId(data.selected_method_id);
     return;
   }
-  const stored = await storageGet(STORAGE_KEY);
-  if (isKnownMethod(stored)) setSelectedId(stored);
+  const stored = await storageGet(`${STORAGE_KEY}.${userId}`);
+  if (ticket === revision && isKnownMethod(stored)) setSelectedId(stored);
 }
 
 export async function selectPaymentMethod(id: string): Promise<void> {
   if (!isKnownMethod(id)) return;
-  setSelectedId(id);
-  await storageSet(STORAGE_KEY, id);
-  const { data: { session } } = await supabase.auth.getSession();
-  const userId = session?.user.id;
-  if (!userId) return;
+  const userId = getAuthState().session?.user.id;
+  if (!userId) throw new Error('Sign in to save a payment method.');
+  const ticket = ++revision;
   const { error } = await supabase
     .from('renter_payment_methods')
     .upsert(
@@ -113,4 +119,7 @@ export async function selectPaymentMethod(id: string): Promise<void> {
       { onConflict: 'renter_id' },
     );
   if (error) throw new Error(error.message || 'Could not save your payment method.');
+  if (ticket !== revision) return;
+  setSelectedId(id);
+  await storageSet(`${STORAGE_KEY}.${userId}`, id).catch(() => undefined);
 }

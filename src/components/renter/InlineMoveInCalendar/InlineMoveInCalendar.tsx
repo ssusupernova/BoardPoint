@@ -7,7 +7,7 @@ import {
   WEEKDAY_LABELS,
   buildMonthGrid,
   parseISODate,
-  toISODate,
+  manilaDate, toISODate,
 } from '@/utils/date';
 
 type Props = {
@@ -23,7 +23,7 @@ type Props = {
  */
 export function InlineMoveInCalendar({ value, onSelect }: Props) {
   const selected = parseISODate(value);
-  const today = new Date();
+  const today = parseISODate(manilaDate())!;
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
   const [navigated, setNavigated] = useState<{ year: number; month: number } | null>(null);

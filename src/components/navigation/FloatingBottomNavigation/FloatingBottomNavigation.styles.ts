@@ -19,6 +19,8 @@ const webBlurStyle = Platform.select<ViewStyle | undefined>({
 export const INDICATOR_SIZE = 40;
 export const ICON_SLOT_HEIGHT = 44;
 export const CAPSULE_HEIGHT = 74;
+const ICON_TOP = 6;
+export const tabClearance = (bottom: number) => Math.max(bottom, 12) + CAPSULE_HEIGHT + 22;
 
 export const styles = StyleSheet.create({
   wrapper: {
@@ -27,7 +29,7 @@ export const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: 'center',
-    paddingHorizontal: 16,
+    zIndex: 10,
   },
   capsule: {
     width: '100%',
@@ -44,21 +46,34 @@ export const styles = StyleSheet.create({
     ...shadows.floating,
     ...webBlurStyle,
   },
-  indicator: {
+  track: {
+    flex: 1,
+    flexDirection: 'row',
+    position: 'relative',
+  },
+  indicatorSlot: {
     position: 'absolute',
-    top: 0,
+    top: ICON_TOP,
     left: 0,
+    height: ICON_SLOT_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indicator: {
+    width: INDICATOR_SIZE,
+    height: INDICATOR_SIZE,
+    borderRadius: INDICATOR_SIZE / 2,
     backgroundColor: 'rgba(255, 253, 249, 0.96)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.9)',
     boxShadow: '0 4px 12px rgba(34, 21, 13, 0.22)',
-    elevation: 4,
   },
   item: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingTop: 6,
+    paddingTop: ICON_TOP,
+    zIndex: 1,
     paddingBottom: 6,
     minWidth: 0,
   },
@@ -66,10 +81,18 @@ export const styles = StyleSheet.create({
     opacity: 0.76,
   },
   iconSlot: {
-    width: 40,
+    width: INDICATOR_SIZE,
     height: ICON_SLOT_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  icon: {
+    width: 24,
+    height: 24,
+    lineHeight: 24,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   badge: {
     position: 'absolute',
@@ -104,4 +127,5 @@ export const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     color: colors.primary,
   },
+  compactLabel: { fontSize: 8 },
 });

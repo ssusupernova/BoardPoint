@@ -9,7 +9,7 @@ import {
 } from "@/services/landlordVerification";
 import { accountStyles as acct } from "@/styles/landlord/account.styles";
 import { LANDLORD_THEME, styles } from "@/styles/landlord/styles";
-import { goBackOr } from "@/utils/navigation";
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -291,22 +291,7 @@ export default function LandlordVerificationScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={acct.headerRow}>
-            <Pressable
-              onPress={() => goBackOr(routes.landlordDashboard)}
-              disabled={submitting}
-              style={({ pressed }) => [
-                acct.headerBackBtn,
-                pressed && acct.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons
-                name="arrow-back"
-                size={20}
-                color={LANDLORD_THEME.textPrimary}
-              />
-            </Pressable>
+            <BackButton fallback={routes.landlordProfile} disabled={submitting} />
             <View style={acct.headerTextCol}>
               <Text style={acct.headerTitle}>Landlord verification</Text>
               <Text style={acct.headerSubtitle}>

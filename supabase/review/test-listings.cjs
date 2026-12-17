@@ -9,8 +9,7 @@ const { createClient } = require('@supabase/supabase-js');
 
 module.exports = async function testListings(db, owner, other, renter) {
   const query = async (sql, params) => (await db.query(sql, params)).rows;
-  await db.exec(`alter table properties add description text, add address text, add region text, add city text,
-    add barangay text, add latitude float8, add longitude float8, add map_location_set boolean,
+  await db.exec(`alter table properties add description text, add address text, add region text,
     add photo_paths jsonb, add cover_photo_path text, add amenities jsonb, add house_rules text,
     add contact_name text, add contact_phone text, add contact_email text, add updated_at timestamptz;
     alter table rooms add privacy text, add description text, add furnishings jsonb, add photo_paths jsonb;`);
@@ -129,7 +128,11 @@ module.exports = async function testListings(db, owner, other, renter) {
   assert.equal(selected.price,3000);
   assert.equal(selected.maxCapacity,3);
   for (const text of ['Garden Residence','Garden Room','SANTA','test street','resiDEN','Dapitan']) assert.ok(listings.matchesListing(selected,text));
-  await query("update properties set moderation_status='rejected' where id=$1",[id]);
+  for (const moderation of ['flagged','correction_requested']) {
+    await query('update properties set moderation_status=$1 where id=$2',[moderation,id]);
+    assert.equal((await listings.fetchPublishedListings()).length,3);
+  }
+  await query("update properties set moderation_status='hidden' where id=$1",[id]);
   assert.equal((await listings.fetchPublishedListings()).length,1);
   assert.equal(await listings.fetchRoomListing(room.id),null);
   assert.equal(landlordNotificationLink({kind:'request',requestId:id}),`/landlord/requests?requestId=${id}`);

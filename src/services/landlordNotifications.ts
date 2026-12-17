@@ -237,9 +237,10 @@ export async function setNotificationPref(
   kind: LandlordNotificationKind,
   enabled: boolean
 ): Promise<void> {
+  const previous = prefs;
   prefs = { ...prefs, [kind]: enabled };
   emit();
-  revision++;
+  const ticket = ++revision;
   const userId = getAuthState().session?.user.id;
   if (userId) {
     const { error } = await supabase
@@ -249,7 +250,10 @@ export async function setNotificationPref(
         preferences: prefs,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
-    if (error) throw error;
+    if (error) {
+      if (ticket === revision) { prefs = previous; emit(); }
+      throw new Error(error.message);
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
@@ -26,16 +26,21 @@ export default function MyRequestsScreen() {
   const { requestId } = useLocalSearchParams<{ requestId?: string }>();
   const { requests, ready, error, reload } = useRentalRequestsState();
   const list = requestId ? requests.filter(r => r.id === requestId) : requests;
-  const verified = isVerifiedRenter(requests);
+  const verified = isVerifiedRenter(list);
 
   async function withdraw(request: RentalRequest): Promise<void> {
     await cancelRentalRequest(request.id);
   }
 
   function handleCancel(request: RentalRequest) {
+    const message = `Withdraw your request for ${request.roomTitle} (${request.propertyName})? You can then submit a new request.`;
+    if (Platform.OS === 'web') {
+      if (window.confirm(message)) void withdraw(request).catch(error => window.alert(toErrorMessage(error)));
+      return;
+    }
     Alert.alert(
       'Withdraw request?',
-      `Cancel your request for ${request.roomTitle} (${request.propertyName})? The landlord will no longer see it.`,
+      message,
       [
         { text: 'Keep request', style: 'cancel' },
         {
@@ -90,7 +95,7 @@ export default function MyRequestsScreen() {
             <View style={styles.banner}>
               <Ionicons name="shield-checkmark" size={18} color={colors.successText} />
               <Text style={styles.bannerText}>
-                You&apos;re an active renter — one registration is confirmed.
+                Request approved. Check your tenancy for move-in status.
               </Text>
             </View>
           ) : null}

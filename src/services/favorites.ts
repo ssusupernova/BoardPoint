@@ -10,6 +10,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/backend/config/supabase';
 import { getAuthState, onAccountChange, useAuthSession } from '@/services/auth';
 import { storageGet, storageSet } from '@/services/storage';
+import { Alert } from '@/utils/alert';
 
 const STORAGE_PREFIX = 'favorites.rooms.';
 
@@ -17,6 +18,7 @@ let favoriteIds: string[] = [];
 let hydratedFor: string | null = null;
 const listeners = new Set<() => void>();
 let revision = 0;
+const pending = new Set<string>();
 onAccountChange(() => {
   revision++;
   hydratedFor = null;
@@ -80,23 +82,23 @@ async function hydrate(userId: string | null): Promise<void> {
 export async function toggleFavoriteRoom(id: string): Promise<void> {
   const userId = getAuthState().session?.user.id;
   if (!userId || userId !== hydratedFor) return;
-  revision++;
-  const next = favoriteIds.includes(id)
-    ? favoriteIds.filter((value) => value !== id)
-    : [...favoriteIds, id];
-  setFavoriteIds(next);
-  await storageSet(`${STORAGE_PREFIX}${userId}`, JSON.stringify(next));
-  if (next.includes(id)) {
-    const { error } = await supabase
-      .from('renter_favorites')
-      .insert({ renter_id: userId, room_id: id });
+  const key = `${userId}:${id}`;
+  if (pending.has(key)) return;
+  pending.add(key);
+  const remove = favoriteIds.includes(id);
+  try {
+    const table = supabase.from('renter_favorites');
+    const { error } = remove
+      ? await table.delete().eq('renter_id', userId).eq('room_id', id).select('room_id').single()
+      : await table.insert({ renter_id: userId, room_id: id }).select('room_id').single();
     if (error) throw error;
-  } else {
-    const { error } = await supabase
-      .from('renter_favorites')
-      .delete()
-      .eq('renter_id', userId)
-      .eq('room_id', id);
-    if (error) throw error;
-  }
+    if (getAuthState().session?.user.id !== userId || hydratedFor !== userId) return;
+    revision++;
+    const next = favoriteIds.filter(value => value !== id);
+    if (!remove) next.push(id);
+    setFavoriteIds(next);
+    await storageSet(`${STORAGE_PREFIX}${userId}`, JSON.stringify(next)).catch(() => undefined);
+  } catch (cause) {
+    if (hydratedFor === userId) Alert.alert('Favorites not updated', cause instanceof Error ? cause.message : 'Please try again.');
+  } finally { pending.delete(key); }
 }

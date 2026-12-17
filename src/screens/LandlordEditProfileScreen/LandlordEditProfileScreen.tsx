@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, Text, TextInput, View, type TextStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as ImagePicker from 'expo-image-picker';
+import { usePhotoManager } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
 import { supabase } from '@/backend/config/supabase';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
@@ -15,7 +15,6 @@ import {
   useProfileDraft,
 } from '@/services/accountProfile';
 import { authService, useAuthSession } from '@/services/auth';
-import { uploadAvatar, useAvatarUrl } from '@/services/avatar';
 import { colors } from '@/theme';
 import { toErrorMessage } from '@/utils/errors';
 import { goBackOr } from '@/utils/navigation';
@@ -34,12 +33,6 @@ const webInputReset =
   Platform.OS === 'web'
     ? ({ outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' } as unknown as TextStyle)
     : {};
-
-interface PickedAvatar {
-  base64: string;
-  mimeType?: string | null;
-  uri: string;
-}
 
 interface DraftFields {
   fullName?: string;
@@ -64,7 +57,7 @@ function ProfileEditor() {
   const userId = session?.user.id ?? null;
   const savedProfile = useAccountProfile(userId);
   const existingDraft = useProfileDraft(userId);
-  const avatarUrl = useAvatarUrl(userId);
+  const photos = usePhotoManager(userId);
 
   const [draft, setDraft] = useState<DraftFields>(() =>
     existingDraft
@@ -76,7 +69,6 @@ function ProfileEditor() {
         }
       : {},
   );
-  const [pickedAvatar, setPickedAvatar] = useState<PickedAvatar | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,8 +92,7 @@ function ProfileEditor() {
       (draft.fullName ?? savedName).trim() !== savedName.trim() ||
       (draft.email ?? savedEmail).trim().toLowerCase() !== savedEmail.trim().toLowerCase() ||
       (draft.username ?? savedUsername).trim().toLowerCase() !== savedUsername.trim().toLowerCase() ||
-      (draft.phone ?? savedPhone).trim() !== savedPhone.trim() ||
-      Boolean(pickedAvatar);
+      (draft.phone ?? savedPhone).trim() !== savedPhone.trim();
 
     setProfileDraft(
       userId,
@@ -111,13 +102,12 @@ function ProfileEditor() {
             email: draft.email ?? savedEmail,
             username: draft.username ?? savedUsername,
             phone: draft.phone ?? savedPhone,
-            photoUri: pickedAvatar?.uri ?? savedProfile.photoUri,
+            photoUri: savedProfile.photoUri,
           }
         : null,
     );
   }, [
     draft,
-    pickedAvatar,
     savedEmail,
     savedName,
     savedPhone,
@@ -130,28 +120,6 @@ function ProfileEditor() {
 
   const updateDraft = (patch: DraftFields) => {
     setDraft((prev) => ({ ...prev, ...patch }));
-  };
-
-  const handlePickAvatar = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Photo access needed', 'Allow photo access to choose a profile picture.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-      base64: true,
-    });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    if (!asset?.base64) {
-      setError('We could not read that image. Please choose another one.');
-      return;
-    }
-    setPickedAvatar({ base64: asset.base64, mimeType: asset.mimeType, uri: asset.uri });
   };
 
   const validate = (): string | null => {
@@ -186,9 +154,16 @@ function ProfileEditor() {
   };
 
   const handleBack = () => {
-    const dirty = Boolean(pickedAvatar) || Object.keys(draft).length > 0;
+    const dirty = Object.keys(draft).length > 0;
     if (!dirty) {
       goBackOr(routes.landlordProfile);
+      return;
+    }
+    if (Platform.OS === 'web') {
+      if (window.confirm('Discard unsaved changes?')) {
+        setProfileDraft(userId, null);
+        goBackOr(routes.landlordProfile);
+      }
       return;
     }
     Alert.alert(
@@ -232,12 +207,6 @@ function ProfileEditor() {
       if (normalizedUsername !== savedUsername.trim().toLowerCase()) {
         await authService.updateUsername(normalizedUsername);
         messages.push('Username updated.');
-      }
-
-      if (pickedAvatar) {
-        await uploadAvatar({ base64: pickedAvatar.base64, mimeType: pickedAvatar.mimeType });
-        setPickedAvatar(null);
-        messages.push('Profile photo updated.');
       }
 
       const normalizedPhone = phone.trim() ? normalizePhPhoneForStorage(phone) : '';
@@ -290,7 +259,7 @@ function ProfileEditor() {
 
       <View style={styles.hero}>
         <Pressable
-          onPress={() => void handlePickAvatar()}
+          onPress={() => photos.open('avatar')}
           accessibilityRole="button"
           accessibilityLabel="Change profile photo"
           style={({ pressed }) => [styles.avatarWrap, pressed && styles.changePhotoPressed]}
@@ -298,7 +267,7 @@ function ProfileEditor() {
           <View style={styles.avatarRing}>
             <ProfileAvatar
               name={savedName || 'BoardPoint user'}
-              uri={pickedAvatar?.uri ?? avatarUrl.url}
+              uri={photos.avatar.url}
               avatarUrl={savedProfile.photoUri}
               size={90}
             />
@@ -308,12 +277,17 @@ function ProfileEditor() {
           </View>
         </Pressable>
         <Pressable
-          onPress={() => void handlePickAvatar()}
+          onPress={() => photos.open('avatar')}
+          style={{ minHeight: 44, justifyContent: 'center' }}
           accessibilityRole="button"
           accessibilityLabel="Change photo"
         >
           <Text style={styles.changePhoto}>Change Photo</Text>
         </Pressable>
+        <Pressable onPress={() => photos.open('cover')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={styles.changePhoto}>Change Cover Photo</Text>
+        </Pressable>
+        {photos.modal}
       </View>
 
       <View style={styles.section}>

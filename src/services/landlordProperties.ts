@@ -580,7 +580,7 @@ export async function setListingStatusRecord(
   assertTransition(current, status);
   if (status === 'Published') {
     assertPublishable(propertyFromRow(existing));
-    if (!moderationAllowsDiscovery(existing.moderation_status) && existing.moderation_status !== 'pending') {
+    if (!moderationAllowsDiscovery(existing.moderation_status)) {
       throw new Error(`Administrator review required (${existing.moderation_status}).`);
     }
   }
@@ -602,7 +602,9 @@ export async function setListingStatusRecord(
   if (!data) {
     throw new Error('That property could not be found or you do not have access to it.');
   }
-  if (data.listing_status !== LISTING_STATUS_TO_DB[status]) throw new Error('Listing status was not saved. Refresh and retry.');
+  if (data.id !== propertyId || data.landlord_id !== landlordId || data.listing_status !== LISTING_STATUS_TO_DB[status]) {
+    throw new Error('Listing status was not confirmed. Refresh and retry.');
+  }
   return propertyFromRow(data);
 }
 

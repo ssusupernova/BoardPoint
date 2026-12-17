@@ -8,11 +8,11 @@ import { propertyFormStyles as form } from '@/components/landlord/property/prope
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
 import {
-  decideRentalRequest, retryLandlordWorkspace, toRequestViews, useLandlordData,
+  decideRentalRequest, hasRequestTerms, retryLandlordWorkspace, toRequestViews, useLandlordData,
   useLandlordDataReady, useLandlordDataError,
 } from '@/services/landlordData';
 import { formatPeso } from '@/utils/currency';
-import { formatDisplayDate } from '@/utils/date';
+import { formatDisplayDate, manilaDate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import { goBackOr } from '@/utils/navigation';
 
@@ -68,13 +68,14 @@ export default function LandlordRequestsScreen() {
         <Text>{r.propertyName} · {r.roomLabel}</Text>
         <Text>Move-in: {r.moveInDate ? formatDisplayDate(r.moveInDate) : 'Not provided'}</Text>
         <Text>Occupants: {r.occupantCount ?? 'Not provided'}</Text>
+        {r.status === 'Pending' && !hasRequestTerms(r) && <Text style={form.sectionHint}>Missing or outdated terms. Ask the renter to withdraw and resubmit.</Text>}
         <Text>{r.proposedRent != null ? 'Proposed rent' : 'Listed rent'}: {formatPeso(r.proposedRent ?? r.monthlyRent)}/mo</Text>
-        <Text>Submitted: {formatDisplayDate(r.createdAt.slice(0, 10))}</Text>
+        <Text>Submitted: {formatDisplayDate(manilaDate(r.createdAt))}</Text>
         <Text numberOfLines={requestId ? undefined : 2}>{r.message || 'No message'}</Text>
         {!requestId ? <Pressable accessibilityRole="button" style={form.secondaryButton} onPress={() => router.push(routes.landlordRequest(r.id))}>
           <Text style={form.secondaryButtonText}>View Request</Text>
         </Pressable> : r.status === 'Pending' && <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable disabled={busy} accessibilityRole="button" style={[form.primaryButton, { flex: 1 }]} onPress={() => void decide(r.id, 'approve')}>
+          <Pressable disabled={busy || !hasRequestTerms(r)} accessibilityRole="button" style={[form.primaryButton, { flex: 1, opacity: hasRequestTerms(r) ? 1 : 0.5 }]} onPress={() => void decide(r.id, 'approve')}>
             <Text style={form.primaryButtonText}>Accept</Text>
           </Pressable>
           <Pressable disabled={busy} accessibilityRole="button" style={[form.secondaryButton, { flex: 1 }]} onPress={() => void decide(r.id, 'decline')}>

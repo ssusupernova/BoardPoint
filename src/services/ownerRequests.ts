@@ -3,7 +3,7 @@ import type { LandlordProperty, NotificationRecord, RentalRequest, RentalRequest
 import { databaseNumber } from '@/utils/numeric';
 
 const statuses: Record<string, RentalRequestStatus> = {
-  pending: 'Pending', approved: 'Approved', rejected: 'Declined', withdrawn: 'Withdrawn',
+  pending: 'Pending', approved: 'Approved', declined: 'Declined', withdrawn: 'Withdrawn',
 };
 
 export function bookingError(error: { code?: string; message: string }) {
@@ -41,8 +41,8 @@ export async function loadOwnerRequests(properties: LandlordProperty[], owner: s
       message: r.message, status: statuses[r.status], createdAt: r.submitted_at, decidedAt: r.decided_at,
       monthlyRent: match.room.rent,
       // Nullable for older submissions. Defined in the approval SQL.
-      proposedRent: r.proposed_rent == null ? null : databaseNumber(r.proposed_rent),
-      moveInDate: r.requested_move_in_date ?? null, occupantCount: r.occupant_count ?? null,
+      proposedRent: r.proposed_monthly_rent == null ? null : databaseNumber(r.proposed_monthly_rent),
+      moveInDate: r.requested_move_in ?? null, occupantCount: r.occupant_count ?? null,
     };
   });
 }
@@ -50,28 +50,27 @@ export async function loadOwnerRequests(properties: LandlordProperty[], owner: s
 export async function decideOwnerRequest(id: string, decision: 'approve' | 'decline') {
   const { data, error } = await supabase.rpc('boardpoint_decide_request', { p_request: id, p_decision: decision });
   if (error) throw bookingError(error);
-  if (data?.request_id !== id || data?.status !== (decision === 'approve' ? 'approved' : 'rejected') ||
+  if (data?.request_id !== id || data?.status !== (decision === 'approve' ? 'approved' : 'declined') ||
       (decision === 'approve' && !data.tenancy_id)) throw new Error('Decision not confirmed. Refresh requests.');
 }
 
-/** The inbox key is a profiles.id; only the database trigger can deliver across accounts. */
+/** Request links are authoritative UUIDs, never parsed from user-supplied text. */
 export async function loadRequestNotices(owner: string): Promise<NotificationRecord[]> {
-  const { data, error } = await supabase.from('renter_notifications')
-    .select('id,title,description,created_at,is_read').eq('renter_id', owner).eq('category','request')
+  const { data, error } = await supabase.from('notifications')
+    .select('id,title,body,created_at,is_read,related_id').eq('user_id', owner).eq('related_table','rental_requests')
     .order('created_at', { ascending: false });
   if (error) throw new Error(`Could not load notifications: ${error.message}`);
   return data.flatMap(row => {
-    const match = /^request-([\da-f-]{36})-submitted$/i.exec(row.id);
-    if (!match) return [];
-    return [{ id: row.id, kind: 'request', title: row.title, detail: row.description, at: row.created_at,
-      read: row.is_read, link: { kind: 'request', requestId: match[1] } }];
+    if (!row.related_id) return [];
+    return [{ id: row.id, kind: 'request', title: row.title, detail: row.body, at: row.created_at,
+      read: row.is_read, link: { kind: 'request', requestId: row.related_id } }];
   });
 }
 
 export async function readRequestNotices(owner: string, notices: NotificationRecord[]) {
   const ids = notices.filter(n => !n.read && n.link?.kind === 'request').map(n => n.id);
   if (!ids.length) return;
-  const { data, error } = await supabase.from('renter_notifications').update({ is_read: true })
-    .eq('renter_id', owner).in('id', ids).select('id');
-  if (error || data?.length !== ids.length) throw new Error(error?.message || 'Could not update read status.');
+  if (!owner) throw new Error('Sign in required.');
+  const { error } = await supabase.rpc('boardpoint_read_notices', { p_ids: ids });
+  if (error) throw bookingError(error);
 }

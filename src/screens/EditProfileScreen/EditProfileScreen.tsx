@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Platform, Pressable, Text, TextInput, View, type TextStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as ImagePicker from 'expo-image-picker';
+import { usePhotoManager } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
 import { PageHeader } from '@/components/common/PageHeader/PageHeader';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
@@ -14,7 +14,6 @@ import {
 } from '@/data/relationships';
 import { routes } from '@/routes';
 import { authService, useAuthSession } from '@/services/auth';
-import { uploadAvatar, useAvatarUrl } from '@/services/avatar';
 import { saveRenterContact, useRenterContact } from '@/services/profile';
 import { colors } from '@/theme';
 import { toErrorMessage } from '@/utils/errors';
@@ -32,7 +31,6 @@ const USERNAME_PATTERN = /^[A-Za-z0-9._-]+$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const webInputReset = Platform.OS === 'web' ? ({ outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' } as unknown as TextStyle) : {};
 
-interface PickedAvatar { base64: string; mimeType?: string | null; uri: string; }
 interface ProfileDraft {
   fullName?: string;
   email?: string;
@@ -53,10 +51,9 @@ export default function EditProfileScreen() {
 function ProfileEditor() {
   const { session } = useAuthSession();
   const contact = useRenterContact();
-  const avatarUrl = useAvatarUrl(session?.user.id ?? null);
+  const photos = usePhotoManager(session?.user.id ?? null);
 
   const [draft, setDraft] = useState<ProfileDraft>({});
-  const [avatar, setAvatar] = useState<PickedAvatar | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -76,19 +73,9 @@ function ProfileEditor() {
   const currentPassword = draft.currentPassword ?? '';
   const hasEmergency = Boolean(emergencyName.trim() || emergencyRelationship.trim() || emergencyPhone.trim());
   const emailChanged = email.trim().toLowerCase() !== (session?.user.email ?? '').trim().toLowerCase();
-  const isDirty = Boolean(avatar) || Object.keys(draft).length > 0;
+  const isDirty = Object.keys(draft).length > 0;
 
   const updateDraft = (patch: ProfileDraft) => setDraft((previous) => ({ ...previous, ...patch }));
-
-  const handlePickAvatar = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { Alert.alert('Photo access needed', 'Allow photo access to choose a profile picture.'); return; }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7, base64: true });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    if (!asset?.base64) { setError('We could not read that image. Please choose another one.'); return; }
-    setAvatar({ base64: asset.base64, mimeType: asset.mimeType, uri: asset.uri });
-  };
 
   const validate = (): string | null => {
     const trimmedName = fullName.trim();
@@ -109,6 +96,10 @@ function ProfileEditor() {
   const handleBack = () => {
     if (!isDirty) {
       goBackOr(routes.renterProfile);
+      return;
+    }
+    if (Platform.OS === 'web') {
+      if (window.confirm('Discard unsaved changes?')) goBackOr(routes.renterProfile);
       return;
     }
     Alert.alert(
@@ -138,12 +129,6 @@ function ProfileEditor() {
       if (normalizedUsername !== session.user.username) {
         await authService.updateUsername(normalizedUsername);
         messages.push('Username updated.');
-      }
-
-      if (avatar) {
-        await uploadAvatar({ base64: avatar.base64, mimeType: avatar.mimeType });
-        setAvatar(null);
-        messages.push('Profile photo updated.');
       }
 
       await saveRenterContact({
@@ -183,15 +168,19 @@ function ProfileEditor() {
       <PageHeader title="Edit Profile" subtitle="Keep your account details up to date" onBack={handleBack} />
 
       <View style={styles.hero}>
-        <Pressable onPress={() => void handlePickAvatar()} accessibilityRole="button" accessibilityLabel="Change profile photo" style={({ pressed }) => [styles.avatarWrap, pressed && styles.changePhotoPressed]}>
+        <Pressable onPress={() => photos.open('avatar')} accessibilityRole="button" accessibilityLabel="Change profile photo" style={({ pressed }) => [styles.avatarWrap, pressed && styles.changePhotoPressed]}>
           <View style={styles.avatarRing}>
-            <ProfileAvatar name={session?.user.fullName ?? 'BoardPoint user'} uri={avatar?.uri ?? avatarUrl.url} size={90} />
+            <ProfileAvatar name={session?.user.fullName ?? 'BoardPoint user'} uri={photos.avatar.url} size={90} />
           </View>
           <View style={styles.cameraBadge}><Ionicons name="camera" size={14} color={colors.ivory} /></View>
         </Pressable>
-        <Pressable onPress={() => void handlePickAvatar()} accessibilityRole="button" accessibilityLabel="Change photo">
+        <Pressable onPress={() => photos.open('avatar')} accessibilityRole="button" accessibilityLabel="Change photo" style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={styles.changePhoto}>Change Photo</Text>
         </Pressable>
+        <Pressable onPress={() => photos.open('cover')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={styles.changePhoto}>Change Cover Photo</Text>
+        </Pressable>
+        {photos.modal}
       </View>
 
       <View style={styles.section}>

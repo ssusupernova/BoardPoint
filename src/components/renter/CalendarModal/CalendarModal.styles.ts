@@ -13,11 +13,14 @@ export const styles = StyleSheet.create({
   },
   card: {
     width: 320,
+    flexGrow: 0,
     maxWidth: '100%',
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  content: {
     padding: spacing.md,
   },
   header: {
@@ -42,6 +45,8 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surfacePressed,
   },
   headerTitle: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontFamily: fonts.semibold,
     fontSize: 15,
     color: colors.textPrimary,

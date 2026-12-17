@@ -40,6 +40,7 @@ function ToggleRow({ icon, label, helper, value, onChange }: { icon: React.Compo
 
 export default function SettingsDetailScreen() {
   const { session } = useAuthSession();
+  const preferenceKey = session ? `${STORAGE_KEY}.${session.user.id}` : null;
   const { section: rawSection } = useLocalSearchParams<{ section: string }>();
   const section = TITLES[rawSection] ? rawSection : 'help';
   const meta = TITLES[section];
@@ -48,7 +49,8 @@ export default function SettingsDetailScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    void storageGet(STORAGE_KEY).then((raw) => {
+    if (!preferenceKey) return;
+    void storageGet(preferenceKey).then((raw) => {
       if (cancelled || !raw) return;
       try {
         const parsed = JSON.parse(raw) as Partial<Prefs>;
@@ -58,14 +60,15 @@ export default function SettingsDetailScreen() {
       }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [preferenceKey]);
 
   const updatePref = (key: keyof Prefs) => (next: boolean) => {
+    if (!preferenceKey) return;
     const previous = prefs;
     const updated = { ...prefs, [key]: next };
     setPrefs(updated);
     setSaveError(null);
-    void storageSet(STORAGE_KEY, JSON.stringify(updated)).catch(() => {
+    void storageSet(preferenceKey, JSON.stringify(updated)).catch(() => {
       setPrefs(previous);
       setSaveError('Could not save your preference. Please try again.');
     });

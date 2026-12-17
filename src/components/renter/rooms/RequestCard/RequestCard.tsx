@@ -64,6 +64,9 @@ export function RequestCard({ request, onOpenRoom, onCancel }: Props) {
         ) : null}
       </View>
 
+      {request.status === 'Pending' && request.incomplete ? (
+        <Text style={styles.metaValue}>Missing or outdated terms. Withdraw this request and submit a new one with your move-in date and party size.</Text>
+      ) : null}
       <View style={styles.actions}>
         <OutlineButton
           label="View room"
@@ -73,10 +76,10 @@ export function RequestCard({ request, onOpenRoom, onCancel }: Props) {
         />
         {request.status === 'Pending' && onCancel ? (
           <OutlineButton
-            label="Cancel request"
+            label="Withdraw request"
             icon="close-outline"
             onPress={onCancel}
-            accessibilityLabel={`Cancel request for ${request.roomTitle}`}
+            accessibilityLabel={`Withdraw request for ${request.roomTitle}`}
           />
         ) : null}
       </View>

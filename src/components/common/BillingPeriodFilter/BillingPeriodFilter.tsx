@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
-import { CalendarModal } from '@/components/renter/CalendarModal/CalendarModal';
+import { CalendarBody } from '@/components/renter/CalendarModal/CalendarModal';
 import { MONTH_ABBRS, formatDisplayDate, toISODate } from '@/utils/date';
 
 export type BillingPeriodSelection =
@@ -52,7 +52,6 @@ export function BillingPeriodFilter({ value, onChange }: Props) {
   };
 
   const openRange = () => {
-    setSheetOpen(false);
     setCalendarOpen(true);
   };
 
@@ -77,7 +76,7 @@ export function BillingPeriodFilter({ value, onChange }: Props) {
         style={({ pressed }) => [styles.trigger, pressed && styles.triggerPressed]}
       >
         <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-        <Text style={styles.triggerText} numberOfLines={1}>
+        <Text style={styles.triggerText} numberOfLines={2}>
           {periodLabel(value)}
         </Text>
         <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
@@ -87,14 +86,17 @@ export function BillingPeriodFilter({ value, onChange }: Props) {
         visible={sheetOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setSheetOpen(false)}
+        onRequestClose={calendarOpen ? closeCalendar : () => setSheetOpen(false)}
       >
-        <Pressable
-          style={styles.backdrop}
-          onPress={() => setSheetOpen(false)}
-          accessibilityLabel="Close billing period filter"
-        >
-          <Pressable style={styles.sheet} onPress={() => {}}>
+        {calendarOpen ? (
+          <CalendarBody value={draftRange.start} onSelect={() => {}} onClose={closeCalendar}
+            selectionMode="range" rangeStart={draftRange.start} rangeEnd={draftRange.end}
+            onSelectRange={applyRange} />
+        ) : (
+        <View style={styles.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSheetOpen(false)}
+            accessibilityLabel="Close billing period filter" />
+          <ScrollView style={styles.sheet} contentContainerStyle={{ padding: spacing.md }}>
             <Text style={styles.sheetTitle}>Billing period</Text>
 
             <Pressable
@@ -191,20 +193,10 @@ export function BillingPeriodFilter({ value, onChange }: Props) {
                 <Text style={styles.clearText}>Clear filter</Text>
               </Pressable>
             ) : null}
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
+        )}
       </Modal>
-
-      <CalendarModal
-        visible={calendarOpen}
-        value={draftRange.start}
-        onSelect={() => {}}
-        onClose={closeCalendar}
-        selectionMode="range"
-        rangeStart={draftRange.start}
-        rangeEnd={draftRange.end}
-        onSelectRange={applyRange}
-      />
     </View>
   );
 }
@@ -247,7 +239,7 @@ const styles = StyleSheet.create({
   sheet: {
     marginHorizontal: spacing.lg,
     marginBottom: 40,
-    padding: spacing.md,
+    flexGrow: 0,
     backgroundColor: colors.ivory,
     borderRadius: radii.xl,
     borderWidth: 1,

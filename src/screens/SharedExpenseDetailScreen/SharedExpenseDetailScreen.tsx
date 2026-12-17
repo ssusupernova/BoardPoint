@@ -13,13 +13,15 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { expensePhotoUrl } from '@/services/expenseMedia';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -39,6 +41,14 @@ export default function SharedExpenseDetailScreen() {
   const ready = useLandlordDataReady();
 
   const expense = expenseId ? expenseViewOf(data, expenseId) : null;
+  const [attachment,setAttachment] = useState<{path:string;url:string|null} | null>(null);
+  const path = expense?.attachmentUri;
+  useEffect(() => {
+    if (!path) return;
+    let active = true;
+    void expensePhotoUrl(path).catch(() => null).then(url => { if (active) setAttachment({path,url}); });
+    return () => { active = false; };
+  }, [path]);
   const rows = useMemo(
     () => (expense ? expenseAllocationRows(data, expense) : []),
     [data, expense]
@@ -92,17 +102,7 @@ export default function SharedExpenseDetailScreen() {
         >
           <View style={styles.inner}>
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/expenses" />
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>Shared Expense</Text>
                 <Text style={styles.brandSubtitle}>ALLOCATION &amp; DETAILS</Text>
@@ -128,17 +128,7 @@ export default function SharedExpenseDetailScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/expenses" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Shared Expense</Text>
@@ -186,14 +176,14 @@ export default function SharedExpenseDetailScreen() {
             {expense.attachmentUri || expense.attachmentName ? (
               <View style={{ marginTop: 12 }}>
                 <Text style={exp.summaryLabel}>ATTACHED BILL</Text>
-                {expense.attachmentUri ? (
+                {attachment && attachment.path === path && attachment.url ? (
                   <Image
-                    source={{ uri: expense.attachmentUri }}
+                    source={{ uri: attachment.url }}
                     style={{ width: '100%', height: 180, borderRadius: 12, marginTop: 8 }}
                     contentFit="cover"
                     accessibilityLabel={expense.attachmentName ?? 'Attached bill photo'}
                   />
-                ) : null}
+                ) : <Text>{attachment ? 'Bill photo unavailable.' : 'Loading bill photo…'}</Text>}
                 <Text style={exp.expenseMeta}>{expense.attachmentName}</Text>
               </View>
             ) : null}

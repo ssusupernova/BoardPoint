@@ -18,8 +18,8 @@ const STATUS_META: Record<ListingStatus, { bg: string; text: string; icon: IconN
 
 /** Pill showing a listing's lifecycle status (Draft, Published, Inactive, Archived). */
 export function ListingStatusBadge({ status, moderation }: Props) {
-  const label = status !== 'Published' ? status : moderation === 'pending' ? 'Submitted for Review'
-    : moderation && !['approved','active'].includes(moderation) ? moderation.replace(/_/g, ' ') : status;
+  const label = status === 'Published' && moderation && moderation !== 'clear'
+    ? moderation.replace(/_/g, ' ') : status;
   const meta = STATUS_META[status] ?? STATUS_META.Draft;
   return (
     <View style={[styles.badge, { backgroundColor: meta.bg }]} accessibilityRole="text">

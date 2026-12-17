@@ -1,7 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '@/components/common/BackButton/BackButton';
 import { HelpSupportScreen } from '@/components/common/HelpSupportScreen/HelpSupportScreen';
@@ -26,7 +26,7 @@ const INFO_SECTIONS: Record<string, InfoSection> = {
     blocks: [
       {
         title: 'What is stored',
-        body: 'Your account details (name, email, and phone if you add one), your listings, rooms, and tenancy records are stored on this device. A profile photo you choose is kept with your account on this device only.',
+        body: 'Account details, listings, rooms and tenancies are stored with your BoardPoint account. Profile and cover photos use private storage.',
       },
       {
         title: 'Location pins',
@@ -84,7 +84,6 @@ const INFO_SECTIONS: Record<string, InfoSection> = {
  */
 export default function AccountInfoScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const params = useLocalSearchParams<{ section?: string }>();
   const sectionKey = typeof params.section === 'string' ? params.section : '';
   if (sectionKey === 'help') {
@@ -109,7 +108,7 @@ export default function AccountInfoScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={acct.headerRow}>
-            <BackButton onPress={() => router.back()} />
+            <BackButton fallback={routes.landlordProfile} />
             <View style={acct.headerTextCol}>
               <Text style={acct.headerTitle}>{section?.title ?? 'Information'}</Text>
               <Text style={acct.headerSubtitle}>

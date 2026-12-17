@@ -16,12 +16,14 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, formatShortDate, parseISODate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -45,7 +47,7 @@ export default function RecordPaymentScreen() {
   const params = useLocalSearchParams<{ billId?: string }>();
   const paramBillId = typeof params.billId === 'string' ? params.billId : undefined;
   const data = useLandlordData();
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('rent');
 
   const records = useMemo(() => toPaymentRecords(data), [data]);
   const openRecords = useMemo(
@@ -167,24 +169,14 @@ export default function RecordPaymentScreen() {
       >
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.inner}>
             {/* Header */}
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/bills" />
 
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>Record Payment</Text>
@@ -285,7 +277,7 @@ export default function RecordPaymentScreen() {
 
                 <View style={pay.actionStack}>
                   <Pressable
-                    onPress={() => router.back()}
+                    onPress={() => goBackOr('/landlord/bills')}
                     style={({ pressed }) => [
                       form.secondaryButton,
                       pressed && form.secondaryButtonPressed,
@@ -483,7 +475,7 @@ export default function RecordPaymentScreen() {
                     )}
                   </Pressable>
                   <Pressable
-                    onPress={() => router.back()}
+                    onPress={() => goBackOr('/landlord/bills')}
                     disabled={sending}
                     style={({ pressed }) => [
                       form.secondaryButton,

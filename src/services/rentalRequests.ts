@@ -5,7 +5,7 @@ import type { RentalRequest } from '@/data/renter';
 import { getAuthState, onAccountChange, useAuthSession } from './auth';
 import { bookingError } from './ownerRequests';
 import { fetchRoomListing } from './renterListings';
-import { parseISODate, toISODate } from '@/utils/date';
+import { manilaDate, parseISODate } from '@/utils/date';
 import { databaseNumber, parseCount } from '@/utils/numeric';
 
 type Snapshot = { owner: string | null; requests: RentalRequest[]; ready: boolean; error: string | null };
@@ -35,20 +35,25 @@ async function refresh() {
   const current = ++revision;
   try {
     const { data, error } = await supabase.from('rental_requests')
-      .select('*, rooms(id, label, monthly_rent, properties(name, address))')
+      .select('*, rooms(id, label, monthly_rent, properties(name, address)), tenancies(status,lease_end,room_id)')
       .eq('renter_id', owner).neq('status', 'withdrawn').order('submitted_at', { ascending: false });
     if (error) throw new Error(error.message);
     const requests = data.map((row): RentalRequest => {
       const room = Array.isArray(row.rooms) ? row.rooms[0] : row.rooms;
       const property = Array.isArray(room?.properties) ? room.properties[0] : room?.properties;
-      const rent = row.proposed_rent ?? room?.monthly_rent;
-      if (!['pending','approved','rejected'].includes(row.status)) throw new Error('Unknown request status.');
+      const rent = row.proposed_monthly_rent;
+      const stay = Array.isArray(row.tenancies) ? row.tenancies[0] : row.tenancies;
+      if (!['pending','approved','declined'].includes(row.status)) throw new Error('Unknown request status.');
       return {
         id: row.id, roomId: row.room_id, roomTitle: room?.label || 'Room unavailable',
         propertyName: property?.name || 'Listing unavailable', address: property?.address ?? '',
         monthlyRent: rent == null ? null : databaseNumber(rent),
-        status: row.status === 'approved' ? 'Confirmed' : row.status === 'rejected' ? 'Declined' : 'Pending',
-        submittedAt: row.submitted_at.slice(0, 10), decidedAt: row.decided_at?.slice(0, 10),
+        incomplete: !row.requested_move_in || row.requested_move_in < manilaDate() || !(Number(rent) > 0) ||
+          !row.occupant_count || (room != null && Number(rent) !== Number(room.monthly_rent)),
+        released: !!stay && (stay.room_id !== row.room_id || ['ended', 'terminated'].includes(stay.status) ||
+          (!!stay.lease_end && stay.lease_end < manilaDate())),
+        status: row.status === 'approved' ? 'Confirmed' : row.status === 'declined' ? 'Declined' : 'Pending',
+        submittedAt: manilaDate(row.submitted_at), decidedAt: row.decided_at ? manilaDate(row.decided_at) : undefined,
       };
     });
     if (revision === current && owner === renterId()) publish({ owner, requests, ready: true, error: null });
@@ -72,7 +77,7 @@ export function useRentalRequestsState() {
 }
 
 export function useRentalRequests() { return useRentalRequestsState().requests; }
-export function requestFor(list: RentalRequest[], roomId: string) { return list.find(r => r.roomId === roomId); }
+export function requestFor(list: RentalRequest[], roomId: string) { return list.find(r => r.roomId === roomId && !r.released); }
 export function useRoomRequest(roomId: string) { return requestFor(useRentalRequests(), roomId); }
 export type RequestState = 'none' | 'pending' | 'confirmed' | 'declined';
 export function requestStateFor(list: RentalRequest[], roomId: string): RequestState {
@@ -80,9 +85,9 @@ export function requestStateFor(list: RentalRequest[], roomId: string): RequestS
   return request ? request.status.toLowerCase() as RequestState : 'none';
 }
 export function useRoomRequestState(roomId: string) { return requestStateFor(useRentalRequests(), roomId); }
-export function isVerifiedRenter(list: RentalRequest[]) { return list.some(r => r.status === 'Confirmed'); }
+export function isVerifiedRenter(list: RentalRequest[]) { return list.some(r => r.status === 'Confirmed' && !r.released); }
 export function useIsVerifiedRenter() { return isVerifiedRenter(useRentalRequests()); }
-export function activeRequests(list: RentalRequest[]) { return list.filter(r => r.status !== 'Declined'); }
+export function activeRequests(list: RentalRequest[]) { return list.filter(r => r.status !== 'Declined' && !r.released); }
 
 const inFlight = new Set<string>();
 export async function submitRentalRequest(input: {
@@ -92,7 +97,7 @@ export async function submitRentalRequest(input: {
   if (!owner) throw new Error('Sign in as a renter to submit a request.');
   const key = `${owner}:${input.roomId}`;
   if (inFlight.has(key)) throw new Error('This request is being submitted.');
-  if (!parseISODate(input.moveInDate) || input.moveInDate < toISODate(new Date())) throw new Error('Select today or a future move-in date.');
+  if (!parseISODate(input.moveInDate) || input.moveInDate < manilaDate()) throw new Error('Select today or a future move-in date.');
   inFlight.add(key);
   try {
     const room = await fetchRoomListing(input.roomId);

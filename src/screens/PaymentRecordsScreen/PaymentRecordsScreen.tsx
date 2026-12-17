@@ -11,6 +11,7 @@ import {
 import { formatPeso } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
@@ -42,7 +43,7 @@ export default function PaymentRecordsScreen() {
     [data, propertyId, status, search]
   );
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('rent');
   if (!ready) return <View style={styles.root}><LandlordBottomBar active="finances" /></View>;
   return (
     <View style={styles.root}>
@@ -57,17 +58,7 @@ export default function PaymentRecordsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/bills" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Payment Records</Text>

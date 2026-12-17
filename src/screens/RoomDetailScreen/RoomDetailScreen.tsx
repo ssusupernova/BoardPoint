@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -13,7 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
@@ -98,7 +98,7 @@ export default function RoomDetailScreen() {
     };
   }, [renterId]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
     if (!id) {
       return () => {
@@ -124,7 +124,7 @@ export default function RoomDetailScreen() {
     return () => {
       active = false;
     };
-  }, [id, originPoint, originLabel, listingKey]);
+  }, [id, originPoint, originLabel, listingKey]));
 
   const listingId = listing?.id;
   useEffect(() => {

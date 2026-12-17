@@ -1,15 +1,13 @@
 /**
  * BoardPoint renter notifications.
  *
- * Reads the signed-in renter's rows from `public.renter_notifications` and
- * persists read state there. Nothing is seeded: a new account starts with an
- * empty notification centre until a bill, request, or maintenance event
- * creates one.
+ * Official notices use notifications. Keep legacy IDs in a separate namespace
+ * until their provenance and links have been reconciled by the owner.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import * as Crypto from 'expo-crypto';
+import { bookingError } from './ownerRequests';
 import { supabase } from '@/backend/config/supabase';
 import type { AppNotification, NotificationAction, NotificationCategory } from '@/data/types';
 import { useAuthSession } from '@/services/auth';
@@ -50,7 +48,7 @@ function dayOf(createdAt: string): 'today' | 'earlier' {
   return date.toDateString() === new Date().toDateString() ? 'today' : 'earlier';
 }
 
-function timestampOf(row: DbNotificationRow): string {
+function timestampOf(row: Pick<DbNotificationRow, 'created_at' | 'timestamp_label'>): string {
   if (row.timestamp_label?.trim()) return row.timestamp_label;
   const date = new Date(row.created_at);
   if (Number.isNaN(date.getTime())) return formatDisplayDate(row.created_at);
@@ -61,7 +59,7 @@ function timestampOf(row: DbNotificationRow): string {
 function mapRow(row: DbNotificationRow): AppNotification {
   const category = categoryOf(row.category);
   return {
-    id: row.id,
+    id: `legacy:${row.id}`,
     category,
     day: dayOf(row.created_at),
     createdAt: row.created_at,
@@ -70,21 +68,27 @@ function mapRow(row: DbNotificationRow): AppNotification {
     description: row.description,
     statusLabel: row.status_label ?? undefined,
     actionLabel: actionLabelFor(category),
-    action: category === 'request'
-      ? { kind: 'request', requestId: /^request-([\da-f-]{36})-(?:approved|rejected|submitted)$/i.exec(row.id)?.[1] }
-      : actionFor(category),
+    action: actionFor(category),
     read: row.is_read,
   };
 }
 
 async function loadNotifications(renterId: string): Promise<AppNotification[]> {
-  const { data, error } = await supabase
-    .from('renter_notifications')
-    .select('*')
-    .eq('renter_id', renterId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load your notifications.');
-  return ((data ?? []) as DbNotificationRow[]).map(mapRow);
+  const [official, legacy] = await Promise.all([
+    supabase.from('notifications').select('id,category,title,body,related_table,related_id,is_read,created_at')
+      .eq('user_id', renterId).order('created_at', { ascending: false }),
+    supabase.from('renter_notifications').select('*').eq('renter_id', renterId).order('created_at', { ascending: false }),
+  ]);
+  if (official.error || legacy.error) throw new Error(official.error?.message || legacy.error?.message);
+  const items = (legacy.data as DbNotificationRow[]).map(mapRow);
+  for (const row of official.data) {
+    const request = row.related_table === 'rental_requests';
+    const category = request ? 'request' : categoryOf(row.category);
+    items.push({ id: row.id, title: row.title, description: row.body, category, read: row.is_read,
+      createdAt: row.created_at, day: dayOf(row.created_at), timestampLabel: timestampOf({ ...row, timestamp_label: '' }),
+      actionLabel: actionLabelFor(category), action: request ? { kind: 'request', requestId: row.related_id } : actionFor(category) });
+  }
+  return items.sort((a,b) => Date.parse(b.createdAt!) - Date.parse(a.createdAt!));
 }
 
 export function useNotificationsState(): {
@@ -157,69 +161,12 @@ export function useUnreadCount(): number {
 }
 
 export async function markNotificationRead(id: string): Promise<void> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return;
-  const { error } = await supabase
-    .from('renter_notifications')
-    .update({ is_read: true })
-    .eq('renter_id', session.user.id)
-    .eq('id', id);
-  if (error) throw new Error(error.message || 'Could not update that notification.');
+  const { error } = await supabase.rpc('boardpoint_read_notices', id.startsWith('legacy:')
+    ? { p_legacy_ids: [id.slice(7)] } : { p_ids: [id] });
+  if (error) throw bookingError(error);
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return;
-  const { error } = await supabase
-    .from('renter_notifications')
-    .update({ is_read: true })
-    .eq('renter_id', session.user.id);
-  if (error) throw new Error(error.message || 'Could not update your notifications.');
-}
-
-export interface PushNotificationInput {
-  category: NotificationCategory;
-  title: string;
-  description: string;
-  statusLabel?: string;
-}
-
-export async function addNotification(notification: AppNotification): Promise<void> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return;
-  const { error } = await supabase.from('renter_notifications').upsert(
-    {
-      id: notification.id,
-      renter_id: session.user.id,
-      category: notification.category,
-      day: notification.day,
-      timestamp_label: notification.timestampLabel,
-      title: notification.title,
-      description: notification.description,
-      status_label: notification.statusLabel ?? null,
-      is_read: notification.read ?? false,
-      created_at: new Date().toISOString(),
-    },
-    { onConflict: 'renter_id,id', ignoreDuplicates: true },
-  );
-  if (error) throw new Error(error.message || 'Could not save that notification.');
-}
-
-/**
- * Creates a notification for the signed-in renter. Used by renter actions
- * (requests, payments, reports) so the centre reflects real events.
- */
-export async function pushNotification(input: PushNotificationInput): Promise<void> {
-  const now = new Date();
-  const clock = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  await addNotification({
-    id: Crypto.randomUUID(),
-    category: input.category,
-    day: 'today',
-    timestampLabel: `${now.getDate()} ${MONTH_ABBRS[now.getMonth()]} · ${clock}`,
-    title: input.title,
-    description: input.description,
-    statusLabel: input.statusLabel,
-    read: false,
-  });
+  const { error } = await supabase.rpc('boardpoint_read_notices', {});
+  if (error) throw bookingError(error);
 }

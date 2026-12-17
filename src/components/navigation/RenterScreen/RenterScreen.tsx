@@ -8,11 +8,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
-import {
-  BottomNavigation,
-  type RenterTab,
-} from '@/components/navigation/BottomNavigation/BottomNavigation';
+import type { RenterTab } from '@/components/navigation/BottomNavigation/BottomNavigation';
 import { colors, fonts, spacing } from '@/theme';
+import { tabClearance } from '../FloatingBottomNavigation/FloatingBottomNavigation.styles';
 
 type Props = {
   active: RenterTab;
@@ -29,7 +27,6 @@ type Props = {
  * glass capsule bottom navigation, and optional page heading.
  */
 export function RenterScreen({
-  active,
   title,
   subtitle,
   headerRight,
@@ -38,7 +35,7 @@ export function RenterScreen({
   contentContainerStyle,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const bottomClearance = Math.max(insets.bottom, 12) + 96;
+  const bottomClearance = tabClearance(insets.bottom);
 
   return (
     <View style={styles.root}>
@@ -62,7 +59,6 @@ export function RenterScreen({
         {children}
       </ScreenContainer>
 
-      <BottomNavigation active={active} />
     </View>
   );
 }

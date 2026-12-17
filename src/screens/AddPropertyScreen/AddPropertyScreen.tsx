@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert } from '@/utils/alert';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,6 +14,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import * as ImagePicker from 'expo-image-picker';
 import * as Crypto from 'expo-crypto';
 import { useAuthSession } from '@/services/auth';
@@ -389,7 +391,7 @@ export default function AddPropertyScreen() {
       if (targetId) {
         await updateProperty(targetId, formState, landlordId);
         Alert.alert('Draft saved', 'Your changes have been saved.');
-        if (property) router.back();
+        if (property) goBackOr(routes.landlordProperties);
         else router.replace(landlordPropertyDetails(targetId));
         return;
       }
@@ -468,7 +470,7 @@ export default function AddPropertyScreen() {
     try {
       await updateProperty(targetId, formState, landlordId);
       Alert.alert('Changes saved', 'Property information has been updated.');
-      router.back();
+      goBackOr(routes.landlordProperties);
     } catch (error) {
       const msg = toErrorMessage(error);
       setActionError(msg);
@@ -613,15 +615,7 @@ export default function AddPropertyScreen() {
           <View style={styles.inner}>
             {/* Header */}
             <View style={st.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [st.backButton, pressed && st.backButtonPressed]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                hitSlop={8}
-              >
-                <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback={routes.landlordProperties} disabled={!!submitting} />
               <View style={st.headerCopy}>
                 <Text style={styles.brandTitle}>
                   {isEditing ? 'Edit Property' : 'Add Property'}
@@ -677,7 +671,7 @@ export default function AddPropertyScreen() {
               <Text style={form.sectionTitle}>Address</Text>
               <View style={st.sectionFields}>
                 <Text style={form.sectionHint}>{CITY}, {PROVINCE} · {REGION}</Text>
-                <CompactSelectField
+                <CompactSelectField fullWidth
                   label="Barangay"
                   value={formState.barangay}
                   options={BARANGAYS.map(value => ({ label: value, value }))}

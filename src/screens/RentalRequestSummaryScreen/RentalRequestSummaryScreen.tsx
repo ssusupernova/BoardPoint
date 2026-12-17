@@ -19,13 +19,13 @@ import { submitRentalRequest, useRoomRequestState } from '@/services/rentalReque
 import { fetchRoomListing } from '@/services/renterListings';
 import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
-import { formatDisplayDate, toISODate } from '@/utils/date';
+import { formatDisplayDate, manilaDate, parseISODate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import { goBackOr } from '@/utils/navigation';
 import { styles } from './RentalRequestSummaryScreen.styles';
 
 function defaultMoveInIso(): string {
-  const date = new Date();
+  const date = parseISODate(manilaDate())!;
   date.setDate(date.getDate() + 14);
   return toISODate(date);
 }
@@ -57,7 +57,7 @@ export default function RentalRequestSummaryScreen() {
     let active = true;
     void loadChecklist(renterId)
       .then((saved) => {
-        if (active && saved?.moveInDate && saved.moveInDate >= toISODate(new Date())) {
+        if (active && saved?.moveInDate && saved.moveInDate >= manilaDate()) {
           setMoveInDate(saved.moveInDate);
         }
       })
@@ -255,7 +255,7 @@ export default function RentalRequestSummaryScreen() {
           />
         )}
         <Text style={styles.priceCaption}>
-          {formatPeso(listing.price)} / month · No payment is charged until the landlord approves.
+          {formatPeso(listing.price)} / month · Approval reserves your place. Billing starts at move-in.
         </Text>
       </View>
     </ScreenContainer>

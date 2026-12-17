@@ -133,7 +133,9 @@ const styles = StyleSheet.create({
     minWidth: 136,
   },
   wrapFull: {
-    flexBasis: '100%',
+    width: '100%',
+    flexBasis: 'auto',
+    flexGrow: 0,
     minWidth: 0,
   },
   label: {

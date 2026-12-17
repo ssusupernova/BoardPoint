@@ -8,6 +8,12 @@ import { retryLandlordWorkspace, useLandlordDataError } from '@/services/landlor
 import { ErrorBanner } from '@/components/auth/ErrorBanner/ErrorBanner';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { LandlordBottomBar, type LandlordTab } from '@/components/landlord/LandlordBottomBar';
+
+const destinations: Record<string, LandlordTab> = {
+  '/landlord': 'home', '/landlord/properties': 'properties', '/landlord/tenants': 'tenants',
+  '/landlord/bills': 'finances', '/landlord/profile': 'profile',
+};
 
 /**
  * Nested stack for the landlord area. Every route under `src/app/landlord`
@@ -15,21 +21,24 @@ import { LANDLORD_THEME } from '@/styles/landlord/styles';
  */
 export default function LandlordLayout() {
   const pathname = usePathname();
+  const active = destinations[pathname.replace(/\/+$/, '')];
   const router = useRouter();
   const { session } = useAuthSession();
   const verification = useLandlordVerification(session?.user.id);
   const approved = verification.status === 'approved';
   const page = pathname.replace(/\/+$/, '').split('/')[2];
-  const scope = !page ? 'all' : ['profile', 'edit-profile', 'settings', 'change-password', 'notification-settings', 'maintenance', 'verification'].includes(page)
+  const scope = !page ? 'all' : ['profile', 'edit-profile', 'settings', 'change-password', 'notification-settings', 'verification'].includes(page)
     ? 'account' : page === 'requests' || page === 'notifications' ? page
     : page === 'leases' || page === 'tenant-new' || page.startsWith('room') ? 'tenancies'
-    : page.startsWith('prop') ? 'properties' : 'financial';
+    : page.startsWith('prop') || page === 'maintenance' ? 'properties'
+    : page.startsWith('tenant') || page.startsWith('payment') ? 'rent' : 'financial';
   const dataError = useLandlordDataError(approved, scope);
   useEffect(() => {
     if (!approved || scope === 'account') return;
+    if (page !== 'requests' && page !== 'notifications') void retryLandlordWorkspace(true);
     const timer = setInterval(() => void retryLandlordWorkspace(true), 60000);
     return () => clearInterval(timer);
-  }, [approved, scope]);
+  }, [approved, scope, page]);
 
   if (verification.loading) {
     return (
@@ -93,7 +102,7 @@ export default function LandlordLayout() {
           </Text>
         </View>
       ) : null}
-      {dataError ? (
+      {dataError && page !== 'bills' ? (
         <View>
           <ErrorBanner message={dataError} />
           {page ? <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace(routes.landlordDashboard)} style={{ padding: 8 }}><Text>Back</Text></Pressable> : null}
@@ -127,6 +136,7 @@ export default function LandlordLayout() {
           <Stack.Screen name="statement" />
         </Stack.Protected>
       </Stack>
+      {approved && active && <LandlordBottomBar active={active} />}
     </View>
   );
 }

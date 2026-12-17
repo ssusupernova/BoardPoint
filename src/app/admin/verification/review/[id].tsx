@@ -1,7 +1,8 @@
 import { getLiveVerificationApplication, openLiveVerificationDocument, decideLiveVerificationApplication, type LiveVerificationApplication } from '@/services/admin/verificationBackend';
 import { useAdminActor } from '@/services/admin/actor';
 import { adminColors, adminType } from '@/theme/admin';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -24,7 +25,6 @@ function documentLabel(kind: string): string {
 export default function LiveVerificationReviewScreen() {
   const { id: rawId } = useLocalSearchParams<{ id: string | string[] }>();
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const actor = useAdminActor();
   const [application, setApplication] = useState<LiveVerificationApplication | null>(null);
@@ -136,9 +136,7 @@ export default function LiveVerificationReviewScreen() {
           gap: 14,
         }}
       >
-        <Pressable onPress={() => router.back()} accessibilityRole="button" style={{ paddingVertical: 8 }}>
-          <Text style={{ color: adminColors.primary, fontWeight: '700' }}>‹ Back to verification queue</Text>
-        </Pressable>
+        <BackButton fallback="/admin/verification" accessibilityLabel="Back to verification queue" />
 
         {loading ? (
           <View style={{ padding: 32, alignItems: 'center' }}>

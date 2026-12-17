@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@/theme';
 import {
@@ -36,10 +36,14 @@ type Props = {
  */
 export function CalendarModal(props: Props) {
   if (!props.visible) return null;
-  return <CalendarBody {...props} />;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={props.onClose}>
+      <CalendarBody {...props} />
+    </Modal>
+  );
 }
 
-function CalendarBody({
+export function CalendarBody({
   value,
   onSelect,
   onClose,
@@ -49,7 +53,7 @@ function CalendarBody({
   selectionMode = 'single',
   onSelectRange,
   todayISO,
-}: Props) {
+}: Omit<Props, 'visible'>) {
   const today = parseISODate(todayISO ?? null) ?? new Date();
   const todayKey = toISODate(today);
   const initialAnchor =
@@ -149,9 +153,9 @@ function CalendarBody({
   })();
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close calendar">
-        <Pressable style={styles.card} onPress={() => {}}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close calendar" />
+        <ScrollView style={styles.card} contentContainerStyle={styles.content}>
           <View style={styles.header}>
             <View style={styles.navGroup}>
               <Pressable
@@ -279,8 +283,7 @@ function CalendarBody({
               </Pressable>
             </View>
           ) : null}
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </ScrollView>
+      </View>
   );
 }

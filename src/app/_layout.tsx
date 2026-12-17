@@ -31,7 +31,9 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session } = useAuthSession();
+  const { session, hydrated } = useAuthSession();
+  // Do not discard a protected deep link while the saved session is restoring.
+  if (!hydrated) return null;
   const role = session?.user.role;
   const isAdmin = role === 'super_admin';
   const needsProfileCompletion = !!session && needsRenterProfileCompletion(session);

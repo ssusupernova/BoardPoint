@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -32,12 +32,7 @@ function SavedRoomCard({
   onRemove: () => void;
 }) {
   return (
-    <Pressable
-      style={styles.card}
-      onPress={onOpen}
-      accessibilityRole="button"
-      accessibilityLabel={`View room ${room.title}`}
-    >
+    <View style={styles.card}>
       <View style={styles.media}>
         {room.imageUri ? (
           <Image
@@ -52,6 +47,7 @@ function SavedRoomCard({
           </View>
         )}
 
+        <Pressable style={StyleSheet.absoluteFill} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open ${room.title}`} />
         <Pressable
           onPress={onRemove}
           hitSlop={8}
@@ -91,7 +87,7 @@ function SavedRoomCard({
           </Pressable>
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -104,7 +100,7 @@ export default function SavedScreen() {
 
   const showProperties = filter === 'properties';
   const visible = showProperties
-    ? []
+    ? Array.from(new Map(rooms.map(room => [room.propertyId, { ...room, title: room.propertyName }])).values())
     : rooms;
 
   return (

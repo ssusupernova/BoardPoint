@@ -1,7 +1,8 @@
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { landlordTenantForm, landlordTenantProfile } from '@/routes';
 import {
   toTenantViews,
+  sendTenantMessage,
   useLandlordData,
   useLandlordDataReady,
   type TenantView,
@@ -13,13 +14,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert } from '@/utils/alert';
 import {
   LANDLORD_THEME,
   leaseStyles,
@@ -54,10 +55,9 @@ export default function LandlordLeasesScreen() {
         {
           text: 'Send Reminder',
           onPress: () => {
-            Alert.alert(
-              'Sent',
-              `Renewal reminder successfully queued for ${tenant.fullName}.`
-            );
+            void sendTenantMessage(tenant.id, `Your lease at ${tenant.propertyName} ends ${formatDisplayDate(tenant.leaseEnd ?? '')}. Please contact me about renewal.`)
+              .then(() => Alert.alert('Lease reminder saved', 'The reminder was recorded in the tenancy messages.'))
+              .catch(error => Alert.alert('Reminder not saved', error.message));
           },
         },
       ]
@@ -72,7 +72,7 @@ export default function LandlordLeasesScreen() {
   };
 
   const ready = useLandlordDataReady('tenancies');
-  if (!ready) return <View style={styles.root}><LandlordBottomBar active="leases" /></View>;
+  if (!ready) return <View style={[styles.root,{paddingTop:insets.top+16,paddingHorizontal:16}]}><BackButton fallback="/landlord/tenants" /><Text>Loading leases…</Text></View>;
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
@@ -81,16 +81,14 @@ export default function LandlordLeasesScreen() {
         style={styles.flex}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 16 },
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 },
         ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.inner}>
           {/* Header */}
           <View style={styles.headerRow}>
-            <View style={styles.logoIconContainer}>
-              <Ionicons name="document-text" size={22} color={LANDLORD_THEME.onPrimary} />
-            </View>
+            <BackButton fallback="/landlord/tenants" />
             <View style={styles.headerTextCol}>
               <Text style={styles.brandTitle}>Leases & Contracts</Text>
               <Text style={styles.brandSubtitle}>TENANCY AGREEMENTS & RENEWALS</Text>
@@ -183,16 +181,12 @@ export default function LandlordLeasesScreen() {
             ) : null}
 
             {filtered.map((lease) => (
+              <View key={lease.id} style={[styles.cardItem, lease.id === tenantId && styles.cardItemHighlighted]}>
               <Pressable
-                key={lease.id}
                 onPress={() => router.push(landlordTenantProfile(lease.id))}
                 accessibilityRole="button"
                 accessibilityLabel={`Open tenant profile for ${lease.fullName}`}
-                style={({ pressed }) => [
-                  styles.cardItem,
-                  lease.id === tenantId && styles.cardItemHighlighted,
-                  pressed && { opacity: 0.9 },
-                ]}
+                style={({ pressed }) => pressed && { opacity: 0.9 }}
               >
                 <View style={styles.cardItemTopRow}>
                   <Text style={styles.itemTitle}>{lease.fullName}</Text>
@@ -227,6 +221,7 @@ export default function LandlordLeasesScreen() {
                   Rent: {formatPeso(lease.monthlyRent)}/month
                 </Text>
 
+              </Pressable>
                 <View style={leaseStyles.leaseFooter}>
                   <Text style={styles.itemTimestamp}>{leaseNote(lease)}</Text>
                   {lease.leaseStatus === 'Renewal' && (
@@ -241,14 +236,12 @@ export default function LandlordLeasesScreen() {
                     </Pressable>
                   )}
                 </View>
-              </Pressable>
+              </View>
             ))}
           </View>
         </View>
       </ScrollView>
 
-      {/* Bottom Navigation Bar */}
-      <LandlordBottomBar active="leases" />
     </View>
   );
 }

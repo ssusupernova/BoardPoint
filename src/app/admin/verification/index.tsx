@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import {
   EmptyState,
   ErrorState,
@@ -266,15 +267,7 @@ export default function VerificationQueueScreen() {
         ))
       )}
 
-      <Pressable
-        onPress={() => router.push(routes.admin)}
-        accessibilityRole="link"
-        accessibilityLabel="Back to the admin dashboard"
-        style={styles.backLink}
-      >
-        <Ionicons name="chevron-back" size={14} color={adminColors.primary} />
-        <Text style={styles.backLinkLabel}>Back to dashboard</Text>
-      </Pressable>
+      <BackButton fallback={routes.admin} accessibilityLabel="Back to the admin dashboard" />
     </Screen>
   );
 }

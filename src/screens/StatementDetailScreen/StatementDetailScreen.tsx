@@ -13,12 +13,13 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, formatRelativeTime } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Share,
@@ -192,17 +193,7 @@ export default function StatementDetailScreen() {
         >
           <View style={styles.inner}>
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/statements" />
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>Tenant Bill</Text>
                 <Text style={styles.brandSubtitle}>ITEMISED STATEMENT</Text>
@@ -230,17 +221,7 @@ export default function StatementDetailScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/statements" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Tenant Bill</Text>

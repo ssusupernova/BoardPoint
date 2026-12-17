@@ -12,7 +12,8 @@ import {
 } from '@/services/checklist';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { distanceBetweenKm } from '@/utils/distance';
-import { moderationAllowsDiscovery } from './listingRules';
+import { barangayName, CITY, moderationAllowsDiscovery } from './listingRules';
+import { isWithinDapitanBoundary } from './dapitanGeography';
 import { parseCount, parseMoney } from '@/utils/numeric';
 
 /**
@@ -38,6 +39,7 @@ interface DbPropertyRow {
   description: string | null;
   address: string | null;
   region: string | null;
+  map_location_set: boolean | null;
   city: string | null;
   barangay: string | null;
   latitude: number | string | null;
@@ -94,8 +96,8 @@ function propertyPhotos(property: DbPropertyRow): string[] {
     .filter((photo): photo is string => Boolean(photo));
 }
 
-function isRoomAvailable(room: DbRoomRow): boolean {
-  return room.availability === 'available' && parseCount(String(room.max_capacity)) > 0 &&
+function isRoomAvailable(room: DbRoomRow, eligible: Set<string> | null): boolean {
+  return (eligible ? eligible.has(room.id) : room.availability === 'available') && parseCount(String(room.max_capacity)) > 0 &&
     parseMoney(String(room.monthly_rent)) > 0;
 }
 
@@ -104,7 +106,10 @@ function isPropertyVisible(property: DbPropertyRow): boolean {
     return false;
   }
   const moderation = (property.moderation_status ?? '').trim().toLowerCase();
-  return Boolean(property.landlord_id) && moderationAllowsDiscovery(moderation);
+  return Boolean(property.landlord_id) && moderationAllowsDiscovery(moderation) &&
+    property.city?.trim().toLowerCase() === CITY.toLowerCase() &&
+    !!barangayName(property.barangay ?? '') && property.map_location_set === true &&
+    isWithinDapitanBoundary({ latitude: Number(property.latitude), longitude: Number(property.longitude) });
 }
 
 function roomTypeLabel(room: DbRoomRow): RenterListing['roomType'] {
@@ -274,7 +279,7 @@ export async function fetchPublishedListings(
     if (!isPropertyVisible(property)) continue;
     const rooms = Array.isArray(property.rooms) ? property.rooms : [];
     for (const room of rooms) {
-      if (!isRoomAvailable(room) || (eligible && !eligible.has(room.id))) continue;
+      if (!isRoomAvailable(room, eligible)) continue;
       listings.push(mapListing(property, room, origin));
     }
   }
@@ -294,7 +299,7 @@ export async function fetchRoomListing(
   if (error) {
     throw new Error(error.message || 'Could not load that room.');
   }
-  if (!room || !isRoomAvailable(room)) return null;
+  if (!room) return null;
 
   const { data: property, error: propertyError } = await supabase
     .from('properties')
@@ -308,7 +313,7 @@ export async function fetchRoomListing(
   }
   if (!property || !isPropertyVisible(property)) return null;
   const eligible = await availableRooms();
-  if (eligible && !eligible.has(roomId)) return null;
+  if (!isRoomAvailable(room, eligible)) return null;
 
   return mapListing(property, room, origin);
 }

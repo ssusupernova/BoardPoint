@@ -1,4 +1,4 @@
-﻿import type { Href } from 'expo-router';
+import type { Href } from 'expo-router';
 import { routes } from '@/routes';
 import {
   FloatingBottomNavigation,
@@ -38,5 +38,5 @@ type Props = { active: LandlordTab | LegacyTab };
 
 /** Landlord destination bar built on the shared floating navigation. */
 export function LandlordBottomBar({ active }: Props) {
-  return <FloatingBottomNavigation tabs={TABS} active={normalizeTab(active)} />;
+  return <FloatingBottomNavigation landlord tabs={TABS} active={normalizeTab(active)} />;
 }

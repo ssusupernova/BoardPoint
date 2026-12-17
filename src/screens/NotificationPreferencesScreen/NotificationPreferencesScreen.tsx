@@ -7,10 +7,10 @@ import {
 import { notificationStyles as notif } from '@/styles/landlord/notifications.styles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, Text, View } from 'react-native';
 import { BackButton } from '@/components/common/BackButton/BackButton';
+import { Alert } from '@/utils/alert';
 import { BoardPointSwitch } from '@/components/ui/BoardPointSwitch/BoardPointSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  */
 export default function NotificationPreferencesScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const prefs = useNotificationPrefs();
 
   return (
@@ -37,7 +36,7 @@ export default function NotificationPreferencesScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={notif.headerRow}>
-            <BackButton onPress={() => router.back()} />
+            <BackButton fallback="/landlord/profile" />
 
             <View style={notif.headerTextCol}>
               <Text style={notif.headerTitle}>Notification alerts</Text>
@@ -67,7 +66,7 @@ export default function NotificationPreferencesScreen() {
                 </View>
                 <BoardPointSwitch
                   value={prefs[kind]}
-                  onValueChange={(value) => void setNotificationPref(kind, value)}
+                  onValueChange={(value) => void setNotificationPref(kind, value).catch(error => Alert.alert('Preference not saved', error.message))}
                   accessibilityLabel={`${meta.label} notifications`}
                 />
               </View>

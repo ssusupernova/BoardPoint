@@ -80,7 +80,9 @@ export function ProfileIdentityCard({
             <View style={styles.coverBusyOverlay} pointerEvents="none">
               <ActivityIndicator size="small" color={colors.primary} />
             </View>
-          ) : null}
+          ) : <View pointerEvents="none" style={styles.coverCamera}>
+            <Ionicons name="camera-outline" size={21} color={colors.darkBrown} />
+          </View>}
         </Pressable>
 
         <Pressable

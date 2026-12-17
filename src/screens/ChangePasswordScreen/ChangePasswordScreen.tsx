@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -138,17 +140,7 @@ export default function ChangePasswordScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={acct.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                acct.headerBackBtn,
-                pressed && acct.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/profile" />
             <View style={acct.headerTextCol}>
               <Text style={acct.headerTitle}>Change password</Text>
               <Text style={acct.headerSubtitle}>

@@ -41,6 +41,7 @@ function bucketOf(notification: AppNotification): Bucket {
 
 function matchesFilter(notification: AppNotification, filter: string): boolean {
   if (filter === "all") return true;
+  if (filter === "requests") return notification.category === "request";
   if (filter === "bills") {
     return (
       notification.category === "bills" || notification.category === "rent"

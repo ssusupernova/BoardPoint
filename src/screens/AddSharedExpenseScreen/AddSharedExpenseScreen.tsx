@@ -21,17 +21,20 @@ import {
   type ExpenseCategory,
 } from '@/services/landlordData';
 import { useAuthSession } from '@/services/auth';
+import { expenseBucket, uploadExpensePhoto } from '@/services/expenseMedia';
 import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, parseISODate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -67,7 +70,6 @@ const METHOD_OPTIONS = ALLOCATION_METHODS.map((value) => ({
 
 export default function AddSharedExpenseScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { session } = useAuthSession();
   const landlordId = session?.user?.id;
   const params = useLocalSearchParams<{ expenseId?: string; propertyId?: string }>();
@@ -101,17 +103,7 @@ export default function AddSharedExpenseScreen() {
         >
           <View style={styles.inner}>
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/bills" />
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>Shared Expense</Text>
                 <Text style={styles.brandSubtitle}>SPLIT UTILITY COSTS</Text>
@@ -143,6 +135,9 @@ type FormProps = {
 };
 
 function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: FormProps) {
+  const insets = useSafeAreaInsets();
+  const locked = useRef(false);
+  const picked = useRef<{ base64: string; mime: string } | null>(null);
   const router = useRouter();
   const data = useLandlordData();
 
@@ -267,6 +262,11 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
   };
 
   const changeProperty = (nextId: string): void => {
+    if (nextId !== propertyId) {
+      picked.current = null;
+      setAttachUri(null);
+      setAttachName(null);
+    }
     setPropertyId(nextId);
     setFormError(null);
     const ids = eligibleTenantsOf(data, nextId).map((tenant) => tenant.id);
@@ -290,8 +290,8 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
 
   const pickAttachment = async (): Promise<void> => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
+      if (!expenseBucket) throw new Error('Private bill attachment storage is not configured. You can save without a photo.');
+      if (Platform.OS !== 'web' && !(await ImagePicker.requestMediaLibraryPermissionsAsync()).granted) {
         Alert.alert(
           'Photo access needed',
           'Allow photo access to attach a photo of the utility bill.'
@@ -301,10 +301,12 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         quality: 0.7,
+        base64: true,
       });
       if (result.canceled) return;
       const asset = result.assets[0];
-      if (!asset?.uri) return;
+      if (!asset?.base64) throw new Error('The bill photo could not be read.');
+      picked.current = {base64: asset.base64, mime: asset.mimeType || 'image/jpeg'};
       setAttachUri(asset.uri);
       setAttachName(asset.fileName ?? asset.uri.split('/').pop() ?? 'Utility bill photo');
     } catch (error) {
@@ -326,16 +328,24 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
     if (start.getTime() > end.getTime()) return 'The period start cannot be after the end.';
     if (!parseISODate(billDate)) return 'Enter a valid bill date (YYYY-MM-DD).';
     if (!parseISODate(dueDate)) return 'Enter a valid due date (YYYY-MM-DD).';
+    if (dueDate < billDate) return 'The due date cannot be before the bill date.';
     if (method === 'custom' && selectedIds.some(id => customAmounts[id] && !Number.isFinite(parseAmount(customAmounts[id])))) return 'Enter a valid amount for each allocation.';
     if (customMismatch) return customMismatch;
     return null;
   };
 
   const submit = async (): Promise<void> => {
-    if (sending) return;
+    if (locked.current) return;
+    locked.current = true;
     setSending(true);
     setFormError(null);
     try {
+      let attachmentUri = attachUri ?? undefined;
+      if (picked.current) {
+        attachmentUri = await uploadExpensePhoto(propertyId,picked.current.base64,picked.current.mime);
+        picked.current = null;
+        setAttachUri(attachmentUri);
+      }
       const input = {
         propertyId,
         category,
@@ -346,7 +356,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
         billDate,
         dueDate,
         attachmentName: attachName ?? undefined,
-        attachmentUri: attachUri ?? undefined,
+        attachmentUri,
         allocationMethod: method,
         tenantIds: selectedIds,
         customAmounts: numericCustom,
@@ -359,6 +369,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
     } catch (error) {
       setFormError(toErrorMessage(error));
     } finally {
+      locked.current = false;
       setSending(false);
     }
   };
@@ -397,24 +408,14 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
       >
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingTop: topInset + 16 }]}
+          contentContainerStyle={[styles.content, { paddingTop: topInset + 16, paddingBottom: insets.bottom + 32 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.inner}>
             {/* Header */}
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/bills" />
 
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>
@@ -494,6 +495,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
                       </Text>
                       <Pressable
                         onPress={() => {
+                          picked.current = null;
                           setAttachUri(null);
                           setAttachName(null);
                         }}
@@ -525,31 +527,12 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>Billing dates</Text>
 
-              <View style={exp.dateRow}>
-                <View style={exp.dateCol}>
-                  <DateField
-                    label="Period start"
-                    value={periodStart}
-                    onChange={setPeriodStart}
-                    rangeStart={periodStart}
-                    rangeEnd={periodEnd}
-                    showActions
-                  />
-                </View>
-                <View style={exp.dateCol}>
-                  <DateField
-                    label="Period end"
-                    value={periodEnd}
-                    onChange={setPeriodEnd}
-                    rangeStart={periodStart}
-                    rangeEnd={periodEnd}
-                    showActions
-                  />
-                </View>
-              </View>
+              <DateField label="Billing period" value={periodStart} onChange={setPeriodStart}
+                rangeStart={periodStart} rangeEnd={periodEnd} showActions
+                onRange={(start,end) => { setPeriodStart(start); setPeriodEnd(end); }} />
 
-              <View style={[exp.dateRow, { marginTop: 12 }]}>
-                <View style={exp.dateCol}>
+              <View style={[exp.dateRow, { marginTop: 12, flexWrap: 'wrap' }]}>
+                <View style={{ flexGrow:1, flexBasis:144 }}>
                   <DateField
                     label="Bill date"
                     value={billDate}
@@ -557,7 +540,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
                     showActions
                   />
                 </View>
-                <View style={exp.dateCol}>
+                <View style={{ flexGrow:1, flexBasis:144 }}>
                   <DateField label="Due date" value={dueDate} onChange={setDueDate} showActions />
                 </View>
               </View>
@@ -697,7 +680,7 @@ function ExpenseForm({ expenseId, presetPropertyId, landlordId, topInset }: Form
                 )}
               </Pressable>
               <Pressable
-                onPress={() => router.back()}
+                onPress={() => goBackOr('/landlord/bills')}
                 disabled={sending}
                 style={({ pressed }) => [
                   form.secondaryButton,

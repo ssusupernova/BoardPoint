@@ -1,4 +1,4 @@
-﻿import { dashboardForRole, routes } from "@/routes";
+import { dashboardForRole, routes } from "@/routes";
 import type { UserRole } from "@/services/auth";
 import { authService, useAuthSession } from "@/services/auth";
 import { resolvePostAuthRoute } from "@/services/authNavigation";

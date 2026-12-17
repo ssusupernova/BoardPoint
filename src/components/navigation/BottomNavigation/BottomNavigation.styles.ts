@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The renter bar now shares `FloatingBottomNavigation`'s geometry. This module
  * remains for backwards-compatible imports of the old style entry point.
  */

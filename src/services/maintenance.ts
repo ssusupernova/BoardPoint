@@ -7,11 +7,12 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '@/backend/config/supabase';
 import type { MaintenanceTicket, TenantStatus } from '@/data/types';
 import { useAuthSession } from '@/services/auth';
-import { toISODate } from '@/utils/date';
+import { manilaDate, toISODate } from '@/utils/date';
 
 export const MAINTENANCE_MEDIA_BUCKET = 'maintenance-media';
 export const MAX_MAINTENANCE_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -124,6 +125,11 @@ export function useMaintenanceState(): {
   }>({ ownerId: null, revision: -1, tickets: [], error: null });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
+  useFocusEffect(useCallback(() => {
+    reload();
+    const timer = setInterval(reload, 60000);
+    return () => clearInterval(timer);
+  }, [reload]));
 
   useEffect(() => {
     let active = true;
@@ -200,9 +206,8 @@ const LANDLORD_STATUSES: readonly LandlordMaintenanceStatus[] = [
 ];
 
 function landlordStatusFromDb(status: string): LandlordMaintenanceStatus {
-  return LANDLORD_STATUSES.includes(status as LandlordMaintenanceStatus)
-    ? (status as LandlordMaintenanceStatus)
-    : 'submitted';
+  if (!LANDLORD_STATUSES.includes(status as LandlordMaintenanceStatus)) throw new Error(`Unknown maintenance status: ${status}`);
+  return status as LandlordMaintenanceStatus;
 }
 
 function mapLandlordRow(row: DbMaintenanceRow): LandlordMaintenanceTicket {
@@ -221,10 +226,14 @@ function mapLandlordRow(row: DbMaintenanceRow): LandlordMaintenanceTicket {
   };
 }
 
-async function loadLandlordTickets(): Promise<LandlordMaintenanceTicket[]> {
+async function loadLandlordTickets(owner: string): Promise<LandlordMaintenanceTicket[]> {
+  const properties = await supabase.from('properties').select('id').eq('landlord_id', owner);
+  if (properties.error) throw new Error(properties.error.message);
+  if (!properties.data.length) return [];
   const { data, error } = await supabase
     .from('maintenance_tickets')
     .select('*')
+    .in('property_id',properties.data.map(p => p.id))
     .order('updated_at', { ascending: false });
   if (error) throw new Error(error.message || 'Could not load maintenance tickets.');
   return ((data ?? []) as DbMaintenanceRow[]).map(mapLandlordRow);
@@ -251,11 +260,16 @@ export function useLandlordMaintenanceState(): {
   }>({ ownerId: null, revision: -1, tickets: [], error: null });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
+  useFocusEffect(useCallback(() => {
+    reload();
+    const timer = setInterval(reload, 60000);
+    return () => clearInterval(timer);
+  }, [reload]));
 
   useEffect(() => {
     let active = true;
     if (!userId) return () => { active = false; };
-    void loadLandlordTickets()
+    void loadLandlordTickets(userId)
       .then((rows) => {
         if (!active) return;
         setResult({ ownerId: userId, revision, tickets: rows, error: null });
@@ -359,6 +373,8 @@ async function activeTenancyFor(renterId: string): Promise<ActiveTenancyRef> {
     .select('id, property_id, room_id')
     .eq('renter_id', renterId)
     .eq('status', 'active')
+    .lte('lease_start', manilaDate())
+    .or(`lease_end.is.null,lease_end.gte.${manilaDate()}`)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle<ActiveTenancyRef>();

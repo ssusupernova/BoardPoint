@@ -1,74 +1,45 @@
-# Owner test plan — isolated staging database only
+# Booking acceptance tests — isolated databases only
 
-Run only after schema review and approval. Use two independent authenticated
-connections with autocommit off (not two tabs sharing a transaction). Bind the
-psql variables below to **test** accounts and rows. Keep the property approved,
-published, the room manually available, and use dates relative to the same day.
-Inspect results with an authorized test administrator. Do not use production IDs.
+Local tests use the enum/constraint fixture in `fixture.cjs` and random IDs. They never accept a connection string. From the project root on Windows (native runner requires `%TEMP%\opencode`):
 
-1. In two renter sessions submit to the same private room, each with the same
-   `:rent`, one occupant and overlapping dates. Capture the returned UUIDs as
-   `:a` and `:b`. Check two landlord inbox rows and no new tenancy.
-
-```sql
-select public.boardpoint_submit_request(:'room', current_date+5, :rent, 1, 'period test', current_date+15);
+```powershell
+npm exec --yes --ignore-scripts --package=@electric-sql/pglite@0.3.14 -- node supabase/review/test-local.cjs
+npm exec --yes --ignore-scripts --package=@embedded-postgres/windows-x64@17.12.0-beta.19 --package=pg@8 -- node supabase/review/test-local.cjs --native
 ```
 
-2. In owner connection A run the first block, leave it open. Start B's block.
-   B must wait. Commit A. B must fail with a conflict (or serialization failure;
-   retry B in a fresh transaction to confirm the conflict), then roll back B.
+The first test is single-session. The second starts an isolated loopback PostgreSQL 17 cluster, checks `pg_blocking_pids` before releasing the winner and checks the loser's pending status. Synthetic JWT subjects exercise database roles; they do not exercise GoTrue/PostgREST or prove the hosted policy set matches.
+
+## Locking and rollback
+
+Decisions lock the owned request, then room, then property. Registration locks the room then property. Edits lock the owned tenancy then old/new room UUIDs in sorted order. The write on each room forces stale repeatable-read writers to abort. Room edits validate the final set of active/reserved rows under the same lock. No client tenancy DML is needed. AFTER ROW guards see the entire statement; sorting each pair does **not** globally sort arbitrary batches. Privileged batch jobs must prelock all affected tenancy IDs and then all source/destination rooms in UUID order. On `40P01` or `40001` roll back the **whole** transaction, refetch status and retry only an uncommitted operation. Never blindly retry after an unknown commit result.
+
+Use a disposable staging copy with the approved drafts. Use independent authenticated sessions, not the service role. Bind test UUIDs, matching price and Manila dates. Two distinct renters submit for the same private room (capacity 3, published, clear, verified owner):
+
+```sql
+select public.boardpoint_submit_request(:'room', (now() at time zone 'Asia/Manila')::date+5, :rent, 2, 'test');
+```
+
+Confirm two pending requests, two owner notices, zero tenancies. Keep each owner connection open independently:
 
 ```sql
 -- A
 begin;
 select public.boardpoint_decide_request(:'a','approve');
--- wait for B to block, then: commit;
+-- Wait until B blocks. Then commit A.
 ```
-
 ```sql
 -- B
 begin;
-set local lock_timeout = '30s';
+set local lock_timeout='30s';
 select public.boardpoint_decide_request(:'b','approve');
--- after conflict: rollback;
+-- Conflict after A commits. Roll back B.
 ```
 
-```sql
-select q.id,q.status,t.id,t.occupant_count from public.rental_requests q
-left join public.tenancies t on t.rental_request_id=q.id where q.id in (:'a',:'b');
-select id,renter_id,is_read from public.renter_notifications where id like 'request-'||:'a'||'-%'
-or id like 'request-'||:'b'||'-%';
-```
+Expect A approved, one reserved tenancy with party 2, zero bills, one decision notice for A; B pending with no decision notice. Repeat with A rolling back: B must succeed. Repeat under repeatable read and serializable. Also race approval against withdrawal, registration, a capacity reduction and a private conversion. No outcome may leave an invalid final state. Force a notification or first-bill insert failure in the fixture and verify no partial status, bill or tenancy persists.
 
-Expected: A approved with one tenancy, B pending without a tenancy. Only A's
-renter has a decision notice. Repeating A fails with no new rows. Repeat with
-fresh requests and **roll back** A instead: B should succeed. An unrelated room
-must remain bookable while A holds the lock.
+## Authenticated application checks
 
-3. Repeat on shared capacity 3, parties 2+1 (both succeed), then 2+2 (only
-   one succeeds). Repeat on a private room with capacity 3: one party of 2 is
-   valid, a second overlapping party of 1 is not. Test `[5,10)` and `[10,15)`
-   in one room, plus `[5,15)` in a shared room of capacity 2: peak 2, not 3.
-4. Race A against each B operation below. With one slot left, B must wait and
-   reject overflow after A commits. Repeat in reverse. Ending, releasing or
-   moving a lease must release only that lease's quantity; rollbacks release none.
-
-```sql
-begin;
--- choose ONE per run; bind a lease owned by the same verified landlord
-update public.rooms set max_capacity=1 where id=:'room';
-update public.rooms set room_type='private_room' where id=:'room';
-update public.tenancies set room_id=:'room' where id=:'other_tenancy';
-update public.tenancies set lease_end=null where id=:'earlier_tenancy';
-update public.tenancies set occupant_count=3 where id=:'earlier_tenancy';
-update public.tenancies set status='ended' where id=:'earlier_tenancy';
-select public.boardpoint_register_tenant(:'property',:'room',:'email',:rent,'test',true,current_date+5,null,null);
-rollback;
-```
-
-5. As another landlord, renter and anonymous client, verify denial of decisions,
-   name disclosure, direct request status changes, forged notifications and
-   cross-property tenancy changes. Race withdrawal and decline against acceptance:
-   exactly one terminal result. Simulate an inbox constraint failure and verify
-   request, decision, tenancy and notification roll back together. Verify RLS and
-   grants again, including column grants and previously deployed definer RPCs.
+1. Sign in as two renters, an unrelated owner, verified owner, unverified landlord and active super admin. Check publication, Dapitan search, hidden detail links and the availability RPC. Flagged/correction-requested listings follow existing non-hidden visibility. A landlord cannot self-clear moderation or edit reviewer fields. Test verification submission, document cleanup, resubmission, admin review and confirmed-account recovery.
+2. Confirm the incomplete pending request remains unchanged and cannot be approved, even via RPC. Withdraw as that renter, then submit fresh terms. Open the owner notification by UUID; verify the correct property/room and terms. Decline a different request. Verify individual and bulk reads across refresh, unread badges, renter links and legacy inbox access. Test unrelated-user reads/marks and direct inserts, status rewrites and forged sender/content updates; expect denied or zero affected rows.
+3. Use direct reservations to test inclusive adjacent dates (1–4, 5–9), last-day collisions, single-day and open-ended stays. For shared and bed spaces reserve one on each disjoint interval and another across both: peak two, not three. Test party sizes, duplicate renter overlap, maintenance, reassignment, shortening, extension, release, quantity changes and room edits at capacity. A partly filled shared room stays discoverable. Verify pending requests never reduce capacity.
+4. Record move-in. Check exactly one `due` bill, correct tenancy/property/room, deposit default zero and period clipped to the lease. Repeating activation must fail. Move out and check history, monthly counts, and rebooking. Test payment submission receipt, confirmation, balances and reversals. Verify favorites and maintenance history with actual account RLS.
