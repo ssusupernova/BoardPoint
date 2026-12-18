@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -12,21 +11,22 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useAuthSession } from '@/services/auth';
 import {
-  ROOM_AVAILABILITIES,
   billStatus,
+  activeOccupantsOf,
+  claimedSlotsOf,
+  effectiveRoom,
   canViewProperty,
   roomAvailability,
-  updateRoom,
   useLandlordData,
   useLandlordDataReady,
-  type RoomAvailability,
 } from '@/services/landlordData';
 import { landlordPropertyDetails, landlordRoomForm } from '@/routes';
+import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { formatPeso } from '@/utils/currency';
-import { formatShortDate } from '@/utils/date';
-import { toErrorMessage } from '@/utils/errors';
+import { formatShortDate, manilaDate } from '@/utils/date';
 import { RoomAvailabilityBadge } from '@/components/landlord/property/RoomAvailabilityBadge';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
@@ -55,7 +55,9 @@ export default function RoomDetailsScreen() {
   const params = useLocalSearchParams<{ roomId?: string }>();
   const roomId = Array.isArray(params.roomId) ? params.roomId[0] : params.roomId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('properties');
+  const tenantsReady = useLandlordDataReady('tenancies');
+  const financesReady = useLandlordDataReady('rent');
   const data = useLandlordData();
   const [tab, setTab] = useState<Tab>('Overview');
 
@@ -70,7 +72,8 @@ export default function RoomDetailsScreen() {
   })();
 
   const occupants = found ? data.tenants.filter((t) => t.roomId === found.room.id) : [];
-  const activeOccupants = occupants.filter((t) => t.status === 'Active');
+  const activeOccupants = found ? activeOccupantsOf(data, found.room.id) : [];
+  const occupied = activeOccupants.reduce((sum, tenant) => sum + (tenant.occupantCount ?? 1), 0);
   const roomBills = (
     found
       ? data.bills
@@ -79,27 +82,7 @@ export default function RoomDetailsScreen() {
       : []
   ).sort((a, b) => b.bill.dueDate.localeCompare(a.bill.dueDate));
 
-  const [availDraft, setAvailDraft] = useState<RoomAvailability | null>(null);
-  const availability = found ? availDraft ?? roomAvailability(found.room) : 'Available';
-  const availabilityLocked =
-    found != null &&
-    activeOccupants.length > 0 &&
-    activeOccupants.length >= (found.room.maxCapacity ?? 1);
-
-  const [savingAvailability, setSavingAvailability] = useState(false);
-
-  const saveAvailability = async () => {
-    if (!found) return;
-    setSavingAvailability(true);
-    try {
-      await updateRoom(found.property.id, found.room.id, { availability }, landlordId);
-      setAvailDraft(null);
-    } catch (error) {
-      Alert.alert('Could not update availability', toErrorMessage(error));
-    } finally {
-      setSavingAvailability(false);
-    }
-  };
+  const availability = found ? roomAvailability(effectiveRoom(data, found.room)) : 'Available';
 
   if (!ready) {
     return (
@@ -119,15 +102,7 @@ export default function RoomDetailsScreen() {
         <StatusBar style="dark" />
         <View style={[styles.content, { paddingTop: insets.top + 16 }]}>
           <View style={st.header}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/properties" />
             <Text style={st.headerTitle}>Room</Text>
           </View>
           <View style={st.centerFill}>
@@ -143,7 +118,7 @@ export default function RoomDetailsScreen() {
   }
 
   const { room, property } = found;
-  const cover = room.photos[0];
+  const cover = listingPhotoPublicUrl(room.photos[0]);
 
   return (
     <View style={styles.root}>
@@ -156,15 +131,7 @@ export default function RoomDetailsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={st.header}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/properties" />
             <View style={st.headerCopy}>
               <Text style={st.headerTitle} numberOfLines={1}>
                 {room.label}
@@ -204,7 +171,7 @@ export default function RoomDetailsScreen() {
               <View style={st.heroOccupancy}>
                 <Ionicons name="people-outline" size={13} color={LANDLORD_THEME.badgeBlueText} />
                 <Text style={st.heroOccupancyText}>
-                  {activeOccupants.length} of {room.maxCapacity ?? 1} occupants
+                  {tenantsReady ? occupied : '—'} of {room.maxCapacity} occupants
                 </Text>
               </View>
             </View>
@@ -253,18 +220,18 @@ export default function RoomDetailsScreen() {
                 <Text style={form.sectionTitle}>Capacity</Text>
                 <View style={st.capacityRow}>
                   <View style={st.capacityItem}>
-                    <Text style={st.capacityValue}>{room.maxCapacity ?? 1}</Text>
+                    <Text style={st.capacityValue}>{room.maxCapacity}</Text>
                     <Text style={st.capacityLabel}>Max capacity</Text>
                   </View>
                   <View style={st.capacityDivider} />
                   <View style={st.capacityItem}>
-                    <Text style={st.capacityValue}>{activeOccupants.length}</Text>
+                    <Text style={st.capacityValue}>{tenantsReady ? occupied : '—'}</Text>
                     <Text style={st.capacityLabel}>Active occupants</Text>
                   </View>
                   <View style={st.capacityDivider} />
                   <View style={st.capacityItem}>
                     <Text style={st.capacityValue}>
-                      {Math.max(0, (room.maxCapacity ?? 1) - activeOccupants.length)}
+                      {!tenantsReady ? '—' : availability !== 'Available' ? 0 : Math.max(0, room.maxCapacity - claimedSlotsOf(data,room.id,manilaDate(),manilaDate()))}
                     </Text>
                     <Text style={st.capacityLabel}>Slots free</Text>
                   </View>
@@ -277,58 +244,39 @@ export default function RoomDetailsScreen() {
 
               <View style={form.sectionCard}>
                 <Text style={form.sectionTitle}>Availability</Text>
-                <View style={st.chipsWrap}>
-                  {ROOM_AVAILABILITIES.map((option) => {
-                    const isActive = availability === option;
-                    const disabled = option === 'Available' && availabilityLocked;
-                    return (
-                      <Pressable
-                        key={option}
-                        onPress={() => {
-                          if (disabled) return;
-                          setAvailDraft(option as RoomAvailability);
-                        }}
-                        disabled={disabled}
-                        style={[st.chip, !isActive && st.chipInactive, disabled && st.chipDisabled]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isActive, disabled }}
-                        accessibilityLabel={`Availability: ${option}`}
-                      >
-                        <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                          {option}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                <View style={st.heroBadges}>
+                  <RoomAvailabilityBadge availability={availability} />
+                  <View style={st.typeBadge}>
+                    <Text style={st.typeBadgeText}>{room.roomType}</Text>
+                  </View>
                 </View>
-                {availabilityLocked ? (
-                  <Text style={form.sectionHint}>
-                    Fully occupied by active tenants — resolve the tenancy before marking
-                    Available.
-                  </Text>
-                ) : null}
-                <Pressable
-                  onPress={() => void saveAvailability()}
-                  disabled={savingAvailability || availDraft == null}
-                  style={({ pressed }) => [
-                    form.primaryButton,
-                    { marginTop: 12 },
-                    pressed && form.primaryButtonPressed,
-                    (savingAvailability || availDraft == null) && form.primaryButtonDisabled,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Save availability"
-                >
-                  {savingAvailability ? (
-                    <ActivityIndicator size="small" color={LANDLORD_THEME.onPrimary} />
-                  ) : (
-                    <>
-                      <Ionicons name="checkmark-circle-outline" size={18} color={LANDLORD_THEME.onPrimary} />
-                      <Text style={form.primaryButtonText}>Save Availability</Text>
-                    </>
-                  )}
-                </Pressable>
+                <Text style={form.sectionHint}>
+                  {occupied >= room.maxCapacity
+                    ? 'Fully occupied by active tenants. Resolve the tenancy before marking this room available.'
+                    : 'Change availability from Edit Room when the tenancy changes.'}
+                </Text>
               </View>
+
+              {room.photos.length > 0 ? (
+                <View style={form.sectionCard}>
+                  <Text style={form.sectionTitle}>Photos</Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={st.photoRow}
+                  >
+                    {room.photos.map((photo, index) => (
+                      <Image
+                        key={`${photo}-${index}`}
+                        source={{ uri: listingPhotoPublicUrl(photo) }}
+                        style={st.photo}
+                        contentFit="cover"
+                        transition={150}
+                      />
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
 
               <Pressable
                 onPress={() => router.push(landlordPropertyDetails(property.id))}
@@ -353,7 +301,7 @@ export default function RoomDetailsScreen() {
           {tab === 'Tenancy' ? (
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>Tenancy records</Text>
-              {occupants.length === 0 ? (
+              {!tenantsReady ? <Text>Occupancy unavailable</Text> : occupants.length === 0 ? (
                 <View style={st.emptyBox}>
                   <Ionicons name="person-outline" size={26} color={LANDLORD_THEME.textMuted} />
                   <Text style={st.emptyTitle}>No tenancy records</Text>
@@ -379,6 +327,7 @@ export default function RoomDetailsScreen() {
                         <Text style={st.tenantName}>{tenant.fullName}</Text>
                         <Text style={st.tenantMeta}>
                           {formatPeso(tenant.monthlyRent)}/mo
+                          {tenant.deposit != null ? ` · Deposit: ${formatPeso(tenant.deposit)}` : ''}
                           {tenant.leaseStart || tenant.leaseEnd
                             ? ` · ${tenant.leaseStart ? formatShortDate(tenant.leaseStart) : '—'} – ${
                                 tenant.leaseEnd ? formatShortDate(tenant.leaseEnd) : 'Open'
@@ -420,7 +369,7 @@ export default function RoomDetailsScreen() {
           {tab === 'History' ? (
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>Rental history</Text>
-              {roomBills.length === 0 ? (
+              {!financesReady ? <Text>Billing unavailable</Text> : roomBills.length === 0 ? (
                 <View style={st.emptyBox}>
                   <Ionicons name="receipt-outline" size={26} color={LANDLORD_THEME.textMuted} />
                   <Text style={st.emptyTitle}>No rental history</Text>

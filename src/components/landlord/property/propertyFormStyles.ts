@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 
 /** Shared field + section styles for the landlord property forms. */
 export const propertyFormStyles = StyleSheet.create({
@@ -19,7 +20,10 @@ export const propertyFormStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: LANDLORD_THEME.border,
+    borderColor: webFieldBorderColor(LANDLORD_THEME.border),
+  },
+  fieldFocused: {
+    borderColor: LANDLORD_THEME.primary,
   },
   fieldError: {
     borderColor: '#B0433A',
@@ -41,6 +45,7 @@ export const propertyFormStyles = StyleSheet.create({
     fontSize: 14.5,
     color: LANDLORD_THEME.textPrimary,
     paddingVertical: 0,
+    ...webInputReset,
   },
   inputMultiline: {
     minHeight: 80,

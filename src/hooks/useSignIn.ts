@@ -1,27 +1,30 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
-import { router } from 'expo-router';
-import { authService } from '@/services/auth';
-import { loadChecklist } from '@/services/checklist';
-import { dashboardForRole, routes } from '@/routes';
-import { toErrorMessage } from '@/utils/errors';
-import type { UserRole } from '@/services/auth';
+import { dashboardForRole, routes } from "@/routes";
+import type { UserRole } from "@/services/auth";
+import { authService, useAuthSession } from "@/services/auth";
+import { resolvePostAuthRoute } from "@/services/authNavigation";
+import { toErrorMessage } from "@/utils/errors";
+import { router } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Alert } from "react-native";
 
 /** Where a signed-in role lands after auth. */
 export function homeForRole(role: UserRole) {
-  if (role === 'super_admin') return routes.admin;
-  if (role === 'user') return routes.home;
+  if (role === "super_admin") return routes.admin;
+  if (role === "user") return routes.home;
   return dashboardForRole(role);
 }
 
 /** Sign-in form state and side effects, kept out of the LoginScreen view. */
 export function useSignIn() {
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const { error: authError } = useAuthSession();
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const googleSubmittingRef = useRef(false);
 
   const canSubmit = useMemo(
     () =>
@@ -29,10 +32,12 @@ export function useSignIn() {
       !googleLoading &&
       identifier.trim().length > 0 &&
       password.length > 0,
-    [submitting, googleLoading, identifier, password]
+    [submitting, googleLoading, identifier, password],
   );
 
   const runLogin = useCallback(async () => {
+    if (submittingRef.current || googleLoading) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorMessage(null);
     try {
@@ -41,50 +46,51 @@ export function useSignIn() {
         password,
         rememberMe,
       });
-      if (session.user.role === 'renter') {
-        // First-time renters complete the preferences checklist before landing
-        // on the dashboard; returning renters go straight home.
-        const checklist = await loadChecklist(session.user.id);
-        router.replace(checklist ? routes.renterDashboard : routes.preferences);
-      } else {
-        router.replace(homeForRole(session.user.role));
-      }
+      router.replace(await resolvePostAuthRoute(session));
     } catch (err) {
       setErrorMessage(toErrorMessage(err));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [identifier, password, rememberMe]);
+  }, [identifier, password, rememberMe, googleLoading]);
 
   const handleLogin = useCallback(() => {
+    if (submittingRef.current) return;
     if (!identifier.trim()) {
-      setErrorMessage('Please enter your email or username.');
+      setErrorMessage("Please enter your email or username.");
       return;
     }
     if (!password) {
-      setErrorMessage('Please enter your password.');
+      setErrorMessage("Please enter your password.");
       return;
     }
     void runLogin();
   }, [identifier, password, runLogin]);
 
   const handleGoogleLogin = useCallback(async () => {
+    if (googleSubmittingRef.current || submittingRef.current) return;
+    googleSubmittingRef.current = true;
     setGoogleLoading(true);
     setErrorMessage(null);
     try {
-      await authService.signInWithGoogle();
-      // TODO(auth): replace with an authenticated home route once OAuth returns a session.
-      Alert.alert('Welcome back', 'You will be taken to your BoardPoint dashboard.');
+      // null means the user cancelled, or the browser is redirecting to Google.
+      const session = await authService.signInWithGoogle();
+      if (!session) return;
+      router.replace(await resolvePostAuthRoute(session));
     } catch (err) {
-      Alert.alert('Unable to continue with Google', toErrorMessage(err));
+      setErrorMessage(toErrorMessage(err));
     } finally {
+      googleSubmittingRef.current = false;
       setGoogleLoading(false);
     }
   }, []);
 
   const handleForgotPassword = useCallback(() => {
     if (!identifier.trim()) {
-      setErrorMessage('Enter your email or username above, then tap “Forgot password?”.');
+      setErrorMessage(
+        "Enter your email or username above, then tap “Forgot password?”.",
+      );
       return;
     }
     setErrorMessage(null);
@@ -92,12 +98,12 @@ export function useSignIn() {
       .resetPassword(identifier.trim())
       .then(() => {
         Alert.alert(
-          'Password reset sent',
-          'Check your inbox for instructions to reset your password.'
+          "Password reset sent",
+          "Check your inbox for instructions to reset your password.",
         );
       })
       .catch((err) => {
-        Alert.alert('Password recovery', toErrorMessage(err));
+        Alert.alert("Password recovery", toErrorMessage(err));
       });
   }, [identifier]);
 
@@ -116,7 +122,7 @@ export function useSignIn() {
     toggleRememberMe,
     submitting,
     googleLoading,
-    errorMessage,
+    errorMessage: errorMessage ?? authError,
     canSubmit,
     handleLogin,
     handleGoogleLogin,

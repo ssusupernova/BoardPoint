@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { countEdit, moneyEdit, parseCount, parseMoney } from '@/utils/numeric';
+import { ROOM_TYPES, type RoomType, type LandlordRoom, type LandlordTenant, type RoomFormInput } from '@/services/landlordData';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPeso } from '@/utils/currency';
 import { toErrorMessage } from '@/utils/errors';
-import type { LandlordRoom, LandlordTenant, RoomFormInput } from '@/services/landlordData';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { propertyFormStyles as form } from './propertyFormStyles';
 import { roomManagerStyles as st } from './RoomManager.styles';
@@ -16,6 +18,7 @@ type Props = {
   /** Callers own the confirmation dialog and error handling for removal. */
   onRemove: (room: LandlordRoom) => void | Promise<void>;
   hint?: string;
+  onEditing?: (editing: boolean) => void;
   emptyMessage?: string;
 };
 
@@ -30,21 +33,31 @@ export function RoomManager({
   onUpdate,
   onRemove,
   hint,
+  onEditing,
   emptyMessage = 'No rooms yet. Tap Add Room to create the first one.',
 }: Props) {
+  const busy = useRef(false);
   const [formState, setFormState] = useState<{
+    capacity: string;
+    type: RoomType;
     mode: 'idle' | 'add' | 'edit';
     roomId?: string;
     label: string;
     rent: string;
     status: 'Occupied' | 'Available';
     error?: string;
-  }>({ mode: 'idle', label: '', rent: '', status: 'Available' });
+  }>({ mode: 'idle', label: '', rent: '', capacity: '', type: 'Private Room', status: 'Available' });
 
-  const openAdd = () => setFormState({ mode: 'add', label: '', rent: '', status: 'Available' });
+  const openAdd = () => {
+    onEditing?.(true);
+    setFormState({ mode: 'add', label: '', rent: '', capacity: '', type: 'Private Room', status: 'Available' });
+  };
 
   const openEdit = (room: LandlordRoom) => {
+    onEditing?.(true);
     setFormState({
+      capacity: String(room.maxCapacity),
+      type: room.roomType,
       mode: 'edit',
       roomId: room.id,
       label: room.label,
@@ -53,17 +66,31 @@ export function RoomManager({
     });
   };
 
-  const cancel = () => setFormState({ mode: 'idle', label: '', rent: '', status: 'Available' });
+  const cancel = () => {
+    if (busy.current) return;
+    onEditing?.(false);
+    setFormState(prev => ({ ...prev, mode: 'idle' }));
+  };
 
   /** Occupancy toggles are locked when the room is tied to a tenant record. */
   const occupancyLocked =
     formState.mode === 'edit' &&
-    rooms.find((room) => room.id === formState.roomId)?.tenantId != null;
+    (tenants.some(t => t.roomId === formState.roomId && ['Active', 'Reserved'].includes(t.status)) ||
+      rooms.some(r => r.id === formState.roomId && ['Maintenance', 'Reserved'].includes(r.availability)));
 
   const save = async () => {
-    if (formState.mode === 'idle') return;
+    if (formState.mode === 'idle' || busy.current) return;
     const label = formState.label.trim();
-    const rent = Number(formState.rent.replace(/[^0-9]/g, ''));
+    const rent = parseMoney(formState.rent);
+    const maxCapacity = parseCount(formState.capacity);
+    if (!maxCapacity) {
+      setFormState(prev => ({ ...prev, error: 'Maximum Occupants must be a positive whole number.' }));
+      return;
+    }
+    if (rooms.some(r => r.id !== formState.roomId && r.label.trim().toLowerCase() === label.toLowerCase())) {
+      setFormState(prev => ({ ...prev, error: 'That room name is already in use.' }));
+      return;
+    }
     if (!label) {
       setFormState((prev) => ({ ...prev, error: 'Room name is required.' }));
       return;
@@ -72,13 +99,16 @@ export function RoomManager({
       setFormState((prev) => ({ ...prev, error: 'Enter a valid monthly rent.' }));
       return;
     }
+    busy.current = true;
     try {
       if (formState.mode === 'add') {
-        await onAdd({ label, rent, status: formState.status });
+        await onAdd({ label, rent, maxCapacity, roomType: formState.type, status: formState.status });
       } else if (formState.roomId) {
         await onUpdate(formState.roomId, {
           label,
           rent,
+          maxCapacity,
+          roomType: formState.type,
           status: occupancyLocked ? undefined : formState.status,
         });
       }
@@ -88,6 +118,8 @@ export function RoomManager({
         error: toErrorMessage(error),
       }));
       return;
+    } finally {
+      busy.current = false;
     }
     cancel();
   };
@@ -141,15 +173,24 @@ export function RoomManager({
               onChangeText={(text) =>
                 setFormState((prev) => ({
                   ...prev,
-                  rent: text.replace(/[^0-9]/g, ''),
+                  rent: moneyEdit(text) ? text : prev.rent,
                   error: undefined,
                 }))
               }
               placeholder="Monthly rent"
               placeholderTextColor={LANDLORD_THEME.textMuted}
-              keyboardType="number-pad"
+              keyboardType="decimal-pad"
               accessibilityLabel="Monthly rent"
             />
+          </View>
+          <CompactSelectField fullWidth label="Room type" value={formState.type}
+            options={ROOM_TYPES.map(value => ({ label: value, value }))}
+            onSelect={type => setFormState(prev => ({ ...prev, type: type as RoomType }))} />
+          <Text style={form.fieldLabel}>Maximum Occupants</Text>
+          <View style={form.field}>
+            <TextInput accessibilityLabel="Maximum Occupants" keyboardType="number-pad" style={form.input}
+              value={formState.capacity} placeholder="Enter a positive whole number"
+              onChangeText={capacity => { if (countEdit(capacity)) setFormState(prev => ({ ...prev, capacity, error: undefined })); }} />
           </View>
           <View style={form.formGroup}>
             <Text style={form.fieldLabel}>Occupancy</Text>
@@ -233,7 +274,7 @@ export function RoomManager({
             <View key={room.id} style={[st.roomRow, isEditingThis && st.roomRowActive]}>
               <View style={st.roomMainRow}>
                 <View style={st.roomInfo}>
-                  <Text style={st.roomLabel}>{room.label}</Text>
+                  <Text style={st.roomLabel}>{room.label} · Max {room.maxCapacity}</Text>
                   <Text style={st.roomMeta}>
                     {tenant
                       ? `Tenant: ${tenant.fullName}`

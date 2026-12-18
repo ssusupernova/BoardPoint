@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -8,28 +8,25 @@ export const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: 52,
   },
-  back: {
+  spacer: {
     width: 44,
     height: 44,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backPressed: {
-    backgroundColor: colors.surfacePressed,
   },
   copy: {
     flex: 1,
     flexShrink: 1,
   },
+  copyCentered: {
+    alignItems: 'center',
+  },
   title: {
-    fontFamily: fonts.extrabold,
-    fontSize: 26,
+    fontFamily: fonts.semibold,
+    fontSize: 23,
     color: colors.textPrimary,
-    letterSpacing: -0.4,
+    letterSpacing: -0.3,
+  },
+  titleCentered: {
+    textAlign: 'center',
   },
   subtitle: {
     marginTop: 2,

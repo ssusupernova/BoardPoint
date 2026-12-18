@@ -7,9 +7,11 @@ import {
 import { notificationStyles as notif } from '@/styles/landlord/notifications.styles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { Alert } from '@/utils/alert';
+import { BoardPointSwitch } from '@/components/ui/BoardPointSwitch/BoardPointSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
@@ -20,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  */
 export default function NotificationPreferencesScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const prefs = useNotificationPrefs();
 
   return (
@@ -35,17 +36,7 @@ export default function NotificationPreferencesScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={notif.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                notif.headerBackBtn,
-                pressed && notif.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/profile" />
 
             <View style={notif.headerTextCol}>
               <Text style={notif.headerTitle}>Notification alerts</Text>
@@ -73,11 +64,9 @@ export default function NotificationPreferencesScreen() {
                   <Text style={notif.prefTitle}>{meta.label}</Text>
                   <Text style={notif.prefDesc}>{meta.description}</Text>
                 </View>
-                <Switch
+                <BoardPointSwitch
                   value={prefs[kind]}
-                  onValueChange={(value) => void setNotificationPref(kind, value)}
-                  trackColor={{ false: LANDLORD_THEME.border, true: LANDLORD_THEME.primaryLight }}
-                  thumbColor={prefs[kind] ? LANDLORD_THEME.primary : '#FFFFFF'}
+                  onValueChange={(value) => void setNotificationPref(kind, value).catch(error => Alert.alert('Preference not saved', error.message))}
                   accessibilityLabel={`${meta.label} notifications`}
                 />
               </View>

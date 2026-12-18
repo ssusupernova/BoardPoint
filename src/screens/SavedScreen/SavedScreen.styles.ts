@@ -1,32 +1,129 @@
 import { StyleSheet } from 'react-native';
-import { card, cardSoft, colors, fonts, spacing } from '@/theme';
+import { cardSoft, colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
+  filters: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  list: {
+    gap: spacing.lg,
+  },
+  card: {
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    backgroundColor: colors.ivory,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.7)',
+    ...shadows.card,
+  },
+  media: {
+    height: 236,
+    backgroundColor: colors.cream,
+  },
+  image: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  placeholder: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cream,
+  },
+  favorite: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 253, 249, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    ...shadows.subtle,
+  },
+  favoritePressed: {
+    opacity: 0.7,
+  },
+  overlay: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    borderRadius: radii.lg,
+    paddingVertical: spacing.md,
+    paddingLeft: spacing.md,
+    paddingRight: 10,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: spacing.md,
-    marginTop: spacing.lg,
+    gap: spacing.sm,
+    backgroundColor: 'rgba(34, 21, 13, 0.62)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 253, 249, 0.18)',
   },
-  count: {
+  overlayCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  overlayTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 15,
-    color: colors.textPrimary,
+    fontSize: 16,
+    color: colors.ivory,
   },
-  sort: {
+  overlayLocation: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
   },
-  sortText: {
+  overlayArea: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: 'rgba(255, 253, 249, 0.86)',
+  },
+  overlayPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 3,
+    marginTop: 2,
+  },
+  overlayPrice: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    color: colors.cream,
+  },
+  overlayPerMonth: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: 'rgba(255, 253, 249, 0.76)',
+  },
+  viewPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: radii.full,
+    backgroundColor: colors.ivory,
+  },
+  viewPillPressed: {
+    opacity: 0.78,
+  },
+  viewPillText: {
     fontFamily: fonts.semibold,
     fontSize: 12.5,
     color: colors.primary,
-  },
-  list: {
-    marginTop: spacing.lg,
-    gap: spacing.lg,
   },
   empty: {
     marginTop: spacing.lg,
@@ -41,7 +138,7 @@ export const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.peach,
+    backgroundColor: colors.cream,
   },
   emptyTitle: {
     fontFamily: fonts.bold,
@@ -56,23 +153,9 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: spacing.lg,
   },
-  footer: {
-    marginTop: spacing.xl,
-    ...card,
-  },
-  footerTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  footerText: {
-    marginTop: 4,
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.textSecondary,
-  },
   footerAction: {
     marginTop: spacing.md,
+    alignSelf: 'stretch',
+    paddingHorizontal: spacing.lg,
   },
 });

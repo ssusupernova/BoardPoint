@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert } from '@/utils/alert';
 import {
-  Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,9 +14,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import * as ImagePicker from 'expo-image-picker';
 import * as Crypto from 'expo-crypto';
 import { useAuthSession } from '@/services/auth';
+import { useLandlordVerification } from '@/services/landlordVerification';
 import {
   addRoom,
   canViewProperty,
@@ -26,11 +30,15 @@ import {
   updateProperty,
   updateRoom,
   useLandlordData,
+  useLandlordDataReady,
+  type LandlordProperty,
   type LandlordRoom,
   type PublishField,
   type PropertyFormInput,
+  type RoomFormInput,
 } from '@/services/landlordData';
 import { DEFAULT_MAP_POINT, type GeoPoint } from '@/services/geocode';
+import { registerPickedListingPhoto, forgetPickedListingPhoto } from '@/services/propertyMedia';
 import { landlordPropertyDetails, routes } from '@/routes';
 import { toErrorMessage } from '@/utils/errors';
 import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
@@ -38,6 +46,10 @@ import { AmenityPicker } from '@/components/landlord/property/AmenityPicker';
 import { PropertyLocationForm } from '@/components/landlord/property/PropertyLocationForm';
 import { PropertyPhotoGrid } from '@/components/landlord/property/PropertyPhotoGrid';
 import { RoomManager } from '@/components/landlord/property/RoomManager';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
+import { BARANGAYS, barangayName, CITY, PROVINCE, REGION } from '@/services/listingRules';
+import { isWithinDapitanBoundary } from '@/services/dapitanGeography';
+import { formatPhPhoneForDisplay, sanitizePhPhoneInput } from '@/utils/phone';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { addPropertyStyles as st } from './AddPropertyScreen.styles';
@@ -67,6 +79,8 @@ function Field({
   autoCapitalize = 'sentences',
   icon,
 }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={form.formGroup}>
       <Text style={form.fieldLabel}>{label}</Text>
@@ -74,6 +88,7 @@ function Field({
         style={[
           form.field,
           multiline && form.fieldMultiline,
+          focused && !error ? form.fieldFocused : null,
           error ? form.fieldError : null,
         ]}
       >
@@ -95,6 +110,8 @@ function Field({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={label}
         />
       </View>
@@ -116,8 +133,8 @@ function blankForm(): FormState {
     name: '',
     description: '',
     address: '',
-    region: '',
-    city: '',
+    region: REGION,
+    city: CITY,
     barangay: '',
     latitude: DEFAULT_MAP_POINT.latitude,
     longitude: DEFAULT_MAP_POINT.longitude,
@@ -131,65 +148,89 @@ function blankForm(): FormState {
   };
 }
 
+function formFromProperty(property: LandlordProperty): FormState {
+  return {
+    name: property.name,
+    description: property.description,
+    address: property.address,
+    region: REGION,
+    city: CITY,
+    barangay: barangayName(property.barangay) ?? '',
+    latitude: property.latitude,
+    longitude: property.longitude,
+    mapLocationSet: property.mapLocationSet,
+    photos: [...property.photos],
+    amenities: [...property.amenities],
+    houseRules: property.houseRules,
+    contactName: property.contactName,
+    contactPhone: formatPhPhoneForDisplay(property.contactPhone),
+    contactEmail: property.contactEmail,
+  };
+}
+
 export default function AddPropertyScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { session } = useAuthSession();
   const landlordId = session?.user?.id;
+  const verification = useLandlordVerification(landlordId);
   const params = useLocalSearchParams<{ propertyId?: string }>();
   const propertyId = Array.isArray(params.propertyId)
     ? params.propertyId[0]
     : params.propertyId;
 
   const data = useLandlordData();
+  const ready = useLandlordDataReady('properties');
   const property = useMemo(
     () => (propertyId ? data.properties.find((item) => item.id === propertyId) : undefined),
     [data, propertyId]
   );
   const isAuthorized = property ? canViewProperty(property, landlordId) : true;
-  const isEditing = Boolean(property);
+  const isEditing = Boolean(propertyId && property);
 
   const [formState, setFormState] = useState<FormState>(() =>
-    property
-      ? {
-          name: property.name,
-          description: property.description,
-          address: property.address,
-          region: property.region,
-          city: property.city,
-          barangay: property.barangay,
-          latitude: property.latitude,
-          longitude: property.longitude,
-          mapLocationSet: property.mapLocationSet,
-          photos: [...property.photos],
-          amenities: [...property.amenities],
-          houseRules: property.houseRules,
-          contactName: property.contactName,
-          contactPhone: property.contactPhone,
-          contactEmail: property.contactEmail,
-        }
-      : blankForm()
+    property ? formFromProperty(property) : blankForm()
   );
+  const hydratedPropertyRef = useRef<string | null>(property?.id ?? null);
+  const operationRef = useRef<'draft' | 'publish' | 'save' | null>(null);
   const [errors, setErrors] = useState<Partial<Record<PublishField, string>>>({});
+  const [submitting, setSubmitting] = useState<'draft' | 'publish' | 'save' | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const createdIdRef = useRef<string | null>(null);
+  const creationKey = useRef<string | null>(null);
+  const [editingRoom, setEditingRoom] = useState(false);
+  const saveNew = (status: 'Draft' | 'Published') => {
+    creationKey.current ??= Crypto.randomUUID();
+    return createProperty(formState, landlordId, status, localRooms, creationKey.current,
+      photos => setFormState(prev => ({ ...prev, photos })));
+  };
   // New listings stage rooms locally; they are saved with the property.
   // Edit mode manages rooms directly against the store (tenant guards apply).
   const [localRooms, setLocalRooms] = useState<LandlordRoom[]>([]);
 
-  const handleAddRoom = async (input: { label: string; rent: number; status?: 'Occupied' | 'Available' }) => {
+  useEffect(() => {
+    if (!propertyId || !property) return;
+    if (hydratedPropertyRef.current === property.id) return;
+    hydratedPropertyRef.current = property.id;
+    setFormState(formFromProperty(property));
+  }, [property, propertyId]);
+
+  const handleAddRoom = async (input: RoomFormInput) => {
     if (property) {
-      await addRoom(property.id, { label: input.label, rent: input.rent, status: input.status }, landlordId);
+      await addRoom(property.id, input, landlordId);
       return;
     }
+    const id = Crypto.randomUUID();
     setLocalRooms((prev) => [
       ...prev,
       {
-        id: Crypto.randomUUID(),
+        id,
         label: input.label.trim(),
         rent: input.rent,
         status: input.status ?? 'Available',
         availability: input.status === 'Occupied' ? 'Occupied' : 'Available',
-        roomType: 'Private Room',
-        maxCapacity: 1,
+        roomType: input.roomType ?? 'Private Room',
+        maxCapacity: input.maxCapacity,
         description: '',
         furnishings: [],
         photos: [],
@@ -199,7 +240,7 @@ export default function AddPropertyScreen() {
 
   const handleUpdateRoom = async (
     roomId: string,
-    patchInput: { label: string; rent: number; status?: 'Occupied' | 'Available' }
+    patchInput: RoomFormInput
   ) => {
     if (property) {
       await updateRoom(property.id, roomId, patchInput, landlordId);
@@ -212,6 +253,9 @@ export default function AddPropertyScreen() {
               ...room,
               label: patchInput.label.trim(),
               rent: patchInput.rent,
+              roomType: patchInput.roomType ?? room.roomType,
+              maxCapacity: patchInput.maxCapacity,
+              availability: patchInput.status ?? room.availability,
               status: patchInput.status ?? room.status,
             }
           : room
@@ -272,6 +316,10 @@ export default function AddPropertyScreen() {
   };
 
   const onMapConfirm = (point: GeoPoint) => {
+    if (!isWithinDapitanBoundary(point)) {
+      setErrors(prev => ({ ...prev, mapLocationSet: 'Select a pin within Dapitan City.' }));
+      return;
+    }
     patch({ latitude: point.latitude, longitude: point.longitude, mapLocationSet: true });
   };
 
@@ -289,11 +337,19 @@ export default function AddPropertyScreen() {
       allowsMultipleSelection: true,
       selectionLimit: 6,
       quality: 0.7,
+      base64: true,
     });
     if (result.canceled) return;
-    const uris = result.assets
-      .map((asset) => asset.uri)
-      .filter((uri): uri is string => Boolean(uri));
+    const uris: string[] = [];
+    for (const asset of result.assets) {
+      if (!asset.uri || !asset.base64) continue;
+      registerPickedListingPhoto(asset.uri, {
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+      });
+      uris.push(asset.uri);
+    }
     if (uris.length === 0) return;
     setFormState((prev) => ({
       ...prev,
@@ -303,6 +359,7 @@ export default function AddPropertyScreen() {
   };
 
   const removePhoto = (uri: string) => {
+    forgetPickedListingPhoto(uri);
     setFormState((prev) => ({
       ...prev,
       photos: prev.photos.filter((item) => item !== uri),
@@ -319,67 +376,204 @@ export default function AddPropertyScreen() {
   };
 
   const handleSaveDraft = async () => {
+    if (operationRef.current) return;
+    setActionError(null);
     if (!formState.name.trim()) {
       setErrors({ name: 'Property name is required.' });
+      setActionError('Give this property a name before saving a draft.');
       Alert.alert('Name required', 'Give this property a name before saving a draft.');
       return;
     }
-    if (property) {
-      await updateProperty(property.id, formState, landlordId);
-      Alert.alert('Draft saved', 'Your changes have been saved.');
-      router.back();
-      return;
+    const targetId = property?.id ?? createdIdRef.current;
+    operationRef.current = 'draft';
+    setSubmitting('draft');
+    try {
+      if (targetId) {
+        await updateProperty(targetId, formState, landlordId);
+        Alert.alert('Draft saved', 'Your changes have been saved.');
+        if (property) goBackOr(routes.landlordProperties);
+        else router.replace(landlordPropertyDetails(targetId));
+        return;
+      }
+      const id = await saveNew('Draft');
+      createdIdRef.current = id;
+      Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
+      router.replace(landlordPropertyDetails(id));
+    } catch (error) {
+      const msg = toErrorMessage(error);
+      setActionError(msg);
+      Alert.alert('Could not save draft', msg);
+    } finally {
+      operationRef.current = null;
+      setSubmitting(null);
     }
-    const id = await createProperty(formState, landlordId, 'Draft', localRooms);
-    Alert.alert('Draft saved', 'You can finish and publish this listing anytime.');
-    router.replace(landlordPropertyDetails(id));
   };
 
   const handlePublish = async () => {
-    const validation = publishValidationErrors(formState);
+    if (operationRef.current) return;
+    setActionError(null);
+    const validation = publishValidationErrors({ ...formState, rooms: property?.rooms ?? localRooms });
     if (Object.keys(validation).length > 0) {
       setErrors(validation);
+      const summary = Object.values(validation).filter(Boolean).join(' ');
+      setActionError(summary || 'Complete the highlighted fields before publishing this listing.');
       Alert.alert(
         'Almost there',
         'Complete the highlighted fields before publishing this listing.'
       );
       return;
     }
-    if (property) {
-      await updateProperty(property.id, formState, landlordId);
-      await setListingStatus(property.id, 'Published', landlordId);
-      Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-      router.replace(landlordPropertyDetails(property.id));
-      return;
+    const targetId = property?.id ?? createdIdRef.current;
+    operationRef.current = 'publish';
+    setSubmitting('publish');
+    try {
+      if (targetId) {
+        await updateProperty(targetId, formState, landlordId);
+        await setListingStatus(targetId, 'Published', landlordId);
+        router.replace(landlordPropertyDetails(targetId));
+        return;
+      }
+      const id = await saveNew('Published');
+      createdIdRef.current = id;
+      router.replace(landlordPropertyDetails(id));
+    } catch (error) {
+      const msg = toErrorMessage(error);
+      setActionError(msg);
+      Alert.alert('Could not publish', msg);
+    } finally {
+      operationRef.current = null;
+      setSubmitting(null);
     }
-    const id = await createProperty(formState, landlordId, 'Published', localRooms);
-    Alert.alert('Listing published', `${formState.name} is now visible to renters.`);
-    router.replace(landlordPropertyDetails(id));
   };
 
   const handleSaveChanges = async () => {
-    if (!property) return;
+    const targetId = property?.id ?? createdIdRef.current;
+    if (!targetId || operationRef.current) return;
+    setActionError(null);
     if (!formState.name.trim()) {
       setErrors({ name: 'Property name is required.' });
+      setActionError('Property name cannot be empty.');
       Alert.alert('Name required', 'Property name cannot be empty.');
       return;
     }
     if (!formState.mapLocationSet) {
       setErrors({ mapLocationSet: 'Confirm the property location before saving.' });
+      setActionError('Drag the pin to the right spot and tap Confirm Location so the saved coordinates are correct.');
       Alert.alert(
         'Confirm the location',
         'Drag the pin to the right spot and tap Confirm Location so the saved coordinates are correct.'
       );
       return;
     }
-    await updateProperty(property.id, formState, landlordId);
-    Alert.alert('Changes saved', 'Property information has been updated.');
-    router.back();
+    operationRef.current = 'save';
+    setSubmitting('save');
+    try {
+      await updateProperty(targetId, formState, landlordId);
+      Alert.alert('Changes saved', 'Property information has been updated.');
+      goBackOr(routes.landlordProperties);
+    } catch (error) {
+      const msg = toErrorMessage(error);
+      setActionError(msg);
+      Alert.alert('Could not save changes', msg);
+    } finally {
+      operationRef.current = null;
+      setSubmitting(null);
+    }
   };
 
   const showPublishButton = !isEditing || property?.listingStatus === 'Draft';
   const showSaveDraft = !isEditing || property?.listingStatus === 'Draft';
   const showSaveChanges = isEditing && !showPublishButton;
+
+  if (verification.loading) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Text style={st.centeredTitle}>Checking verification status…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (verification.error) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Ionicons name="alert-circle-outline" size={28} color={LANDLORD_THEME.primaryDark} />
+          <Text style={st.centeredTitle}>Could not check verification</Text>
+          <Text style={st.centeredBody}>{verification.error}</Text>
+          <Pressable
+            onPress={() => void verification.refresh()}
+            style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={form.primaryButtonText}>Try again</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  if (verification.status !== 'approved') {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Ionicons name="lock-closed-outline" size={28} color={LANDLORD_THEME.primaryDark} />
+          <Text style={st.centeredTitle}>Property changes are locked</Text>
+          <Text style={st.centeredBody}>
+            Your account is in view-only mode until an administrator approves your landlord
+            verification.
+          </Text>
+          <Pressable
+            onPress={() => router.replace(routes.landlordVerificationPending)}
+            style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={form.primaryButtonText}>View verification status</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  if (propertyId && !ready) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <ActivityIndicator size="small" color={LANDLORD_THEME.primaryDark} />
+          <Text style={st.centeredTitle}>Loading property…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (propertyId && ready && !property) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={st.centered}>
+          <Ionicons name="business-outline" size={28} color={LANDLORD_THEME.primaryDark} />
+          <Text style={st.centeredTitle}>Property not found</Text>
+          <Text style={st.centeredBody}>
+            This listing is no longer available to edit. Return to My Properties to choose a
+            current listing.
+          </Text>
+          <Pressable
+            onPress={() => router.replace(routes.landlordProperties)}
+            style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Back to my properties"
+          >
+            <Text style={form.primaryButtonText}>Back to My Properties</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (property && !isAuthorized) {
     return (
@@ -421,15 +615,7 @@ export default function AddPropertyScreen() {
           <View style={styles.inner}>
             {/* Header */}
             <View style={st.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [st.backButton, pressed && st.backButtonPressed]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                hitSlop={8}
-              >
-                <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback={routes.landlordProperties} disabled={!!submitting} />
               <View style={st.headerCopy}>
                 <Text style={styles.brandTitle}>
                   {isEditing ? 'Edit Property' : 'Add Property'}
@@ -466,6 +652,7 @@ export default function AddPropertyScreen() {
 
             {/* Rooms */}
             <RoomManager
+              onEditing={setEditingRoom}
               rooms={property ? property.rooms : localRooms}
               tenants={data.tenants}
               onAdd={handleAddRoom}
@@ -483,25 +670,13 @@ export default function AddPropertyScreen() {
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>Address</Text>
               <View style={st.sectionFields}>
-                <Field
-                  label="Region"
-                  value={formState.region}
-                  onChangeText={(text) => setField('region', text)}
-                  placeholder="e.g. Region IX (Zamboanga Peninsula)"
-                  error={errors.region}
-                />
-                <Field
-                  label="City or municipality"
-                  value={formState.city}
-                  onChangeText={(text) => setField('city', text)}
-                  placeholder="e.g. Dapitan City"
-                  error={errors.city}
-                />
-                <Field
+                <Text style={form.sectionHint}>{CITY}, {PROVINCE} · {REGION}</Text>
+                <CompactSelectField fullWidth
                   label="Barangay"
                   value={formState.barangay}
-                  onChangeText={(text) => setField('barangay', text)}
-                  placeholder="e.g. Sta. Cruz"
+                  options={BARANGAYS.map(value => ({ label: value, value }))}
+                  onSelect={barangay => patch({ barangay, mapLocationSet: false })}
+                  placeholder="Select barangay"
                   error={errors.barangay}
                 />
               </View>
@@ -573,8 +748,8 @@ export default function AddPropertyScreen() {
                 <Field
                   label="Contact number"
                   value={formState.contactPhone}
-                  onChangeText={(text) => setField('contactPhone', text)}
-                  placeholder="+63 9XX XXX XXXX"
+                  onChangeText={(text) => setField('contactPhone', sanitizePhPhoneInput(text, formState.contactPhone))}
+                  placeholder="09XXXXXXXXX"
                   keyboardType="phone-pad"
                   icon="call-outline"
                   error={errors.contactPhone}
@@ -597,6 +772,7 @@ export default function AddPropertyScreen() {
               <Text style={form.sectionTitle}>Listing Status</Text>
               <View style={st.statusRow}>
                 <ListingStatusBadge
+                  moderation={property?.moderationStatus}
                   status={
                     property && property.listingStatus !== 'Draft'
                       ? property.listingStatus
@@ -611,41 +787,81 @@ export default function AddPropertyScreen() {
               </View>
             </View>
 
+            {actionError ? (
+              <Text style={[form.sectionHint, { color: '#A94438' }]}>
+                {actionError}
+              </Text>
+            ) : null}
+
             {/* Actions */}
-            <View style={st.actions}>
+            {editingRoom ? <Text style={form.sectionHint}>Save or cancel the room first.</Text> : null}
+            <View style={[st.actions, editingRoom && { display: 'none' }]}>
               {showSaveDraft ? (
                 <Pressable
+                  disabled={submitting !== null}
                   onPress={() => void handleSaveDraft()}
-                  style={({ pressed }) => [form.secondaryButton, pressed && form.secondaryButtonPressed]}
+                  style={({ pressed }) => [
+                    form.secondaryButton,
+                    submitting !== null && form.primaryButtonDisabled,
+                    pressed && form.secondaryButtonPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Save draft"
                 >
-                  <Ionicons name="save-outline" size={17} color={LANDLORD_THEME.primaryDark} />
-                  <Text style={form.secondaryButtonText}>Save Draft</Text>
+                  {submitting === 'draft' ? (
+                    <ActivityIndicator size="small" color={LANDLORD_THEME.primaryDark} />
+                  ) : (
+                    <Ionicons name="save-outline" size={17} color={LANDLORD_THEME.primaryDark} />
+                  )}
+                  <Text style={form.secondaryButtonText}>
+                    {submitting === 'draft' ? 'Saving…' : 'Save Draft'}
+                  </Text>
                 </Pressable>
               ) : null}
 
               {showPublishButton ? (
                 <Pressable
+                  disabled={submitting !== null}
                   onPress={() => void handlePublish()}
-                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+                  style={({ pressed }) => [
+                    form.primaryButton,
+                    submitting !== null && form.primaryButtonDisabled,
+                    pressed && form.primaryButtonPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Publish listing"
                 >
-                  <Ionicons name="megaphone-outline" size={17} color={LANDLORD_THEME.onPrimary} />
-                  <Text style={form.primaryButtonText}>Publish Listing</Text>
+                  {submitting === 'publish' ? (
+                    <ActivityIndicator size="small" color={LANDLORD_THEME.onPrimary} />
+                  ) : (
+                    <Ionicons name="megaphone-outline" size={17} color={LANDLORD_THEME.onPrimary} />
+                  )}
+                  <Text style={form.primaryButtonText}>
+                    {submitting === 'publish' ? 'Publishing…' : 'Publish Listing'}
+                  </Text>
                 </Pressable>
               ) : null}
 
               {showSaveChanges ? (
                 <Pressable
+                  disabled={submitting !== null}
                   onPress={() => void handleSaveChanges()}
-                  style={({ pressed }) => [form.primaryButton, pressed && form.primaryButtonPressed]}
+                  style={({ pressed }) => [
+                    form.primaryButton,
+                    submitting !== null && form.primaryButtonDisabled,
+                    pressed && form.primaryButtonPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Save changes"
                 >
-                  <Ionicons name="checkmark" size={18} color={LANDLORD_THEME.onPrimary} />
-                  <Text style={form.primaryButtonText}>Save Changes</Text>
+                  {submitting === 'save' ? (
+                    <ActivityIndicator size="small" color={LANDLORD_THEME.onPrimary} />
+                  ) : (
+                    <Ionicons name="checkmark" size={18} color={LANDLORD_THEME.onPrimary} />
+                  )}
+                  <Text style={form.primaryButtonText}>
+                    {submitting === 'save' ? 'Saving…' : 'Save Changes'}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>

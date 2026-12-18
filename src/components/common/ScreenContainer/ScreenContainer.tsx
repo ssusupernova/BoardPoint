@@ -7,31 +7,35 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassBackground } from '@/components/glass';
 import { styles } from './ScreenContainer.styles';
 
 type Props = {
   children: ReactNode;
   /** When false the children render in a plain flex container (no scrolling). */
   scroll?: boolean;
+  maxWidth?: number;
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * Standard full-screen scaffold: warm background, dark status bar, safe-area
- * aware padding and the centered 520px-max content column.
+ * Standard full-screen scaffold: layered ivory/sky/cream glassmorphism
+ * canvas, dark status bar, safe-area padding, and centered 520px-max column.
  */
 export function ScreenContainer({
   children,
   scroll = true,
+  maxWidth,
   contentContainerStyle,
   style,
 }: Props) {
   const insets = useSafeAreaInsets();
   const padding = { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 };
+  const innerStyle = maxWidth ? [styles.inner, { maxWidth }] : styles.inner;
 
   return (
-    <View style={[styles.root, style]}>
+    <GlassBackground style={[styles.root, style]}>
       <StatusBar style="dark" />
       {scroll ? (
         <ScrollView
@@ -39,14 +43,15 @@ export function ScreenContainer({
           contentContainerStyle={[styles.content, padding, contentContainerStyle]}
           bounces={false}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.inner}>{children}</View>
+          <View style={innerStyle}>{children}</View>
         </ScrollView>
       ) : (
         <View style={[styles.staticContent, padding, contentContainerStyle]}>
-          <View style={styles.inner}>{children}</View>
+          <View style={innerStyle}>{children}</View>
         </View>
       )}
-    </View>
+    </GlassBackground>
   );
 }

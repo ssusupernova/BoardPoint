@@ -10,6 +10,7 @@ import {
 import { Animated, BackHandler, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { router, usePathname, type Href } from 'expo-router';
 import { authService } from '@/services/auth';
 import { routes } from '@/routes';
@@ -20,6 +21,7 @@ import {
   useAdminStore,
 } from '@/services/admin';
 import { adminColors, adminRadii, adminType, cardShadow } from '@/theme/admin';
+import { BoardPointLogo } from '@/components/common/BoardPointLogo/BoardPointLogo';
 import { Avatar, type IconName } from './primitives';
 import { fonts } from '@/theme/typography';
 
@@ -99,15 +101,7 @@ export function AdminHeader({ navigation }: { navigation: HeaderNavigation }) {
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.headerSide}>
         {canGoBack ? (
-          <Pressable
-            onPress={goBack}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            hitSlop={8}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
-          >
-            <Ionicons name="arrow-back" size={21} color={adminColors.darkBrown} />
-          </Pressable>
+          <BackButton onPress={goBack} />
         ) : null}
         <Pressable
           onPress={openDrawer}
@@ -246,13 +240,17 @@ export function AdminNavProvider({ children }: { children: ReactNode }) {
             >
               <View style={[styles.drawerHeader, { paddingTop: insets.top + 16 }]}>
                 <View style={styles.drawerBrandRow}>
-                  <View style={styles.drawerLogo}>
-                    <Ionicons name="location" size={20} color={adminColors.textInverse} />
-                  </View>
-                  <View style={styles.drawerBrandCopy}>
-                    <Text style={styles.drawerBrand}>BoardPoint</Text>
-                    <Text style={styles.drawerBrandSub}>ADMIN PANEL</Text>
-                  </View>
+                  <BoardPointLogo
+                    size={40}
+                    showWordmark
+                    tagline="ADMIN PANEL"
+                    color={adminColors.darkBrown}
+                    taglineColor={adminColors.textSecondary}
+                    wordmarkSize={19}
+                    taglineSize={10}
+                    taglineLetterSpacing={1.5}
+                    gap={10}
+                  />
                 </View>
 
                 {db ? <SignedInAdmin /> : null}

@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { adminColors, adminRadii, adminType, toneStyles } from '@/theme/admin';
+import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 import { formatDateTime, formatFileSize } from '@/services/admin/format';
 import type { VerificationDocument } from '@/services/admin/types';
 import { AdminButton, FieldRow, StatusPill, type IconName } from './primitives';
@@ -461,13 +462,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     minHeight: 48,
     borderWidth: 1,
-    borderColor: adminColors.borderStrong,
+    borderColor: webFieldBorderColor(adminColors.borderStrong),
     backgroundColor: adminColors.surface,
     borderRadius: adminRadii.sm,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: adminType.body,
     color: adminColors.textPrimary,
+    ...webInputReset,
   },
   inputMultiline: {
     minHeight: 110,

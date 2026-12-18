@@ -13,12 +13,13 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, formatRelativeTime } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Share,
@@ -31,9 +32,7 @@ import { billStyles } from '../../styles/landlord/bills.styles';
 import { expenseStyles as exp } from '../../styles/landlord/expenses.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-function parseAmount(raw: string): number {
-  return Number(raw.replace(/[₱,\s]/g, ''));
-}
+import { moneyEdit, parseMoney } from '@/utils/numeric';
 
 export default function StatementDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -110,7 +109,7 @@ export default function StatementDetailScreen() {
     setCorrError(null);
     const label = corrLabel.trim();
     const reason = corrReason.trim();
-    const amount = parseAmount(corrAmount);
+    const amount = parseMoney(corrAmount, true);
     if (!label) return setCorrError('Enter a short label for the correction.');
     if (!Number.isFinite(amount) || amount === 0) {
       return setCorrError('Enter an amount other than ₱0 (use a minus to credit the tenant).');
@@ -194,17 +193,7 @@ export default function StatementDetailScreen() {
         >
           <View style={styles.inner}>
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/statements" />
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>Tenant Bill</Text>
                 <Text style={styles.brandSubtitle}>ITEMISED STATEMENT</Text>
@@ -232,17 +221,7 @@ export default function StatementDetailScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/statements" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Tenant Bill</Text>
@@ -417,7 +396,7 @@ export default function StatementDetailScreen() {
                   <TextInput
                     style={form.input}
                     value={corrAmount}
-                    onChangeText={setCorrAmount}
+                    onChangeText={text => { if (moneyEdit(text, true)) setCorrAmount(text); }}
                     keyboardType="numbers-and-punctuation"
                     placeholder="0.00"
                     placeholderTextColor={LANDLORD_THEME.textMuted}

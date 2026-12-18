@@ -1,18 +1,12 @@
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors
-} from '@/theme';
-import { formatNumber } from '@/utils/date';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { colors } from '@/theme';
+import { moneyEdit } from '@/utils/numeric';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { styles } from './MoneyInput.styles';
 
 type Props = {
   label: string;
-  /** Raw digits as typed; formatting is display-only. */
+  /** Unformatted decimal text, including an in-progress decimal point. */
   value: string;
   onChangeText: (digits: string) => void;
   placeholder?: string;
@@ -21,7 +15,7 @@ type Props = {
 
 export function MoneyInput({ label, value, onChangeText, placeholder = '0', error }: Props) {
   const handle: TextInputProps['onChangeText'] = (text) => {
-    onChangeText(text.replace(/[^0-9]/g, ''));
+    if (moneyEdit(text)) onChangeText(text);
   };
 
   return (
@@ -31,18 +25,16 @@ export function MoneyInput({ label, value, onChangeText, placeholder = '0', erro
         <Text style={styles.peso}>₱</Text>
         <TextInput
           style={styles.input}
-          value={formatNumber(value)}
+          value={value}
           onChangeText={handle}
           placeholder={placeholder}
           placeholderTextColor={colors.textDisabled}
-          keyboardType="number-pad"
-          inputMode="numeric"
+          keyboardType="decimal-pad"
+          inputMode="decimal"
           accessibilityLabel={label}
         />
-        <Ionicons name="cash-outline" size={18} color={colors.textDisabled} />
       </View>
       <FieldError error={error} />
     </View>
   );
 }
-

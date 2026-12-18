@@ -38,10 +38,10 @@ export interface GeocodeProvider {
   suggest(query: string): Promise<PlaceSuggestion[]>;
 }
 
-/** Center used for the map pin before the renter picks a point (Dapitan City). */
+/** Center used for the map pin before the renter picks a point (Dapitan City, Zamboanga del Norte). */
 export const DEFAULT_MAP_POINT: GeoPoint = {
-  latitude: 9.3078,
-  longitude: 123.3069,
+  latitude: 8.654945,
+  longitude: 123.424375,
 };
 
 /** No geocoder endpoint configured on this build. */

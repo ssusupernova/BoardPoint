@@ -1,6 +1,7 @@
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { DateField } from '@/components/renter/DateField/DateField';
 import { landlordStatement } from '@/routes';
 import {
   currentMonthPeriod,
@@ -17,16 +18,16 @@ import { formatPeso } from '@/utils/currency';
 import { parseISODate, formatDisplayDate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -133,7 +134,7 @@ export default function BillingStatementsScreen() {
 
     Alert.alert(
       'Generate draft bills?',
-      `${formatPeriodLabel(startStr, endStr)}\nDue: ${formatDisplayDate(dueStr)}\n\nDrafts are estimates — nothing is billed to tenants until you finalize each statement.`,
+      `${formatPeriodLabel(startStr, endStr)}\nDue: ${formatDisplayDate(dueStr)}\n\nDrafts are estimates â€” nothing is billed to tenants until you finalize each statement.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -179,7 +180,7 @@ export default function BillingStatementsScreen() {
         <StatusBar style="dark" />
         <View style={exp.loadingBox}>
           <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
-          <Text style={exp.loadingText}>Loading…</Text>
+          <Text style={exp.loadingText}>Loadingâ€¦</Text>
         </View>
       </View>
     );
@@ -198,7 +199,7 @@ export default function BillingStatementsScreen() {
             {item.tenantName}
           </Text>
           <Text style={exp.statementMeta} numberOfLines={1}>
-            {item.propertyName} · {item.roomLabel}
+            {item.propertyName} Â· {item.roomLabel}
           </Text>
           <Text style={exp.statementPeriod}>
             {formatPeriodLabel(item.periodStart, item.periodEnd)}
@@ -239,17 +240,7 @@ export default function BillingStatementsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/bills" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Tenant Bills</Text>
@@ -257,95 +248,67 @@ export default function BillingStatementsScreen() {
             </View>
           </View>
 
-          {/* Property filter */}
-          <Text style={exp.selectorLabel}>PROPERTY</Text>
-          <View style={exp.chipsRow}>
-            <FilterChip label="All" active={propertyId === 'all'} onPress={() => setPropertyId('all')} />
-            {data.properties.map((property) => (
-              <FilterChip
-                key={property.id}
-                label={property.name}
-                active={propertyId === property.id}
-                onPress={() => setPropertyId(property.id)}
-              />
-            ))}
-          </View>
-
-          {/* Period filter */}
-          <Text style={exp.selectorLabel}>BILLING PERIOD</Text>
-          <View style={exp.chipsRow}>
-            {periods.map((period) => {
-              const key = `${period.start}::${period.end}`;
-              return (
-                <FilterChip
-                  key={key}
-                  label={period.label}
-                  active={activePeriod.start === period.start && activePeriod.end === period.end}
-                  onPress={() => choosePeriod(key)}
-                />
-              );
-            })}
+          {/* Filters */}
+          <View style={{ gap: 10, marginTop: 12 }}>
+            <CompactSelectField
+              label="PROPERTY"
+              value={propertyId}
+              options={[
+                { label: 'All properties', value: 'all' },
+                ...data.properties.map((property) => ({
+                  label: property.name,
+                  value: property.id,
+                })),
+              ]}
+              onSelect={setPropertyId}
+              fullWidth
+            />
+            <CompactSelectField
+              label="BILLING PERIOD"
+              value={`${activePeriod.start}::${activePeriod.end}`}
+              options={periods.map((period) => ({
+                label: period.label,
+                value: `${period.start}::${period.end}`,
+              }))}
+              onSelect={choosePeriod}
+              fullWidth
+            />
           </View>
 
           {/* Generate card */}
           <View style={exp.genCard}>
             <Text style={exp.genTitle}>Generate tenant bills</Text>
             <Text style={exp.genHint}>
-              Creates itemised draft statements — rent, shared utilities, and carried balances
-              — for every eligible tenant. Drafts stay estimates until you finalize them.
+              Creates itemised draft statements â€” rent, shared utilities, and carried balances
+              â€” for every eligible tenant. Drafts stay estimates until you finalize them.
             </Text>
 
             <View style={exp.genFields}>
               <View style={exp.dateRow}>
                 <View style={exp.dateCol}>
-                  <Text style={form.fieldLabel}>Period start</Text>
-                  <View style={form.field}>
-                    <TextInput
-                      style={form.input}
-                      value={startStr}
-                      onChangeText={setStartEdit}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={LANDLORD_THEME.textMuted}
-                      maxLength={10}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      accessibilityLabel="Period start"
-                    />
-                  </View>
+                  <DateField
+                    label="Period start"
+                    value={startStr}
+                    onChange={setStartEdit}
+                    rangeStart={startStr}
+                    rangeEnd={endStr}
+                    showActions
+                  />
                 </View>
                 <View style={exp.dateCol}>
-                  <Text style={form.fieldLabel}>Period end</Text>
-                  <View style={form.field}>
-                    <TextInput
-                      style={form.input}
-                      value={endStr}
-                      onChangeText={setEndEdit}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={LANDLORD_THEME.textMuted}
-                      maxLength={10}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      accessibilityLabel="Period end"
-                    />
-                  </View>
+                  <DateField
+                    label="Period end"
+                    value={endStr}
+                    onChange={setEndEdit}
+                    rangeStart={startStr}
+                    rangeEnd={endStr}
+                    showActions
+                  />
                 </View>
               </View>
 
               <View>
-                <Text style={form.fieldLabel}>Due date</Text>
-                <View style={form.field}>
-                  <TextInput
-                    style={form.input}
-                    value={dueStr}
-                    onChangeText={setDueStr}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={LANDLORD_THEME.textMuted}
-                    maxLength={10}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    accessibilityLabel="Due date"
-                  />
-                </View>
+                <DateField label="Due date" value={dueStr} onChange={setDueStr} showActions />
               </View>
 
               {formError ? (
@@ -411,7 +374,8 @@ export default function BillingStatementsScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+

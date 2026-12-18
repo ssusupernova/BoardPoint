@@ -1,71 +1,64 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useRouter } from 'expo-router';
-import { BrandHeader } from '@/components/common/BrandHeader/BrandHeader';
-import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
-import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
 import {
-  BottomNavigation,
-  type RenterTab,
-} from '@/components/navigation/BottomNavigation/BottomNavigation';
-import { routes } from '@/routes';
-import { useAuthSession } from '@/services/auth';
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
+import type { RenterTab } from '@/components/navigation/BottomNavigation/BottomNavigation';
 import { colors, fonts, spacing } from '@/theme';
+import { tabClearance } from '../FloatingBottomNavigation/FloatingBottomNavigation.styles';
 
 type Props = {
   active: RenterTab;
-  /** Screen heading under the brand header. */
   title?: string;
-  /** Supporting line under the title. */
   subtitle?: string;
+  headerRight?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
 };
 
 /**
- * Renter tab scaffold: the shared brand header (wordmark + profile avatar), an
- * optional title block, scrollable content and the fixed bottom navigation.
- * Every renter tab renders through this so the chrome is identical everywhere.
+ * Renter tab shell: renders the layered glass background, room for the floating
+ * glass capsule bottom navigation, and optional page heading.
  */
 export function RenterScreen({
-  active,
   title,
   subtitle,
+  headerRight,
   children,
   scroll = true,
   contentContainerStyle,
 }: Props) {
-  const router = useRouter();
-  const { session } = useAuthSession();
+  const insets = useSafeAreaInsets();
+  const bottomClearance = tabClearance(insets.bottom);
 
   return (
     <View style={styles.root}>
       <ScreenContainer
         scroll={scroll}
-        contentContainerStyle={[{ paddingBottom: spacing.xl }, contentContainerStyle]}
+        contentContainerStyle={[
+          { paddingBottom: bottomClearance },
+          contentContainerStyle,
+        ]}
       >
-        <BrandHeader
-          subtitle="RENTAL ACCOUNT"
-          trailing={
-            session ? (
-              <ProfileAvatar
-                name={session.user.fullName}
-                onPress={() => router.push(routes.renterProfile)}
-                accessibilityLabel="Open your profile"
-              />
-            ) : undefined
-          }
-        />
         {title ? (
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.titleRow}>
+            <View style={styles.titleCopy}>
+              <Text style={styles.title}>{title}</Text>
+              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+            </View>
+            {headerRight ? <View style={styles.titleAction}>{headerRight}</View> : null}
           </View>
         ) : null}
+
         {children}
       </ScreenContainer>
-      <BottomNavigation active={active} />
+
     </View>
   );
 }
@@ -75,18 +68,34 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   titleBlock: {
-    marginTop: spacing.xl,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  titleRow: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  titleCopy: {
+    flex: 1,
+  },
+  titleAction: {
+    paddingTop: 2,
   },
   title: {
-    fontFamily: fonts.extrabold,
-    fontSize: 26,
+    fontFamily: fonts.semibold,
+    fontSize: 25,
     color: colors.textPrimary,
-    letterSpacing: -0.4,
+    letterSpacing: -0.3,
+    textTransform: 'capitalize',
   },
   subtitle: {
     marginTop: 4,
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: 13.5,
     lineHeight: 19,
     color: colors.textSecondary,
   },

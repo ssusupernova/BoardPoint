@@ -1,0 +1,1285 @@
+{
+  "metadata": {
+    "city": "Dapitan City",
+    "province": "Zamboanga del Norte",
+    "source": "OpenStreetMap via Overpass API (Area 3620703461 / Relation 20703461)",
+    "license": "Open Database License (ODbL 1.0)",
+    "attribution": "© OpenStreetMap contributors",
+    "retrievedAt": "2026-12-08",
+    "count": 159
+  },
+  "locations": [
+    {
+      "id": "node-965797302",
+      "name": "Dapitan City Center (Poblacion)",
+      "category": "City Center",
+      "label": "Dapitan City Center (Poblacion), Dapitan City",
+      "latitude": 8.654945,
+      "longitude": 123.424375
+    },
+    {
+      "id": "node-8500088608",
+      "name": "Aliguay",
+      "category": "Barangay",
+      "label": "Aliguay, Dapitan City",
+      "latitude": 8.745351,
+      "longitude": 123.227039
+    },
+    {
+      "id": "node-8568945966",
+      "name": "Antipolo",
+      "category": "Barangay",
+      "label": "Antipolo, Dapitan City",
+      "latitude": 8.607638,
+      "longitude": 123.400986
+    },
+    {
+      "id": "node-8568945960",
+      "name": "Aseniero",
+      "category": "Barangay",
+      "label": "Aseniero, Dapitan City",
+      "latitude": 8.485886,
+      "longitude": 123.487181
+    },
+    {
+      "id": "node-8270842090",
+      "name": "Ba-ao",
+      "category": "Barangay",
+      "label": "Ba-ao, Dapitan City",
+      "latitude": 8.540886,
+      "longitude": 123.459302
+    },
+    {
+      "id": "node-8568945969",
+      "name": "Bagting",
+      "category": "Barangay",
+      "label": "Bagting, Dapitan City",
+      "latitude": 8.660361,
+      "longitude": 123.422497
+    },
+    {
+      "id": "node-7709591834",
+      "name": "Banbanan",
+      "category": "Barangay",
+      "label": "Banbanan, Dapitan City",
+      "latitude": 8.717107,
+      "longitude": 123.424809
+    },
+    {
+      "id": "node-8568945958",
+      "name": "Banonong",
+      "category": "Barangay",
+      "label": "Banonong, Dapitan City",
+      "latitude": 8.640362,
+      "longitude": 123.418238
+    },
+    {
+      "id": "node-2431344625",
+      "name": "Barcelona",
+      "category": "Barangay",
+      "label": "Barcelona, Dapitan City",
+      "latitude": 8.530663,
+      "longitude": 123.450478
+    },
+    {
+      "id": "node-7709598796",
+      "name": "Baylimango",
+      "category": "Barangay",
+      "label": "Baylimango, Dapitan City",
+      "latitude": 8.697646,
+      "longitude": 123.441331
+    },
+    {
+      "id": "node-14076345558",
+      "name": "Bobonao",
+      "category": "Barangay",
+      "label": "Bobonao, Dapitan City",
+      "latitude": 8.564176,
+      "longitude": 123.422419
+    },
+    {
+      "id": "node-8568945964",
+      "name": "Burgos",
+      "category": "Barangay",
+      "label": "Burgos, Dapitan City",
+      "latitude": 8.566442,
+      "longitude": 123.422454
+    },
+    {
+      "id": "node-7709512927",
+      "name": "Canlucani",
+      "category": "Barangay",
+      "label": "Canlucani, Dapitan City",
+      "latitude": 8.705696,
+      "longitude": 123.379592
+    },
+    {
+      "id": "node-7709598795",
+      "name": "Carang",
+      "category": "Barangay",
+      "label": "Carang, Dapitan City",
+      "latitude": 8.707011,
+      "longitude": 123.431407
+    },
+    {
+      "id": "node-8568945946",
+      "name": "Cawa-Cawa",
+      "category": "Barangay",
+      "label": "Cawa-Cawa, Dapitan City",
+      "latitude": 8.662265,
+      "longitude": 123.423795
+    },
+    {
+      "id": "node-8568945972",
+      "name": "Dakak",
+      "category": "Barangay",
+      "label": "Dakak, Dapitan City",
+      "latitude": 8.706502,
+      "longitude": 123.398974
+    },
+    {
+      "id": "node-8568945963",
+      "name": "Dampalan",
+      "category": "Barangay",
+      "label": "Dampalan, Dapitan City",
+      "latitude": 8.523183,
+      "longitude": 123.495963
+    },
+    {
+      "id": "node-8420562603",
+      "name": "Daro",
+      "category": "Barangay",
+      "label": "Daro, Dapitan City",
+      "latitude": 8.662864,
+      "longitude": 123.477531
+    },
+    {
+      "id": "node-8568945949",
+      "name": "Dawo",
+      "category": "Barangay",
+      "label": "Dawo, Dapitan City",
+      "latitude": 8.638646,
+      "longitude": 123.413959
+    },
+    {
+      "id": "node-8491417958",
+      "name": "Diwa-an",
+      "category": "Barangay",
+      "label": "Diwa-an, Dapitan City",
+      "latitude": 8.604551,
+      "longitude": 123.432469
+    },
+    {
+      "id": "way-117820903",
+      "name": "Father Antonio Hamak Street",
+      "category": "Barangay",
+      "label": "Father Antonio Hamak Street, Dapitan City",
+      "latitude": 8.654476,
+      "longitude": 123.424024
+    },
+    {
+      "id": "node-8568945974",
+      "name": "Guimputlan",
+      "category": "Barangay",
+      "label": "Guimputlan, Dapitan City",
+      "latitude": 8.723533,
+      "longitude": 123.399803
+    },
+    {
+      "id": "node-8568945955",
+      "name": "Hilltop",
+      "category": "Barangay",
+      "label": "Hilltop, Dapitan City",
+      "latitude": 8.568959,
+      "longitude": 123.438526
+    },
+    {
+      "id": "node-6117584569",
+      "name": "Ilaya",
+      "category": "Barangay",
+      "label": "Ilaya, Dapitan City",
+      "latitude": 8.545015,
+      "longitude": 123.431381
+    },
+    {
+      "id": "way-121412708",
+      "name": "Justice Florentino Saguin Street",
+      "category": "Barangay",
+      "label": "Justice Florentino Saguin Street, Dapitan City",
+      "latitude": 8.65551,
+      "longitude": 123.424409
+    },
+    {
+      "id": "node-8420562605",
+      "name": "Kauswagan",
+      "category": "Barangay",
+      "label": "Kauswagan, Dapitan City",
+      "latitude": 8.669901,
+      "longitude": 123.467703
+    },
+    {
+      "id": "node-1326534061",
+      "name": "Larayan",
+      "category": "Barangay",
+      "label": "Larayan, Dapitan City",
+      "latitude": 8.618605,
+      "longitude": 123.376182
+    },
+    {
+      "id": "node-9365032229",
+      "name": "Lawa-an",
+      "category": "Barangay",
+      "label": "Lawa-an, Dapitan City",
+      "latitude": 8.643544,
+      "longitude": 123.4196
+    },
+    {
+      "id": "way-117820895",
+      "name": "Leonor Rivera Street",
+      "category": "Barangay",
+      "label": "Leonor Rivera Street, Dapitan City",
+      "latitude": 8.652557,
+      "longitude": 123.420262
+    },
+    {
+      "id": "node-8568945945",
+      "name": "Linabo",
+      "category": "Barangay",
+      "label": "Linabo, Dapitan City",
+      "latitude": 8.660281,
+      "longitude": 123.427223
+    },
+    {
+      "id": "node-7709469543",
+      "name": "Liyang",
+      "category": "Barangay",
+      "label": "Liyang, Dapitan City",
+      "latitude": 8.62968,
+      "longitude": 123.368601
+    },
+    {
+      "id": "node-8568945952",
+      "name": "Maria Cristina",
+      "category": "Barangay",
+      "label": "Maria Cristina, Dapitan City",
+      "latitude": 8.642743,
+      "longitude": 123.445852
+    },
+    {
+      "id": "node-8491417959",
+      "name": "Maria Uray",
+      "category": "Barangay",
+      "label": "Maria Uray, Dapitan City",
+      "latitude": 8.615254,
+      "longitude": 123.435012
+    },
+    {
+      "id": "node-8568945961",
+      "name": "Masidlakon",
+      "category": "Barangay",
+      "label": "Masidlakon, Dapitan City",
+      "latitude": 8.502466,
+      "longitude": 123.489042
+    },
+    {
+      "id": "node-7709547745",
+      "name": "Matagobtob",
+      "category": "Barangay",
+      "label": "Matagobtob, Dapitan City",
+      "latitude": 8.66599,
+      "longitude": 123.41989
+    },
+    {
+      "id": "node-8568945971",
+      "name": "Napo",
+      "category": "Barangay",
+      "label": "Napo, Dapitan City",
+      "latitude": 8.683785,
+      "longitude": 123.484719
+    },
+    {
+      "id": "node-8270842093",
+      "name": "Opao",
+      "category": "Barangay",
+      "label": "Opao, Dapitan City",
+      "latitude": 8.535592,
+      "longitude": 123.47701
+    },
+    {
+      "id": "node-8420562604",
+      "name": "Oro",
+      "category": "Barangay",
+      "label": "Oro, Dapitan City",
+      "latitude": 8.675401,
+      "longitude": 123.459887
+    },
+    {
+      "id": "node-1326534619",
+      "name": "Owaon",
+      "category": "Barangay",
+      "label": "Owaon, Dapitan City",
+      "latitude": 8.619078,
+      "longitude": 123.386617
+    },
+    {
+      "id": "node-8568945947",
+      "name": "Oyan",
+      "category": "Barangay",
+      "label": "Oyan, Dapitan City",
+      "latitude": 8.585299,
+      "longitude": 123.410202
+    },
+    {
+      "id": "node-13188150951",
+      "name": "Paho",
+      "category": "Barangay",
+      "label": "Paho, Dapitan City",
+      "latitude": 8.615623,
+      "longitude": 123.36849
+    },
+    {
+      "id": "node-14136281229",
+      "name": "Parpagayo",
+      "category": "Barangay",
+      "label": "Parpagayo, Dapitan City",
+      "latitude": 8.618346,
+      "longitude": 123.387985
+    },
+    {
+      "id": "node-1330599600",
+      "name": "Polo",
+      "category": "Barangay",
+      "label": "Polo, Dapitan City",
+      "latitude": 8.630519,
+      "longitude": 123.407826
+    },
+    {
+      "id": "node-8568945957",
+      "name": "Potol",
+      "category": "Barangay",
+      "label": "Potol, Dapitan City",
+      "latitude": 8.655699,
+      "longitude": 123.42593
+    },
+    {
+      "id": "node-1330561651",
+      "name": "Potungan",
+      "category": "Barangay",
+      "label": "Potungan, Dapitan City",
+      "latitude": 8.542381,
+      "longitude": 123.493939
+    },
+    {
+      "id": "node-11001240559",
+      "name": "Rizal",
+      "category": "Barangay",
+      "label": "Rizal, Dapitan City",
+      "latitude": 8.746942,
+      "longitude": 123.225113
+    },
+    {
+      "id": "node-8568945953",
+      "name": "San Francisco",
+      "category": "Barangay",
+      "label": "San Francisco, Dapitan City",
+      "latitude": 8.447657,
+      "longitude": 123.494729
+    },
+    {
+      "id": "node-8568945962",
+      "name": "San Nicolas",
+      "category": "Barangay",
+      "label": "San Nicolas, Dapitan City",
+      "latitude": 8.498689,
+      "longitude": 123.460321
+    },
+    {
+      "id": "node-8568945967",
+      "name": "San Pedro",
+      "category": "Barangay",
+      "label": "San Pedro, Dapitan City",
+      "latitude": 8.624716,
+      "longitude": 123.388712
+    },
+    {
+      "id": "node-8568945959",
+      "name": "San Vicente",
+      "category": "Barangay",
+      "label": "San Vicente, Dapitan City",
+      "latitude": 8.635392,
+      "longitude": 123.382028
+    },
+    {
+      "id": "node-8568945968",
+      "name": "Santa Cruz",
+      "category": "Barangay",
+      "label": "Santa Cruz, Dapitan City",
+      "latitude": 8.655572,
+      "longitude": 123.421853
+    },
+    {
+      "id": "node-8568945973",
+      "name": "Santo Niño",
+      "category": "Barangay",
+      "label": "Santo Niño, Dapitan City",
+      "latitude": 8.681823,
+      "longitude": 123.427931
+    },
+    {
+      "id": "node-8442138466",
+      "name": "Selinog",
+      "category": "Barangay",
+      "label": "Selinog, Dapitan City",
+      "latitude": 8.85156,
+      "longitude": 123.42013
+    },
+    {
+      "id": "node-8568945948",
+      "name": "Sicayab-Bucana",
+      "category": "Barangay",
+      "label": "Sicayab-Bucana, Dapitan City",
+      "latitude": 8.633483,
+      "longitude": 123.351813
+    },
+    {
+      "id": "node-8568945950",
+      "name": "Sigayan",
+      "category": "Barangay",
+      "label": "Sigayan, Dapitan City",
+      "latitude": 8.458266,
+      "longitude": 123.492409
+    },
+    {
+      "id": "node-8568945956",
+      "name": "Sinonoc",
+      "category": "Barangay",
+      "label": "Sinonoc, Dapitan City",
+      "latitude": 8.668484,
+      "longitude": 123.438467
+    },
+    {
+      "id": "node-8491417946",
+      "name": "Sulangon",
+      "category": "Barangay",
+      "label": "Sulangon, Dapitan City",
+      "latitude": 8.607412,
+      "longitude": 123.420212
+    },
+    {
+      "id": "node-8568945975",
+      "name": "Tag-ulo",
+      "category": "Barangay",
+      "label": "Tag-ulo, Dapitan City",
+      "latitude": 8.72637,
+      "longitude": 123.387478
+    },
+    {
+      "id": "node-7709504942",
+      "name": "Taguilon",
+      "category": "Barangay",
+      "label": "Taguilon, Dapitan City",
+      "latitude": 8.698113,
+      "longitude": 123.405154
+    },
+    {
+      "id": "node-8568945965",
+      "name": "Tamion",
+      "category": "Barangay",
+      "label": "Tamion, Dapitan City",
+      "latitude": 8.589256,
+      "longitude": 123.418745
+    },
+    {
+      "id": "way-899446556",
+      "name": "Aliguay Integrated School",
+      "category": "School & University",
+      "label": "Aliguay Integrated School, Dapitan City",
+      "latitude": 8.746874,
+      "longitude": 123.225581
+    },
+    {
+      "id": "way-899463893",
+      "name": "Antipolo Elementary School",
+      "category": "School & University",
+      "label": "Antipolo Elementary School, Dapitan City",
+      "latitude": 8.607178,
+      "longitude": 123.401754
+    },
+    {
+      "id": "way-900204400",
+      "name": "Aseniero Elementary School",
+      "category": "School & University",
+      "label": "Aseniero Elementary School, Dapitan City",
+      "latitude": 8.486111,
+      "longitude": 123.486134
+    },
+    {
+      "id": "way-900204401",
+      "name": "Aseniero National High School",
+      "category": "School & University",
+      "label": "Aseniero National High School, Dapitan City",
+      "latitude": 8.485852,
+      "longitude": 123.481488
+    },
+    {
+      "id": "way-900183043",
+      "name": "Baao Elementary School",
+      "category": "School & University",
+      "label": "Baao Elementary School, Dapitan City",
+      "latitude": 8.540621,
+      "longitude": 123.459951
+    },
+    {
+      "id": "way-825710502",
+      "name": "Bacong Elementary School",
+      "category": "School & University",
+      "label": "Bacong Elementary School, Dapitan City",
+      "latitude": 8.673739,
+      "longitude": 123.40248
+    },
+    {
+      "id": "way-825714259",
+      "name": "Banbanan Elementary School",
+      "category": "School & University",
+      "label": "Banbanan Elementary School, Dapitan City",
+      "latitude": 8.718198,
+      "longitude": 123.423793
+    },
+    {
+      "id": "way-756169168",
+      "name": "Barcelona Central School",
+      "category": "School & University",
+      "label": "Barcelona Central School, Dapitan City",
+      "latitude": 8.532819,
+      "longitude": 123.448456
+    },
+    {
+      "id": "way-756139784",
+      "name": "Barcelona National High School",
+      "category": "School & University",
+      "label": "Barcelona National High School, Dapitan City",
+      "latitude": 8.529804,
+      "longitude": 123.451821
+    },
+    {
+      "id": "way-825713484",
+      "name": "Baylimango Central School",
+      "category": "School & University",
+      "label": "Baylimango Central School, Dapitan City",
+      "latitude": 8.697381,
+      "longitude": 123.44021
+    },
+    {
+      "id": "way-825713485",
+      "name": "Baylimango National High School",
+      "category": "School & University",
+      "label": "Baylimango National High School, Dapitan City",
+      "latitude": 8.698481,
+      "longitude": 123.441099
+    },
+    {
+      "id": "way-899521612",
+      "name": "Burgos Elementary School",
+      "category": "School & University",
+      "label": "Burgos Elementary School, Dapitan City",
+      "latitude": 8.566995,
+      "longitude": 123.4224
+    },
+    {
+      "id": "way-825705983",
+      "name": "Canlucani Elementary School",
+      "category": "School & University",
+      "label": "Canlucani Elementary School, Dapitan City",
+      "latitude": 8.706096,
+      "longitude": 123.380449
+    },
+    {
+      "id": "way-899446357",
+      "name": "Capucao Primary School",
+      "category": "School & University",
+      "label": "Capucao Primary School, Dapitan City",
+      "latitude": 8.62705,
+      "longitude": 123.455002
+    },
+    {
+      "id": "way-825713492",
+      "name": "Carang Elementary School",
+      "category": "School & University",
+      "label": "Carang Elementary School, Dapitan City",
+      "latitude": 8.706233,
+      "longitude": 123.430122
+    },
+    {
+      "id": "way-825706765",
+      "name": "Dakak National High School",
+      "category": "School & University",
+      "label": "Dakak National High School, Dapitan City",
+      "latitude": 8.707613,
+      "longitude": 123.399613
+    },
+    {
+      "id": "way-898532986",
+      "name": "Dampalan Elementary School",
+      "category": "School & University",
+      "label": "Dampalan Elementary School, Dapitan City",
+      "latitude": 8.522414,
+      "longitude": 123.496475
+    },
+    {
+      "id": "relation-11296926",
+      "name": "Dapitan City Central School",
+      "category": "School & University",
+      "label": "Dapitan City Central School, Dapitan City",
+      "latitude": 8.656298,
+      "longitude": 123.423896
+    },
+    {
+      "id": "relation-11296927",
+      "name": "Dapitan City Experimental Elementary School",
+      "category": "School & University",
+      "label": "Dapitan City Experimental Elementary School, Dapitan City",
+      "latitude": 8.657568,
+      "longitude": 123.423286
+    },
+    {
+      "id": "way-1015198031",
+      "name": "Dapitan City National High School",
+      "category": "School & University",
+      "label": "Dapitan City National High School, Dapitan City",
+      "latitude": 8.643154,
+      "longitude": 123.42191
+    },
+    {
+      "id": "node-7709414566",
+      "name": "Dapitan City Special Education Center",
+      "category": "School & University",
+      "label": "Dapitan City Special Education Center, Dapitan City",
+      "latitude": 8.656667,
+      "longitude": 123.424245
+    },
+    {
+      "id": "way-899443733",
+      "name": "Daro Elementary School",
+      "category": "School & University",
+      "label": "Daro Elementary School, Dapitan City",
+      "latitude": 8.661362,
+      "longitude": 123.476559
+    },
+    {
+      "id": "way-899460782",
+      "name": "Diwa-an Elementary School",
+      "category": "School & University",
+      "label": "Diwa-an Elementary School, Dapitan City",
+      "latitude": 8.603962,
+      "longitude": 123.432884
+    },
+    {
+      "id": "way-898509374",
+      "name": "Guimputlan Integrated School",
+      "category": "School & University",
+      "label": "Guimputlan Integrated School, Dapitan City",
+      "latitude": 8.723984,
+      "longitude": 123.400726
+    },
+    {
+      "id": "way-899459656",
+      "name": "Hilltop Elementary School",
+      "category": "School & University",
+      "label": "Hilltop Elementary School, Dapitan City",
+      "latitude": 8.568454,
+      "longitude": 123.438805
+    },
+    {
+      "id": "way-344669981",
+      "name": "Ilaya Elementary School",
+      "category": "School & University",
+      "label": "Ilaya Elementary School, Dapitan City",
+      "latitude": 8.54526,
+      "longitude": 123.43226
+    },
+    {
+      "id": "way-344669980",
+      "name": "Ilaya National High School",
+      "category": "School & University",
+      "label": "Ilaya National High School, Dapitan City",
+      "latitude": 8.546857,
+      "longitude": 123.431515
+    },
+    {
+      "id": "relation-11296925",
+      "name": "Jose Rizal Memorial State University-Main Campus",
+      "category": "School & University",
+      "label": "Jose Rizal Memorial State University-Main Campus, Dapitan City",
+      "latitude": 8.65646,
+      "longitude": 123.421779
+    },
+    {
+      "id": "way-899443926",
+      "name": "Kauswagan Integrated School",
+      "category": "School & University",
+      "label": "Kauswagan Integrated School, Dapitan City",
+      "latitude": 8.667599,
+      "longitude": 123.464071
+    },
+    {
+      "id": "way-771524948",
+      "name": "Larayan Elementary School",
+      "category": "School & University",
+      "label": "Larayan Elementary School, Dapitan City",
+      "latitude": 8.617958,
+      "longitude": 123.375423
+    },
+    {
+      "id": "way-899446827",
+      "name": "Lawaan Elementary School",
+      "category": "School & University",
+      "label": "Lawaan Elementary School, Dapitan City",
+      "latitude": 8.639783,
+      "longitude": 123.419071
+    },
+    {
+      "id": "way-825702999",
+      "name": "Liyang Elementary School",
+      "category": "School & University",
+      "label": "Liyang Elementary School, Dapitan City",
+      "latitude": 8.629986,
+      "longitude": 123.367759
+    },
+    {
+      "id": "way-773695385",
+      "name": "Maria Cristina Elementary School",
+      "category": "School & University",
+      "label": "Maria Cristina Elementary School, Dapitan City",
+      "latitude": 8.643021,
+      "longitude": 123.445397
+    },
+    {
+      "id": "way-899448535",
+      "name": "Maria Uray Elementary School",
+      "category": "School & University",
+      "label": "Maria Uray Elementary School, Dapitan City",
+      "latitude": 8.61592,
+      "longitude": 123.435457
+    },
+    {
+      "id": "way-899085031",
+      "name": "Masidlakon Elementary School",
+      "category": "School & University",
+      "label": "Masidlakon Elementary School, Dapitan City",
+      "latitude": 8.50164,
+      "longitude": 123.488745
+    },
+    {
+      "id": "node-11182312137",
+      "name": "Mindanao Auto and Technical Skills Training Center",
+      "category": "School & University",
+      "label": "Mindanao Auto and Technical Skills Training Center, Dapitan City",
+      "latitude": 8.6385,
+      "longitude": 123.413136
+    },
+    {
+      "id": "way-898510197",
+      "name": "Napo Elementary School",
+      "category": "School & University",
+      "label": "Napo Elementary School, Dapitan City",
+      "latitude": 8.682911,
+      "longitude": 123.485116
+    },
+    {
+      "id": "way-900183419",
+      "name": "Opao Elementary School",
+      "category": "School & University",
+      "label": "Opao Elementary School, Dapitan City",
+      "latitude": 8.535894,
+      "longitude": 123.47588
+    },
+    {
+      "id": "relation-12227667",
+      "name": "Oro Elementary School",
+      "category": "School & University",
+      "label": "Oro Elementary School, Dapitan City",
+      "latitude": 8.676553,
+      "longitude": 123.460996
+    },
+    {
+      "id": "relation-12227666",
+      "name": "Oro National High School",
+      "category": "School & University",
+      "label": "Oro National High School, Dapitan City",
+      "latitude": 8.675777,
+      "longitude": 123.460764
+    },
+    {
+      "id": "way-899455607",
+      "name": "Owaon Elementary School",
+      "category": "School & University",
+      "label": "Owaon Elementary School, Dapitan City",
+      "latitude": 8.618949,
+      "longitude": 123.388289
+    },
+    {
+      "id": "way-1577415132",
+      "name": "Oyan Elementary School",
+      "category": "School & University",
+      "label": "Oyan Elementary School, Dapitan City",
+      "latitude": 8.584772,
+      "longitude": 123.408267
+    },
+    {
+      "id": "way-899454882",
+      "name": "Polo Elementary School",
+      "category": "School & University",
+      "label": "Polo Elementary School, Dapitan City",
+      "latitude": 8.630382,
+      "longitude": 123.404922
+    },
+    {
+      "id": "relation-12221916",
+      "name": "Potungan Central School",
+      "category": "School & University",
+      "label": "Potungan Central School, Dapitan City",
+      "latitude": 8.544166,
+      "longitude": 123.493794
+    },
+    {
+      "id": "relation-12221915",
+      "name": "Potungan National High School",
+      "category": "School & University",
+      "label": "Potungan National High School, Dapitan City",
+      "latitude": 8.543946,
+      "longitude": 123.493404
+    },
+    {
+      "id": "way-1466731066",
+      "name": "Rizal Memorial Institute of Dapitan City, Inc.",
+      "category": "School & University",
+      "label": "Rizal Memorial Institute of Dapitan City, Inc., Dapitan City",
+      "latitude": 8.654767,
+      "longitude": 123.425382
+    },
+    {
+      "id": "way-965099570",
+      "name": "San Francisco Elementary School",
+      "category": "School & University",
+      "label": "San Francisco Elementary School, Dapitan City",
+      "latitude": 8.442161,
+      "longitude": 123.490882
+    },
+    {
+      "id": "way-899581653",
+      "name": "San Nicolas Elementary School",
+      "category": "School & University",
+      "label": "San Nicolas Elementary School, Dapitan City",
+      "latitude": 8.498309,
+      "longitude": 123.461003
+    },
+    {
+      "id": "way-771519821",
+      "name": "San Pedro Integrated School",
+      "category": "School & University",
+      "label": "San Pedro Integrated School, Dapitan City",
+      "latitude": 8.624958,
+      "longitude": 123.389965
+    },
+    {
+      "id": "way-899462344",
+      "name": "San Vicente Elementary School",
+      "category": "School & University",
+      "label": "San Vicente Elementary School, Dapitan City",
+      "latitude": 8.637148,
+      "longitude": 123.378316
+    },
+    {
+      "id": "way-899445288",
+      "name": "Santo Niño Elementary School",
+      "category": "School & University",
+      "label": "Santo Niño Elementary School, Dapitan City",
+      "latitude": 8.680699,
+      "longitude": 123.42838
+    },
+    {
+      "id": "way-898509715",
+      "name": "Selinog Integrated School",
+      "category": "School & University",
+      "label": "Selinog Integrated School, Dapitan City",
+      "latitude": 8.852398,
+      "longitude": 123.420212
+    },
+    {
+      "id": "way-1015225246",
+      "name": "Sicayab Elementary School",
+      "category": "School & University",
+      "label": "Sicayab Elementary School, Dapitan City",
+      "latitude": 8.634473,
+      "longitude": 123.35155
+    },
+    {
+      "id": "way-900204669",
+      "name": "Sigayan Elementary School",
+      "category": "School & University",
+      "label": "Sigayan Elementary School, Dapitan City",
+      "latitude": 8.458532,
+      "longitude": 123.491748
+    },
+    {
+      "id": "way-899446044",
+      "name": "Sinonoc Elementary School",
+      "category": "School & University",
+      "label": "Sinonoc Elementary School, Dapitan City",
+      "latitude": 8.66822,
+      "longitude": 123.438674
+    },
+    {
+      "id": "way-899455975",
+      "name": "Sulangon Central School",
+      "category": "School & University",
+      "label": "Sulangon Central School, Dapitan City",
+      "latitude": 8.60831,
+      "longitude": 123.420056
+    },
+    {
+      "id": "way-771520942",
+      "name": "Sulangon National High School",
+      "category": "School & University",
+      "label": "Sulangon National High School, Dapitan City",
+      "latitude": 8.6039,
+      "longitude": 123.419516
+    },
+    {
+      "id": "way-899449379",
+      "name": "Tag-ulo Elementary School",
+      "category": "School & University",
+      "label": "Tag-ulo Elementary School, Dapitan City",
+      "latitude": 8.725481,
+      "longitude": 123.380055
+    },
+    {
+      "id": "way-825708008",
+      "name": "Taguilon Elementary School",
+      "category": "School & University",
+      "label": "Taguilon Elementary School, Dapitan City",
+      "latitude": 8.697762,
+      "longitude": 123.403714
+    },
+    {
+      "id": "way-825709693",
+      "name": "Talisay Integrated School",
+      "category": "School & University",
+      "label": "Talisay Integrated School, Dapitan City",
+      "latitude": 8.668463,
+      "longitude": 123.420055
+    },
+    {
+      "id": "way-899461028",
+      "name": "Tamion Elementary School",
+      "category": "School & University",
+      "label": "Tamion Elementary School, Dapitan City",
+      "latitude": 8.588842,
+      "longitude": 123.421632
+    },
+    {
+      "id": "way-899577934",
+      "name": "Yabu Primary School",
+      "category": "School & University",
+      "label": "Yabu Primary School, Dapitan City",
+      "latitude": 8.546773,
+      "longitude": 123.445393
+    },
+    {
+      "id": "way-606696710",
+      "name": "Dapitan City Public Market",
+      "category": "Public Market",
+      "label": "Dapitan City Public Market, Dapitan City",
+      "latitude": 8.659764,
+      "longitude": 123.422121
+    },
+    {
+      "id": "node-13466552383",
+      "name": "Dapitan City Temporary Public Market",
+      "category": "Public Market",
+      "label": "Dapitan City Temporary Public Market, Dapitan City",
+      "latitude": 8.6351,
+      "longitude": 123.415331
+    },
+    {
+      "id": "way-388819149",
+      "name": "Ilaya Public Market",
+      "category": "Public Market",
+      "label": "Ilaya Public Market, Dapitan City",
+      "latitude": 8.544819,
+      "longitude": 123.431108
+    },
+    {
+      "id": "way-315701552",
+      "name": "Dr. Jose Rizal Memorial Hospital",
+      "category": "Hospital & Clinic",
+      "label": "Dr. Jose Rizal Memorial Hospital, Dapitan City",
+      "latitude": 8.639529,
+      "longitude": 123.415286
+    },
+    {
+      "id": "node-1327030794",
+      "name": "Dapitan City Bus and Jeepney Terminal",
+      "category": "Transit & Terminal",
+      "label": "Dapitan City Bus and Jeepney Terminal, Dapitan City",
+      "latitude": 8.65971,
+      "longitude": 123.421848
+    },
+    {
+      "id": "node-965797381",
+      "name": "Dapitan Ferry Terminal",
+      "category": "Transit & Terminal",
+      "label": "Dapitan Ferry Terminal, Dapitan City",
+      "latitude": 8.63681,
+      "longitude": 123.382549
+    },
+    {
+      "id": "way-606696665",
+      "name": "Aniano Adasa Ancestral House",
+      "category": "Tourist Landmark",
+      "label": "Aniano Adasa Ancestral House, Dapitan City",
+      "latitude": 8.656818,
+      "longitude": 123.424356
+    },
+    {
+      "id": "node-13020718645",
+      "name": "Balay Hamoy Museum",
+      "category": "Tourist Landmark",
+      "label": "Balay Hamoy Museum, Dapitan City",
+      "latitude": 8.651777,
+      "longitude": 123.424684
+    },
+    {
+      "id": "node-1327035594",
+      "name": "Casa Cuadrado",
+      "category": "Tourist Landmark",
+      "label": "Casa Cuadrado, Dapitan City",
+      "latitude": 8.667371,
+      "longitude": 123.416439
+    },
+    {
+      "id": "node-1327035563",
+      "name": "Casa Redonda",
+      "category": "Tourist Landmark",
+      "label": "Casa Redonda, Dapitan City",
+      "latitude": 8.66741,
+      "longitude": 123.416887
+    },
+    {
+      "id": "node-1327035548",
+      "name": "Casa Residencia",
+      "category": "Tourist Landmark",
+      "label": "Casa Residencia, Dapitan City",
+      "latitude": 8.668054,
+      "longitude": 123.416651
+    },
+    {
+      "id": "node-13506265603",
+      "name": "Casitas de Salud",
+      "category": "Tourist Landmark",
+      "label": "Casitas de Salud, Dapitan City",
+      "latitude": 8.668108,
+      "longitude": 123.416326
+    },
+    {
+      "id": "way-600992446",
+      "name": "Dapitan Park",
+      "category": "Tourist Landmark",
+      "label": "Dapitan Park, Dapitan City",
+      "latitude": 8.655007,
+      "longitude": 123.424441
+    },
+    {
+      "id": "node-5751529563",
+      "name": "Glorious Fantasyland Complex",
+      "category": "Tourist Landmark",
+      "label": "Glorious Fantasyland Complex, Dapitan City",
+      "latitude": 8.648011,
+      "longitude": 123.417312
+    },
+    {
+      "id": "node-1327035619",
+      "name": "Mi Retiro Rock",
+      "category": "Tourist Landmark",
+      "label": "Mi Retiro Rock, Dapitan City",
+      "latitude": 8.667191,
+      "longitude": 123.415943
+    },
+    {
+      "id": "node-13610592101",
+      "name": "Napo Beach Resort",
+      "category": "Tourist Landmark",
+      "label": "Napo Beach Resort, Dapitan City",
+      "latitude": 8.689782,
+      "longitude": 123.484913
+    },
+    {
+      "id": "node-13341700802",
+      "name": "Ocean View",
+      "category": "Tourist Landmark",
+      "label": "Ocean View, Dapitan City",
+      "latitude": 8.712723,
+      "longitude": 123.380226
+    },
+    {
+      "id": "node-2431686396",
+      "name": "Rizal Park and Shrine Dapitan",
+      "category": "Tourist Landmark",
+      "label": "Rizal Park and Shrine Dapitan, Dapitan City",
+      "latitude": 8.667125,
+      "longitude": 123.417223
+    },
+    {
+      "id": "way-260625038",
+      "name": "Rizal's Relief Map of Mindanao",
+      "category": "Tourist Landmark",
+      "label": "Rizal's Relief Map of Mindanao, Dapitan City",
+      "latitude": 8.654866,
+      "longitude": 123.424705
+    },
+    {
+      "id": "node-13506265607",
+      "name": "Rizaliana Museum",
+      "category": "Tourist Landmark",
+      "label": "Rizaliana Museum, Dapitan City",
+      "latitude": 8.667397,
+      "longitude": 123.417304
+    },
+    {
+      "id": "way-1466689520",
+      "name": "Bagting Barangay Hall",
+      "category": "Government Facility",
+      "label": "Bagting Barangay Hall, Dapitan City",
+      "latitude": 8.659562,
+      "longitude": 123.42293
+    },
+    {
+      "id": "way-1480619821",
+      "name": "Bahay Pamahalaan ng Barangay Larayan",
+      "category": "Government Facility",
+      "label": "Bahay Pamahalaan ng Barangay Larayan, Dapitan City",
+      "latitude": 8.617566,
+      "longitude": 123.375172
+    },
+    {
+      "id": "way-1434772298",
+      "name": "Bahay Pamahalaan ng Barangay San Pedro",
+      "category": "Government Facility",
+      "label": "Bahay Pamahalaan ng Barangay San Pedro, Dapitan City",
+      "latitude": 8.624664,
+      "longitude": 123.392866
+    },
+    {
+      "id": "way-1577022446",
+      "name": "Barangay Aseniero Government Center",
+      "category": "Government Facility",
+      "label": "Barangay Aseniero Government Center, Dapitan City",
+      "latitude": 8.484718,
+      "longitude": 123.489203
+    },
+    {
+      "id": "node-1318915099",
+      "name": "Barcelona Barangay Hall",
+      "category": "Government Facility",
+      "label": "Barcelona Barangay Hall, Dapitan City",
+      "latitude": 8.530335,
+      "longitude": 123.450804
+    },
+    {
+      "id": "way-1571542030",
+      "name": "Cawa-Cawa Barangay Hall",
+      "category": "Government Facility",
+      "label": "Cawa-Cawa Barangay Hall, Dapitan City",
+      "latitude": 8.662214,
+      "longitude": 123.424756
+    },
+    {
+      "id": "way-606696690",
+      "name": "Dapitan City Hall",
+      "category": "Government Facility",
+      "label": "Dapitan City Hall, Dapitan City",
+      "latitude": 8.637247,
+      "longitude": 123.414597
+    },
+    {
+      "id": "way-388819147",
+      "name": "Ilaya Barangay Hall",
+      "category": "Government Facility",
+      "label": "Ilaya Barangay Hall, Dapitan City",
+      "latitude": 8.545163,
+      "longitude": 123.431384
+    },
+    {
+      "id": "way-1468420351",
+      "name": "Polo Barangay Hall",
+      "category": "Government Facility",
+      "label": "Polo Barangay Hall, Dapitan City",
+      "latitude": 8.632866,
+      "longitude": 123.412041
+    },
+    {
+      "id": "way-1465387443",
+      "name": "Potol Barangay Hall",
+      "category": "Government Facility",
+      "label": "Potol Barangay Hall, Dapitan City",
+      "latitude": 8.654854,
+      "longitude": 123.425865
+    },
+    {
+      "id": "node-1327035709",
+      "name": "Santo Niño Barangay Hall",
+      "category": "Government Facility",
+      "label": "Santo Niño Barangay Hall, Dapitan City",
+      "latitude": 8.680083,
+      "longitude": 123.427463
+    },
+    {
+      "id": "node-7709559520",
+      "name": "Baclay",
+      "category": "Area",
+      "label": "Baclay, Dapitan City",
+      "latitude": 8.674117,
+      "longitude": 123.404743
+    },
+    {
+      "id": "node-8491417960",
+      "name": "Capucao",
+      "category": "Area",
+      "label": "Capucao, Dapitan City",
+      "latitude": 8.626784,
+      "longitude": 123.45559
+    },
+    {
+      "id": "node-8270842102",
+      "name": "Crossing Opao",
+      "category": "Area",
+      "label": "Crossing Opao, Dapitan City",
+      "latitude": 8.534644,
+      "longitude": 123.485624
+    },
+    {
+      "id": "node-13192050868",
+      "name": "Jose Andag Ⅱ",
+      "category": "Area",
+      "label": "Jose Andag Ⅱ, Dapitan City",
+      "latitude": 8.667805,
+      "longitude": 123.465171
+    },
+    {
+      "id": "node-13188048293",
+      "name": "Pantalan",
+      "category": "Area",
+      "label": "Pantalan, Dapitan City",
+      "latitude": 8.635427,
+      "longitude": 123.381817
+    },
+    {
+      "id": "node-8568945951",
+      "name": "Yabu",
+      "category": "Area",
+      "label": "Yabu, Dapitan City",
+      "latitude": 8.547204,
+      "longitude": 123.446556
+    }
+  ]
+}

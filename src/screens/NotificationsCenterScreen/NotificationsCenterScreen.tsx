@@ -19,10 +19,13 @@ import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, toISODate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { retryLandlordWorkspace } from '@/services/landlordData';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Filter = 'all' | 'unread';
@@ -40,7 +43,9 @@ export default function NotificationsCenterScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const data = useLandlordData();
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('notifications');
+  useFocusEffect(useCallback(() => { void retryLandlordWorkspace(true); }, []));
+  const reportError = (error: Error) => Alert.alert('Read status not saved', error.message);
 
   const [filter, setFilter] = useState<Filter>('all');
   const [todayIso] = useState(() => toISODate(new Date()));
@@ -93,7 +98,7 @@ export default function NotificationsCenterScreen() {
   }
 
   const openItem = (item: NotificationRecord) => {
-    if (!item.read) void markNotificationRead(item.id);
+    if (!item.read) void markNotificationRead(item.id).catch(reportError);
     router.push(landlordNotificationLink(item.link));
   };
 
@@ -123,17 +128,7 @@ export default function NotificationsCenterScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={notif.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                notif.headerBackBtn,
-                pressed && notif.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord" />
 
             <View style={notif.headerTextCol}>
               <View style={notif.headerTitleRow}>
@@ -164,7 +159,7 @@ export default function NotificationsCenterScreen() {
 
           {unreadCount > 0 ? (
             <Pressable
-              onPress={() => void markAllNotificationsRead()}
+              onPress={() => void markAllNotificationsRead().catch(reportError)}
               style={({ pressed }) => [
                 notif.headerActionBtn,
                 { alignSelf: 'flex-end', marginTop: 10 },
@@ -280,7 +275,7 @@ export default function NotificationsCenterScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="home" />
     </View>
   );
 }

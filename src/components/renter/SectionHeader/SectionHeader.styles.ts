@@ -19,10 +19,10 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
   },
   title: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.semibold,
     fontSize: 19,
     color: colors.textPrimary,
-    letterSpacing: 0.2,
+    letterSpacing: -0.2,
   },
   actionWrap: {
     flexDirection: 'row',

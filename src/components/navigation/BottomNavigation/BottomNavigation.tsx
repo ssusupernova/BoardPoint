@@ -1,83 +1,40 @@
-import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Href } from 'expo-router';
 import { routes } from '@/routes';
 import { useUnreadCount } from '@/services/notifications';
-import { colors } from '@/theme';
-import { styles } from './BottomNavigation.styles';
+import {
+  FloatingBottomNavigation,
+  type NavTab,
+} from '@/components/navigation/FloatingBottomNavigation/FloatingBottomNavigation';
 
 export type RenterTab = 'home' | 'saved' | 'alerts' | 'payments' | 'profile';
 
-type TabConfig = {
-  key: RenterTab;
-  label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
-  activeIcon: ComponentProps<typeof Ionicons>['name'];
-  route: Href;
-};
+type RenterTabConfig = Omit<NavTab<RenterTab>, 'badgeCount'> & { route: Href };
 
-const TABS: TabConfig[] = [
-  { key: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home', route: routes.renterDashboard as Href },
-  { key: 'saved', label: 'Saved', icon: 'bookmark-outline', activeIcon: 'bookmark', route: routes.renterSaved as Href },
-  { key: 'alerts', label: 'Alerts', icon: 'notifications-outline', activeIcon: 'notifications', route: routes.renterAlerts as Href },
-  { key: 'payments', label: 'Payments', icon: 'card-outline', activeIcon: 'card', route: routes.renterPayments as Href },
-  { key: 'profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person', route: routes.renterProfile as Href },
+const TABS: RenterTabConfig[] = [
+  { key: 'home', label: 'Home', icon: 'home-outline', route: routes.renterDashboard },
+  { key: 'saved', label: 'Saved', icon: 'heart-outline', route: routes.renterSaved },
+  {
+    key: 'alerts',
+    label: 'Notifications',
+    icon: 'notifications-outline',
+    route: routes.renterAlerts,
+  },
+  {
+    key: 'payments',
+    label: 'Payments',
+    icon: 'card-outline',
+    route: routes.renterPayments,
+  },
+  { key: 'profile', label: 'Profile', icon: 'person-outline', route: routes.renterProfile },
 ];
 
-type Props = {
-  active: RenterTab;
-};
+type Props = { active: RenterTab };
 
-/**
- * Shared fixed bottom navigation for the renter area. Sits below the scroll
- * content (never overlaps it) and respects the device safe area.
- */
+/** Renter destination bar built on the shared floating navigation. */
 export function BottomNavigation({ active }: Props) {
-  const insets = useSafeAreaInsets();
   const unread = useUnreadCount();
-
-  return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      {TABS.map((tab) => {
-        const isActive = tab.key === active;
-        const color = isActive ? colors.primary : colors.textSecondary;
-        const badgeCount = tab.key === 'alerts' ? unread : 0;
-
-        return (
-          <Pressable
-            key={tab.key}
-            onPress={() => {
-              if (!isActive) router.replace(tab.route);
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={
-              badgeCount > 0 ? `${tab.label}, ${badgeCount} unread` : tab.label
-            }
-            style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
-          >
-            <View style={[styles.iconWrap, isActive && styles.iconWrapActive]}>
-              <Ionicons
-                name={isActive ? tab.activeIcon : tab.icon}
-                size={22}
-                color={color}
-              />
-              {badgeCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {badgeCount > 9 ? '9+' : badgeCount}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={[styles.label, { color }, isActive && styles.labelActive]}>
-              {tab.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+  const tabs: NavTab<RenterTab>[] = TABS.map((tab) =>
+    tab.key === 'alerts' ? { ...tab, badgeCount: unread } : tab,
   );
+  return <FloatingBottomNavigation tabs={tabs} active={active} />;
 }

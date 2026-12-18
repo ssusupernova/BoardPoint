@@ -1,0 +1,157 @@
+import { StyleSheet } from 'react-native';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
+
+export const AVATAR_OUTER_SIZE = 96;
+export const AVATAR_HALF = AVATAR_OUTER_SIZE / 2;
+
+export const styles = StyleSheet.create({
+  card: {
+    marginTop: spacing.sm,
+    borderRadius: radii.xl,
+    overflow: 'visible',
+    backgroundColor: colors.ivory,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    padding: 10,
+    ...shadows.card,
+  },
+  coverWrap: {
+    position: 'relative',
+    overflow: 'visible',
+    zIndex: 1,
+  },
+  coverCamera: {
+    position: 'absolute', right: 10, top: 10, width: 40, height: 40,
+    borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.ivory, ...shadows.subtle,
+  },
+  cover: {
+    width: '100%',
+    aspectRatio: 2,
+    borderRadius: radii.lg,
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: colors.cream,
+  },
+  coverImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+  coverGradient: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+    padding: spacing.md,
+  },
+  coverWatermark: {
+    position: 'absolute',
+    right: -18,
+    bottom: -26,
+  },
+  coverBusyOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 253, 249, 0.55)',
+  },
+  controlPressed: {
+    opacity: 0.72,
+  },
+  avatarOuter: {
+    position: 'absolute',
+    left: '50%',
+    bottom: -AVATAR_HALF,
+    width: AVATAR_OUTER_SIZE,
+    height: AVATAR_OUTER_SIZE,
+    transform: [{ translateX: -AVATAR_HALF }],
+    zIndex: 4,
+    elevation: 6,
+  },
+  avatarRing: {
+    width: AVATAR_OUTER_SIZE,
+    height: AVATAR_OUTER_SIZE,
+    borderRadius: AVATAR_HALF,
+    borderWidth: 2.5,
+    borderColor: colors.primary,
+    padding: 3,
+    backgroundColor: colors.ivory,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.subtle,
+  },
+  avatarClip: {
+    width: '100%',
+    height: '100%',
+    borderRadius: AVATAR_HALF,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    paddingTop: AVATAR_HALF + 14,
+    paddingHorizontal: spacing.sm,
+    paddingBottom: spacing.sm,
+    alignItems: 'center',
+  },
+  name: {
+    fontFamily: fonts.semibold,
+    fontSize: 20,
+    lineHeight: 26,
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+  username: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 13.5,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  badgeWrap: {
+    marginTop: spacing.xs,
+    alignItems: 'center',
+  },
+  infoPanel: {
+    marginTop: spacing.md,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.glassStrong,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.glassBorderWarm,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.sm,
+    ...shadows.subtle,
+  },
+  infoCol: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
+  infoColDivider: {
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+  },
+  infoValue: {
+    fontFamily: fonts.semibold,
+    fontSize: 13.5,
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  infoLabel: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 11.5,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  editWrap: {
+    marginTop: spacing.md,
+    width: '100%',
+    maxWidth: 220,
+    alignSelf: 'center',
+  },
+});

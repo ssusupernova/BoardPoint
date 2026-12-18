@@ -28,7 +28,24 @@ export function parseISODate(iso: string | null): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return null;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Number.isNaN(date.getTime()) ? null : date;
+  return toISODate(date) === iso ? date : null;
+}
+
+const manila = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+/** DATE values are civil dates already. Only convert instants to Manila time. */
+export function manilaDate(value: Date | string = new Date()): string {
+  if (typeof value === 'string' && parseISODate(value)) return value;
+  const instant = typeof value === 'string' ? new Date(value) : value;
+  if (!Number.isFinite(instant.getTime())) return '';
+  const parts = manila.formatToParts(instant);
+  return ['year', 'month', 'day'].map(type => parts.find(p => p.type === type)?.value).join('-');
+}
+
+export function monthWindow(year: number, month: number) {
+  return { start: toISODate(new Date(year, month, 1)), end: toISODate(new Date(year, month + 1, 0)) };
 }
 
 /** "SUNDAY, OCTOBER 11, 2026" for a Date; empty when invalid. */

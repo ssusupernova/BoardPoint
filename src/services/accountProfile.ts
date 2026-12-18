@@ -2,42 +2,39 @@
  * BoardPoint landlord-account profile service.
  *
  * Name and email are owned by the auth account (`@/services/auth`); phone and
- * profile photo live here, keyed per account id, held in a tiny observable
- * store and persisted on-device — the same pattern as the renter-contact
- * service, but scoped to whoever is signed in.
+ * profile photo are scoped to the current Supabase account.
  *
  * Also exposes:
  *  - an in-memory draft of unsaved profile edits, so the account screen can
  *    warn before signing out, and
- *  - `useAccountStanding`, which reads the REAL verification and account
- *    status from the admin database (the app's backend). Landlords can never
- *    change these values from the app.
+ *  - `useAccountStanding`, which reads verification and account status from
+ *    the signed-in user's Supabase records.
  */
 
-import { useEffect, useSyncExternalStore } from 'react';
-import { storageGet, storageSet } from '@/services/storage';
-import { useAdminStore } from '@/services/admin/store';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { supabase } from '@/backend/config/supabase';
+import { getAuthState, onAccountChange, useAuthSession } from '@/services/auth';
+import { useLandlordVerification } from '@/services/landlordVerification';
 import type { AccountStatus, LandlordVerificationState } from '@/services/admin/types';
 
 /** Extra account fields owned by the signed-in user's profile. */
 export interface AccountProfile {
+  error?: string;
+  loading?: boolean;
   phone: string;
   photoUri: string | null;
 }
 
 /** Snapshot of profile edits that haven't been saved yet. */
 export interface ProfileDraft {
+  username?: string;
   fullName: string;
   email: string;
   phone: string;
   photoUri: string | null;
 }
 
-const EMPTY_PROFILE: AccountProfile = { phone: '', photoUri: null };
-
-function profileKey(userId: string): string {
-  return `profile.account.${userId}`;
-}
+const EMPTY_PROFILE: AccountProfile = { phone: '', photoUri: null, loading: true };
 
 /* -------------------------------------------------------------- store state */
 
@@ -46,6 +43,14 @@ const hydratedIds = new Set<string>();
 const drafts = new Map<string, ProfileDraft>();
 const listeners = new Set<() => void>();
 let version = 0;
+let loadId = 0;
+onAccountChange(() => {
+  loadId++;
+  profiles.clear();
+  drafts.clear();
+  hydratedIds.clear();
+  emit();
+});
 
 function emit(): void {
   version += 1;
@@ -66,18 +71,12 @@ function getSnapshot(): number {
 async function hydrateProfile(userId: string): Promise<void> {
   if (hydratedIds.has(userId)) return;
   hydratedIds.add(userId);
-  const raw = await storageGet(profileKey(userId));
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw) as Partial<AccountProfile>;
-    profiles.set(userId, {
-      phone: typeof parsed.phone === 'string' ? parsed.phone : '',
-      photoUri: typeof parsed.photoUri === 'string' ? parsed.photoUri : null,
-    });
-    emit();
-  } catch {
-    // Ignore a malformed cache and keep the empty defaults.
-  }
+  const id = ++loadId;
+  const { data, error } = await supabase.from('profiles').select('phone').eq('id', userId).single();
+  if (id !== loadId || getAuthState().session?.user.id !== userId) return;
+  if (error) hydratedIds.delete(userId);
+  profiles.set(userId, { phone: data?.phone ?? '', photoUri: null, error: error?.message });
+  emit();
 }
 
 /* --------------------------------------------------------------------- hooks */
@@ -103,17 +102,31 @@ export async function saveAccountProfile(
   userId: string,
   next: AccountProfile
 ): Promise<void> {
+  if (getAuthState().session?.user.id !== userId) throw new Error('Account changed.');
+  loadId++;
   profiles.set(userId, { phone: next.phone.trim(), photoUri: next.photoUri });
   emit();
-  await storageSet(profileKey(userId), JSON.stringify(profiles.get(userId)));
 }
 
 /** Records (or clears) the unsaved-edits draft used by the logout warning. */
 export function setProfileDraft(userId: string, draft: ProfileDraft | null): void {
-  if (draft) {
-    drafts.set(userId, draft);
-  } else {
+  if (getAuthState().session?.user.id !== userId) return;
+  const previous = drafts.get(userId) ?? null;
+  if (!draft) {
+    if (previous === null) return;
     drafts.delete(userId);
+  } else {
+    if (
+      previous !== null
+      && previous.username === draft.username
+      && previous.fullName === draft.fullName
+      && previous.email === draft.email
+      && previous.phone === draft.phone
+      && previous.photoUri === draft.photoUri
+    ) {
+      return;
+    }
+    drafts.set(userId, draft);
   }
   emit();
 }
@@ -127,40 +140,110 @@ export interface AccountStanding {
   accountStatus: AccountStatus | null;
   suspensionReason: string | null;
   joinedAt: string | null;
-  /** True when an administrator record exists for this email address. */
+  /** True when the signed-in Supabase profile exists. */
   linked: boolean;
+  error: string | null;
 }
 
-const UNVERIFIED: AccountStanding = {
-  loading: false,
-  verification: 'unverified',
-  accountStatus: null,
-  suspensionReason: null,
-  joinedAt: null,
+interface ProfileStanding {
+  userId: string | null;
+  loaded: boolean;
+  status: AccountStatus | null;
+  linked: boolean;
+  error: string | null;
+}
+
+const EMPTY_STANDING: ProfileStanding = {
+  userId: null,
+  loaded: false,
+  status: null,
   linked: false,
+  error: null,
 };
 
+function verificationState(
+  status: string | null,
+): LandlordVerificationState {
+  switch (status) {
+    case 'pending':
+    case 'under_review':
+      return 'pending';
+    case 'more_information_requested':
+      return 'info_requested';
+    case 'approved':
+      return 'verified';
+    case 'rejected':
+      return 'rejected';
+    default:
+      return 'unverified';
+  }
+}
+
 /**
- * The signed-in landlord's real standing, read from the admin database by
- * email address. There is no landlord-side write path — only administrators
- * approve, reject, suspend, or reactivate accounts.
+ * The signed-in landlord's account status and verification state are read from
+ * their Supabase profile and verification application.
  */
 export function useAccountStanding(email: string | null): AccountStanding {
-  const { status, db } = useAdminStore();
-  const key = (email ?? '').trim().toLowerCase();
-  if (!db || !key) {
-    return status === 'ready' ? UNVERIFIED : { ...UNVERIFIED, loading: true };
-  }
-  const record = db.landlords.find(
-    (landlord) => landlord.email.trim().toLowerCase() === key
-  );
-  if (!record) return UNVERIFIED;
+  const { session } = useAuthSession();
+  const normalizedEmail = (email ?? '').trim().toLowerCase();
+  const userId = session?.user.email.toLowerCase() === normalizedEmail
+    ? session.user.id
+    : null;
+  const verification = useLandlordVerification(userId ?? undefined);
+  const [profile, setProfile] = useState<ProfileStanding>(EMPTY_STANDING);
+
+  useEffect(() => {
+    let active = true;
+    if (userId) {
+      void (async () => {
+        try {
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('account_status')
+            .eq('id', userId)
+            .maybeSingle();
+          if (!active) return;
+          if (error) {
+            console.error('Unable to load account standing:', error);
+            setProfile({
+              userId,
+              loaded: true,
+              status: null,
+              linked: false,
+              error: `Unable to load account standing: ${error.message}`,
+            });
+            return;
+          }
+          setProfile({
+            userId,
+            loaded: true,
+            status: data
+              ? data.account_status === 'suspended' ? 'suspended' : 'active'
+              : null,
+            linked: Boolean(data),
+            error: null,
+          });
+        } catch (error) {
+          if (!active) return;
+          const message = error instanceof Error ? error.message : 'Unable to load account standing.';
+          console.error('Unable to load account standing:', error);
+          setProfile({ userId, loaded: true, status: null, linked: false, error: message });
+        }
+      })();
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
   return {
-    loading: false,
-    verification: record.verificationStatus,
-    accountStatus: record.accountStatus,
-    suspensionReason: record.suspensionReason,
-    joinedAt: record.joinedAt,
-    linked: true,
+    loading: Boolean(userId) && (!profile.loaded || profile.userId !== userId || verification.loading),
+    verification: verificationState(verification.status),
+    accountStatus: profile.userId === userId ? profile.status : null,
+    suspensionReason: null,
+    joinedAt: null,
+    linked: profile.userId === userId && profile.linked,
+    error: profile.userId === userId ? profile.error : null,
   };
 }

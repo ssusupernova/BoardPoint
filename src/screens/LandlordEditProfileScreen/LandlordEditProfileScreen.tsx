@@ -1,279 +1,174 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, Text, TextInput, View, type TextStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as ImagePicker from 'expo-image-picker';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  authService,
-  useAuthSession,
-} from '@/services/auth';
+import { usePhotoManager } from '@/components/common/PhotoManagerModal/PhotoManagerModal';
+import { supabase } from '@/backend/config/supabase';
+import { PageHeader } from '@/components/common/PageHeader/PageHeader';
+import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
+import { ScreenContainer } from '@/components/common/ScreenContainer/ScreenContainer';
+import { PrimaryButton } from '@/components/ui/PrimaryButton/PrimaryButton';
+import { routes } from '@/routes';
 import {
   saveAccountProfile,
   setProfileDraft,
   useAccountProfile,
   useProfileDraft,
 } from '@/services/accountProfile';
-import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
-import { accountStyles as acct } from '@/styles/landlord/account.styles';
+import { authService, useAuthSession } from '@/services/auth';
+import { colors } from '@/theme';
 import { toErrorMessage } from '@/utils/errors';
+import { goBackOr } from '@/utils/navigation';
+import {
+  PH_PHONE_ERROR,
+  formatPhPhoneForDisplay,
+  isValidPhPhone,
+  normalizePhPhoneForStorage,
+  sanitizePhPhoneInput,
+} from '@/utils/phone';
+import { styles } from '@/screens/EditProfileScreen/EditProfileScreen.styles';
 
+const USERNAME_PATTERN = /^[A-Za-z0-9._-]+$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^[+()\d\s-]{7,}$/;
+const webInputReset =
+  Platform.OS === 'web'
+    ? ({ outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' } as unknown as TextStyle)
+    : {};
 
-type FormState = {
-  fullName: string;
-  email: string;
-  phone: string;
-  photoUri: string | null;
-};
-
-type FieldProps = {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder?: string;
-  error?: string;
-  hint?: string;
-  keyboardType?: 'default' | 'email-address' | 'phone-pad';
-  autoCapitalize?: 'none' | 'words' | 'sentences';
-  icon?: keyof typeof Ionicons.glyphMap;
-  secureTextEntry?: boolean;
-  onToggleSecure?: () => void;
-  showSecureToggle?: boolean;
-};
-
-function Field({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  error,
-  hint,
-  keyboardType = 'default',
-  autoCapitalize = 'sentences',
-  icon,
-  secureTextEntry,
-  onToggleSecure,
-  showSecureToggle,
-}: FieldProps) {
-  return (
-    <View style={acct.formGroup}>
-      <Text style={acct.fieldLabel}>{label}</Text>
-      <View style={[acct.field, error ? acct.fieldError : null]}>
-        {icon ? (
-          <Ionicons
-            name={icon}
-            size={17}
-            color={LANDLORD_THEME.textMuted}
-            style={acct.fieldIcon}
-          />
-        ) : null}
-        <TextInput
-          style={acct.input}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={LANDLORD_THEME.textMuted}
-          keyboardType={keyboardType}
-          autoCapitalize={autoCapitalize}
-          autoCorrect={false}
-          secureTextEntry={secureTextEntry}
-          accessibilityLabel={label}
-        />
-        {showSecureToggle ? (
-          <Pressable
-            onPress={onToggleSecure}
-            style={acct.eyeButton}
-            accessibilityRole="button"
-            accessibilityLabel={secureTextEntry ? 'Show password' : 'Hide password'}
-          >
-            <Ionicons
-              name={secureTextEntry ? 'eye-outline' : 'eye-off-outline'}
-              size={19}
-              color={LANDLORD_THEME.textMuted}
-            />
-          </Pressable>
-        ) : null}
-      </View>
-      {hint ? <Text style={acct.helperText}>{hint}</Text> : null}
-      {error ? (
-        <Text style={acct.errorText} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-function initialsOf(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .map((word) => word[0])
-      .join('')
-      .substring(0, 2)
-      .toUpperCase() || '?'
-  );
+interface DraftFields {
+  fullName?: string;
+  email?: string;
+  username?: string;
+  phone?: string;
+  currentPassword?: string;
 }
 
 /**
- * Edit the signed-in landlord's profile: photo, name, email, and phone.
- *
- * Changing the email requires the account password (reauthentication); the
- * name, phone, and photo are saved directly to the on-device account store.
- * Edits are mirrored into a draft so the account screen can warn before sign-out.
+ * Landlord Edit Profile — shares the same visual layout and field styling as
+ * the renter EditProfileScreen while preserving landlord verification
+ * safeguards, draft tracking, and editable username support.
  */
 export default function LandlordEditProfileScreen() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { session } = useAuthSession();
-  const userId = session?.user?.id ?? null;
+  return session ? <ProfileEditor key={session.user.id} /> : null;
+}
+
+function ProfileEditor() {
+  const { session } = useAuthSession();
+  const userId = session?.user.id ?? null;
   const savedProfile = useAccountProfile(userId);
   const existingDraft = useProfileDraft(userId);
-  const seededRef = useRef(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const photos = usePhotoManager(userId);
+
+  const [draft, setDraft] = useState<DraftFields>(() =>
+    existingDraft
+      ? {
+          fullName: existingDraft.fullName,
+          email: existingDraft.email,
+          username: existingDraft.username,
+          phone: formatPhPhoneForDisplay(existingDraft.phone),
+        }
+      : {},
+  );
   const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState<FormState>(() => ({
-    fullName: existingDraft?.fullName ?? session?.user?.fullName ?? '',
-    email: existingDraft?.email ?? session?.user?.email ?? '',
-    phone: existingDraft?.phone ?? savedProfile.phone,
-    photoUri: existingDraft?.photoUri ?? savedProfile.photoUri,
-  }));
-  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
 
-  // Account profile hydrates from storage after mount; adopt it once unless a
-  // draft is already being resumed.
+  const savedName = session?.user.fullName ?? '';
+  const savedEmail = session?.user.email ?? '';
+  const savedUsername = session?.user.username ?? '';
+  const savedPhone = formatPhPhoneForDisplay(savedProfile.phone);
+
+  const fullName = draft.fullName ?? savedName;
+  const email = draft.email ?? savedEmail;
+  const username = draft.username ?? savedUsername;
+  const phone = draft.phone ?? savedPhone;
+  const currentPassword = draft.currentPassword ?? '';
+  const emailChanged = email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (seededRef.current) return;
-      seededRef.current = true;
-      if (existingDraft) return;
-      setForm((prev) => ({
-        ...prev,
-        phone: prev.phone || savedProfile.phone,
-        photoUri: prev.photoUri ?? savedProfile.photoUri,
-      }));
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [savedProfile, existingDraft]);
-
-  if (!session || !userId) {
-    return (
-      <View style={styles.root}>
-        <StatusBar style="dark" />
-      </View>
-    );
-  }
-
-  const savedName = session.user.fullName;
-  const savedEmail = session.user.email;
-  const emailChanged =
-    form.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
-
-  const markDraft = (next: FormState) => {
+    if (!userId) return;
     const dirty =
-      next.fullName.trim() !== savedName.trim() ||
-      next.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase() ||
-      next.phone.trim() !== savedProfile.phone.trim() ||
-      (next.photoUri ?? null) !== savedProfile.photoUri;
+      (draft.fullName ?? savedName).trim() !== savedName.trim() ||
+      (draft.email ?? savedEmail).trim().toLowerCase() !== savedEmail.trim().toLowerCase() ||
+      (draft.username ?? savedUsername).trim().toLowerCase() !== savedUsername.trim().toLowerCase() ||
+      (draft.phone ?? savedPhone).trim() !== savedPhone.trim();
+
     setProfileDraft(
       userId,
       dirty
         ? {
-            fullName: next.fullName,
-            email: next.email,
-            phone: next.phone,
-            photoUri: next.photoUri,
+            fullName: draft.fullName ?? savedName,
+            email: draft.email ?? savedEmail,
+            username: draft.username ?? savedUsername,
+            phone: draft.phone ?? savedPhone,
+            photoUri: savedProfile.photoUri,
           }
-        : null
+        : null,
     );
+  }, [
+    draft,
+    savedEmail,
+    savedName,
+    savedPhone,
+    savedProfile.photoUri,
+    savedUsername,
+    userId,
+  ]);
+
+  if (!session || !userId) return null;
+
+  const updateDraft = (patch: DraftFields) => {
+    setDraft((prev) => ({ ...prev, ...patch }));
   };
 
-  const updateField = (patch: Partial<FormState>) => {
-    const next = { ...form, ...patch };
-    setForm(next);
-    setErrors((prev) => {
-      const cleared = { ...prev };
-      for (const key of Object.keys(patch)) delete cleared[key];
-      return cleared;
-    });
-    markDraft(next);
-  };
+  const validate = (): string | null => {
+    if (savedProfile.loading) return 'Please wait for your profile to load.';
+    if (savedProfile.error) return `Could not load your phone: ${savedProfile.error}. Reopen Edit Profile to retry.`;
+    const trimmedName = fullName.trim();
+    if (trimmedName.length < 2) return 'Please enter your full name.';
+    if (trimmedName.length > 120) return 'Full name is too long.';
 
-  const pickPhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        'Photo access needed',
-        'Allow photo access to choose a profile picture. Your photo stays on this device.'
-      );
-      return;
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !EMAIL_PATTERN.test(normalizedEmail)) {
+      return 'Enter a valid email address.';
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-    if (result.canceled) return;
-    const uri = result.assets[0]?.uri;
-    if (uri) updateField({ photoUri: uri });
-  };
+    if (emailChanged && !currentPassword) {
+      return 'Enter your current password to change your email address.';
+    }
 
-  const handleSave = async () => {
-    if (!userId) return;
-    const nextErrors: Record<string, string> = {};
-    const name = form.fullName.trim();
-    const mail = form.email.trim().toLowerCase();
-    const phone = form.phone.trim();
+    const normalizedUsername = username.trim();
+    if (
+      normalizedUsername.length < 3 ||
+      normalizedUsername.length > 30 ||
+      !USERNAME_PATTERN.test(normalizedUsername)
+    ) {
+      return 'Username must be 3-30 characters using letters, numbers, dots, underscores, or hyphens.';
+    }
 
-    if (!name) nextErrors.fullName = 'Please enter your full name.';
-    if (!EMAIL_PATTERN.test(mail)) {
-      nextErrors.email = 'Please enter a valid email address.';
+    if (phone.trim() && !isValidPhPhone(phone)) {
+      return PH_PHONE_ERROR;
     }
-    if (phone && !PHONE_PATTERN.test(phone)) {
-      nextErrors.phone = 'Enter a valid phone number, or leave this blank.';
-    }
-    if (emailChanged && !password) {
-      nextErrors.password = 'Enter your password to confirm the email change.';
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
 
-    setSaving(true);
-    try {
-      if (name !== savedName) await authService.updateProfile({ fullName: name });
-      if (emailChanged) await authService.updateEmail(mail, password);
-      await saveAccountProfile(userId, { phone, photoUri: form.photoUri });
-      setProfileDraft(userId, null);
-      Alert.alert('Profile updated', 'Your changes have been saved.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    } catch (saveError) {
-      Alert.alert("Couldn't save changes", toErrorMessage(saveError));
-    } finally {
-      setSaving(false);
-    }
+    return null;
   };
 
   const handleBack = () => {
-    const dirty =
-      form.fullName.trim() !== savedName.trim() ||
-      form.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase() ||
-      form.phone.trim() !== savedProfile.phone.trim() ||
-      (form.photoUri ?? null) !== savedProfile.photoUri;
+    const dirty = Object.keys(draft).length > 0;
     if (!dirty) {
-      router.back();
+      goBackOr(routes.landlordProfile);
+      return;
+    }
+    if (Platform.OS === 'web') {
+      if (window.confirm('Discard unsaved changes?')) {
+        setProfileDraft(userId, null);
+        goBackOr(routes.landlordProfile);
+      }
       return;
     }
     Alert.alert(
       'Discard unsaved changes?',
-      'Your profile edits haven’t been saved yet.',
+      'Your profile edits have not been saved yet.',
       [
         { text: 'Keep Editing', style: 'cancel' },
         {
@@ -281,177 +176,228 @@ export default function LandlordEditProfileScreen() {
           style: 'destructive',
           onPress: () => {
             setProfileDraft(userId, null);
-            router.back();
+            goBackOr(routes.landlordProfile);
           },
         },
-      ]
+      ],
     );
   };
 
+  const handleSave = async () => {
+    const problem = validate();
+    if (problem) {
+      setError(problem);
+      setNotice(null);
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setSaving(true);
+    const messages: string[] = [];
+
+    try {
+      const trimmedName = fullName.trim();
+      if (trimmedName !== savedName) {
+        await authService.updateProfile({ fullName: trimmedName });
+        messages.push('Name updated.');
+      }
+
+      const normalizedUsername = username.trim().toLowerCase();
+      if (normalizedUsername !== savedUsername.trim().toLowerCase()) {
+        await authService.updateUsername(normalizedUsername);
+        messages.push('Username updated.');
+      }
+
+      const normalizedPhone = phone.trim() ? normalizePhPhoneForStorage(phone) : '';
+      if (normalizedPhone !== savedProfile.phone.trim()) {
+        const { error: phoneError } = await supabase
+          .from('profiles')
+          .update({ phone: normalizedPhone })
+          .eq('id', userId);
+        if (phoneError) throw phoneError;
+      }
+
+      await saveAccountProfile(userId, {
+        phone: normalizedPhone,
+        photoUri: savedProfile.photoUri,
+      });
+      setProfileDraft(userId, null);
+
+      if (emailChanged) {
+        try {
+          await authService.updateEmail(email.trim().toLowerCase(), currentPassword);
+          messages.push(
+            'Email change requested. Check your inbox to confirm the new email before it becomes your sign-in email.',
+          );
+          setNotice(messages.join(' '));
+          return;
+        } catch (cause) {
+          const emailMsg = toErrorMessage(cause);
+          const prefix = messages.length ? `${messages.join(' ')} ` : '';
+          setError(`${prefix}Email was not changed: ${emailMsg}`);
+          return;
+        }
+      }
+
+      goBackOr(routes.landlordProfile);
+    } catch (cause) {
+      const prefix = messages.length ? `${messages.join(' ')} ` : '';
+      setError(`${prefix}${toErrorMessage(cause)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <ScreenContainer>
+      <PageHeader
+        title="Edit Profile"
+        subtitle="Keep your account details up to date"
+        onBack={handleBack}
+      />
 
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.inner}>
-          {/* Header */}
-          <View style={acct.headerRow}>
-            <Pressable
-              onPress={handleBack}
-              style={({ pressed }) => [
-                acct.headerBackBtn,
-                pressed && acct.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
-            <View style={acct.headerTextCol}>
-              <Text style={acct.headerTitle}>Edit profile</Text>
-              <Text style={acct.headerSubtitle}>
-                Update your photo, name, email, and phone number.
-              </Text>
-            </View>
+      <View style={styles.hero}>
+        <Pressable
+          onPress={() => photos.open('avatar')}
+          accessibilityRole="button"
+          accessibilityLabel="Change profile photo"
+          style={({ pressed }) => [styles.avatarWrap, pressed && styles.changePhotoPressed]}
+        >
+          <View style={styles.avatarRing}>
+            <ProfileAvatar
+              name={savedName || 'BoardPoint user'}
+              uri={photos.avatar.url}
+              avatarUrl={savedProfile.photoUri}
+              size={90}
+            />
           </View>
+          <View style={styles.cameraBadge}>
+            <Ionicons name="camera" size={14} color={colors.ivory} />
+          </View>
+        </Pressable>
+        <Pressable
+          onPress={() => photos.open('avatar')}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+          accessibilityRole="button"
+          accessibilityLabel="Change photo"
+        >
+          <Text style={styles.changePhoto}>Change Photo</Text>
+        </Pressable>
+        <Pressable onPress={() => photos.open('cover')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={styles.changePhoto}>Change Cover Photo</Text>
+        </Pressable>
+        {photos.modal}
+      </View>
 
-          {/* Photo */}
-          <View style={[styles.sectionHeader, { marginTop: 18 }]}>
-            <Text style={styles.sectionTitle}>Profile photo</Text>
-          </View>
-          <View style={acct.photoEditorCard}>
-            <View style={acct.photoAvatar}>
-              {form.photoUri ? (
-                <Image
-                  source={{ uri: form.photoUri }}
-                  style={acct.photoAvatarImage}
-                  contentFit="cover"
-                  transition={150}
-                />
-              ) : (
-                <Text style={acct.photoAvatarText}>{initialsOf(form.fullName)}</Text>
-              )}
-            </View>
-            <View style={acct.photoActions}>
-              <Pressable
-                onPress={() => void pickPhoto()}
-                style={({ pressed }) => [
-                  acct.secondaryButton,
-                  pressed && acct.secondaryButtonPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Choose a new profile photo"
-              >
-                <Ionicons name="image-outline" size={17} color={LANDLORD_THEME.primaryDark} />
-                <Text style={acct.secondaryButtonText}>
-                  {form.photoUri ? 'Change photo' : 'Add photo'}
-                </Text>
-              </Pressable>
-              {form.photoUri ? (
-                <Pressable
-                  onPress={() => updateField({ photoUri: null })}
-                  style={({ pressed }) => [
-                    acct.dangerTextButton,
-                    pressed && acct.dangerTextButtonPressed,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Remove profile photo"
-                >
-                  <Ionicons name="trash-outline" size={16} color="#B0433A" />
-                  <Text style={acct.dangerTextButtonText}>Remove photo</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-          <Text style={acct.helperText}>
-            Your photo is stored on this device with your account.
-          </Text>
-
-          {/* Details */}
-          <View style={[styles.sectionHeader, { marginTop: 18 }]}>
-            <Text style={styles.sectionTitle}>Personal details</Text>
-          </View>
-          <View style={{ gap: 14 }}>
-            <Field
-              label="Full name"
-              value={form.fullName}
-              onChangeText={(text) => updateField({ fullName: text })}
-              placeholder="e.g. Maria Santos"
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Personal information</Text>
+        <View style={styles.card}>
+          <View style={styles.field}>
+            <Text style={styles.label}>Full name</Text>
+            <TextInput
+              value={fullName}
+              onChangeText={(value) => updateDraft({ fullName: value })}
+              onFocus={() => setFocusedField('fullName')}
+              onBlur={() => setFocusedField(null)}
+              placeholder="Your full name"
+              placeholderTextColor={colors.textDisabled}
               autoCapitalize="words"
-              icon="person-outline"
-              error={errors.fullName}
+              style={[styles.input, focusedField === 'fullName' && styles.inputFocused, webInputReset]}
             />
-            <Field
-              label="Email address"
-              value={form.email}
-              onChangeText={(text) => updateField({ email: text })}
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Email address</Text>
+            <TextInput
+              value={email}
+              onChangeText={(value) => updateDraft({ email: value })}
+              onFocus={() => setFocusedField('email')}
+              onBlur={() => setFocusedField(null)}
               placeholder="you@example.com"
-              keyboardType="email-address"
+              placeholderTextColor={colors.textDisabled}
               autoCapitalize="none"
-              icon="mail-outline"
-              error={errors.email}
-              hint={
-                emailChanged
-                  ? 'Confirm your password below before this email change is saved.'
-                  : undefined
-              }
+              keyboardType="email-address"
+              autoCorrect={false}
+              style={[styles.input, focusedField === 'email' && styles.inputFocused, webInputReset]}
             />
-            <Field
-              label="Phone number"
-              value={form.phone}
-              onChangeText={(text) => updateField({ phone: text })}
-              placeholder="e.g. +63 917 123 4567"
-              keyboardType="phone-pad"
-              icon="call-outline"
-              error={errors.phone}
-              hint="Optional — renters can call you from your listings."
-            />
-            {emailChanged ? (
-              <Field
-                label="Current password"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Your account password"
-                icon="lock-closed-outline"
-                secureTextEntry={!showPassword}
-                showSecureToggle
-                onToggleSecure={() => setShowPassword((prev) => !prev)}
-                error={errors.password}
-                hint="For your security, changing your email requires your password."
+            <Text style={styles.helper}>
+              {emailChanged
+                ? 'Changing your email requires your current password and email confirmation.'
+                : 'This is your sign-in email.'}
+            </Text>
+          </View>
+
+          {emailChanged ? (
+            <View style={styles.field}>
+              <Text style={styles.label}>Current password (for email change)</Text>
+              <TextInput
+                value={currentPassword}
+                onChangeText={(value) => updateDraft({ currentPassword: value })}
+                onFocus={() => setFocusedField('currentPassword')}
+                onBlur={() => setFocusedField(null)}
+                placeholder="Enter current password"
+                placeholderTextColor={colors.textDisabled}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[
+                  styles.input,
+                  focusedField === 'currentPassword' && styles.inputFocused,
+                  webInputReset,
+                ]}
               />
-            ) : null}
+            </View>
+          ) : null}
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Username</Text>
+            <TextInput
+              value={username}
+              onChangeText={(value) => updateDraft({ username: value })}
+              onFocus={() => setFocusedField('username')}
+              onBlur={() => setFocusedField(null)}
+              placeholder="Choose a username"
+              placeholderTextColor={colors.textDisabled}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[styles.input, focusedField === 'username' && styles.inputFocused, webInputReset]}
+            />
+            <Text style={styles.helper}>
+              Letters, numbers, dots, underscores and hyphens (3-30).
+            </Text>
           </View>
 
-          <View style={{ marginTop: 22 }}>
-            <Pressable
-              onPress={() => void handleSave()}
-              disabled={saving}
-              style={({ pressed }) => [
-                acct.primaryButton,
-                pressed && acct.primaryButtonPressed,
-                saving && acct.primaryButtonDisabled,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Save profile changes"
-            >
-              <Ionicons name="checkmark-circle-outline" size={18} color={LANDLORD_THEME.onPrimary} />
-              <Text style={acct.primaryButtonText}>
-                {saving ? 'Saving…' : 'Save Changes'}
-              </Text>
-            </Pressable>
+          <View style={styles.field}>
+            <Text style={styles.label}>Mobile number</Text>
+            <TextInput
+              value={phone}
+              onChangeText={(value) => updateDraft({ phone: sanitizePhPhoneInput(value, phone) })}
+              onFocus={() => setFocusedField('phone')}
+              onBlur={() => setFocusedField(null)}
+              placeholder="09XXXXXXXXX"
+              placeholderTextColor={colors.textDisabled}
+              keyboardType="phone-pad"
+              style={[styles.input, focusedField === 'phone' && styles.inputFocused, webInputReset]}
+            />
           </View>
-
-          <Text style={[acct.helperText, { marginTop: 12 }]}>
-            Your account details are private. Only renters viewing your listings
-            see the contact information you publish.
-          </Text>
         </View>
-      </ScrollView>
-    </View>
+      </View>
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {notice ? <Text style={styles.helper}>{notice}</Text> : null}
+
+      <View style={styles.submit}>
+        <PrimaryButton
+          label="Save Changes"
+          onPress={() => void handleSave()}
+          loading={saving}
+          accessibilityLabel="Save profile changes"
+        />
+      </View>
+      <Text style={styles.note}>
+        Landlord verification status is read-only and managed by administrators.
+      </Text>
+    </ScreenContainer>
   );
 }

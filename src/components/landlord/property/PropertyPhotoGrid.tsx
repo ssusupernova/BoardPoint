@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
+import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 
 type Props = {
@@ -18,7 +19,12 @@ export function PropertyPhotoGrid({ photos, onAdd, onRemove, error }: Props) {
       <View style={styles.grid}>
         {photos.map((uri) => (
           <View key={uri} style={styles.thumbWrap}>
-            <Image source={{ uri }} style={styles.thumb} contentFit="cover" transition={150} />
+            <Image
+              source={{ uri: listingPhotoPublicUrl(uri) }}
+              style={styles.thumb}
+              contentFit="cover"
+              transition={150}
+            />
             <Pressable
               onPress={() => onRemove(uri)}
               hitSlop={6}

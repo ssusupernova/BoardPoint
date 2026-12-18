@@ -379,4 +379,14 @@ export const roomDetailsStyles = StyleSheet.create({
     fontWeight: '800',
     color: LANDLORD_THEME.primaryDark,
   },
+  photoRow: {
+    gap: 10,
+    paddingVertical: 2,
+  },
+  photo: {
+    width: 156,
+    height: 112,
+    borderRadius: 14,
+    backgroundColor: LANDLORD_THEME.borderSubtle,
+  },
 });

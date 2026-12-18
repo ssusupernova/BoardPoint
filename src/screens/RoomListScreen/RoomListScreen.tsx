@@ -18,14 +18,17 @@ import {
   roomAvailability,
   useLandlordData,
   useLandlordDataReady,
+  activeOccupantsOf,
+  effectiveRoom,
   type LandlordRoom,
   type RoomAvailability,
   type RoomType,
 } from '@/services/landlordData';
 import { landlordRoomDetails, landlordRoomForm } from '@/routes';
+import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { formatPeso } from '@/utils/currency';
 import { RoomAvailabilityBadge } from '@/components/landlord/property/RoomAvailabilityBadge';
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { roomListStyles as st } from './RoomListScreen.styles';
 
@@ -70,7 +73,8 @@ export default function RoomListScreen() {
     ? params.propertyId[0]
     : params.propertyId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('properties');
+  const tenantsReady = useLandlordDataReady('tenancies');
   const data = useLandlordData();
 
   const [query, setQuery] = useState('');
@@ -81,7 +85,9 @@ export default function RoomListScreen() {
 
   const properties = useMemo(
     () =>
-      toOwnedProperties(data, landlordId),
+      toOwnedProperties(data, landlordId).map(property => ({ ...property,
+        rooms: property.rooms.map(room => effectiveRoom(data, room)),
+      })),
     [data, landlordId]
   );
 
@@ -111,8 +117,9 @@ export default function RoomListScreen() {
   const renderRoomCard = (room: LandlordRoom, propertyName: string) => {
     const availability = roomAvailability(room);
     const occupants =
-      data.tenants.filter((t) => t.roomId === room.id && t.status === 'Active').length;
-    const cover = room.photos[0];
+      tenantsReady ? activeOccupantsOf(data, room.id)
+        .reduce((sum, t) => sum + (t.occupantCount ?? 1), 0) : '—';
+    const cover = listingPhotoPublicUrl(room.photos[0]);
     return (
       <Pressable
         key={room.id}
@@ -158,21 +165,19 @@ export default function RoomListScreen() {
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.inner}>
           {/* Header */}
           <View style={styles.headerRow}>
-            <View style={styles.logoIconContainer}>
-              <Ionicons name="bed" size={22} color={LANDLORD_THEME.onPrimary} />
-            </View>
+            <BackButton fallback="/landlord/properties" />
             <View style={st.headerTextCol}>
               <Text style={styles.brandTitle}>Room Management</Text>
               <Text style={styles.brandSubtitle}>ALL ROOMS BY PROPERTY</Text>
             </View>
-            <Pressable
+            {properties.some(p => p.rooms.length > 0) && <Pressable
               onPress={() => router.push(landlordRoomForm(undefined, presetPropertyId))}
               style={({ pressed }) => [st.headerAction, pressed && st.headerActionPressed]}
               accessibilityRole="button"
@@ -180,7 +185,7 @@ export default function RoomListScreen() {
             >
               <Ionicons name="add" size={16} color={LANDLORD_THEME.onPrimary} />
               <Text style={st.headerActionText}>Add</Text>
-            </Pressable>
+            </Pressable>}
           </View>
 
           {!ready ? (
@@ -350,7 +355,6 @@ export default function RoomListScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="properties" />
     </View>
   );
 }

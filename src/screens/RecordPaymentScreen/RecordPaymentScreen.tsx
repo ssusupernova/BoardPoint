@@ -1,6 +1,7 @@
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { PaymentStatusBadge } from '@/components/landlord/payment/PaymentStatusBadge';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { DateField } from '@/components/renter/DateField/DateField';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { landlordPaymentDetails } from '@/routes';
 import {
@@ -15,12 +16,14 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, formatShortDate, parseISODate, toISODate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert } from '@/utils/alert';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -34,9 +37,9 @@ import { billStyles } from '../../styles/landlord/bills.styles';
 import { paymentStyles as pay } from '../../styles/landlord/payments.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
 
-function parseAmount(raw: string): number {
-  return Number(raw.replace(/[₱,\s]/g, ''));
-}
+import { moneyEdit, parseMoney as parseAmount } from '@/utils/numeric';
+
+const PAYMENT_METHOD_OPTIONS = PAYMENT_METHODS.map((value) => ({ label: value, value }));
 
 export default function RecordPaymentScreen() {
   const insets = useSafeAreaInsets();
@@ -44,7 +47,7 @@ export default function RecordPaymentScreen() {
   const params = useLocalSearchParams<{ billId?: string }>();
   const paramBillId = typeof params.billId === 'string' ? params.billId : undefined;
   const data = useLandlordData();
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('rent');
 
   const records = useMemo(() => toPaymentRecords(data), [data]);
   const openRecords = useMemo(
@@ -166,24 +169,14 @@ export default function RecordPaymentScreen() {
       >
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.inner}>
             {/* Header */}
             <View style={billStyles.headerRow}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  billStyles.headerBackBtn,
-                  pressed && billStyles.headerBackBtnPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/bills" />
 
               <View style={billStyles.headerTextCol}>
                 <Text style={styles.brandTitle}>Record Payment</Text>
@@ -284,7 +277,7 @@ export default function RecordPaymentScreen() {
 
                 <View style={pay.actionStack}>
                   <Pressable
-                    onPress={() => router.back()}
+                    onPress={() => goBackOr('/landlord/bills')}
                     style={({ pressed }) => [
                       form.secondaryButton,
                       pressed && form.secondaryButtonPressed,
@@ -354,7 +347,7 @@ export default function RecordPaymentScreen() {
                         <TextInput
                           style={form.input}
                           value={amountStr}
-                          onChangeText={setAmountStr}
+                          onChangeText={text => { if (moneyEdit(text)) setAmountStr(text); }}
                           keyboardType="decimal-pad"
                           placeholder="0.00"
                           placeholderTextColor={LANDLORD_THEME.textMuted}
@@ -375,45 +368,22 @@ export default function RecordPaymentScreen() {
                     </View>
 
                     <View style={form.formGroup}>
-                      <Text style={form.fieldLabel}>Payment date</Text>
-                      <View style={form.field}>
-                        <TextInput
-                          style={form.input}
-                          value={dateStr}
-                          onChangeText={setDateStr}
-                          placeholder="YYYY-MM-DD"
-                          placeholderTextColor={LANDLORD_THEME.textMuted}
-                          maxLength={10}
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          accessibilityLabel="Payment date"
-                        />
-                      </View>
-                      <View style={pay.quickRow}>
-                        <Pressable
-                          onPress={() => setDateStr(toISODate(new Date()))}
-                          style={pay.quickChip}
-                          accessibilityRole="button"
-                        >
-                          <Text style={pay.quickChipText}>
-                            Today · {formatShortDate(toISODate(new Date()))}
-                          </Text>
-                        </Pressable>
-                      </View>
+                      <DateField
+                        label="Payment date"
+                        value={dateStr}
+                        onChange={setDateStr}
+                        showActions
+                      />
                     </View>
 
                     <View style={form.formGroup}>
-                      <Text style={form.fieldLabel}>Payment method</Text>
-                      <View style={pay.chipsRow}>
-                        {PAYMENT_METHODS.map((option) => (
-                          <FilterChip
-                            key={option}
-                            label={option}
-                            active={method === option}
-                            onPress={() => setMethod(option)}
-                          />
-                        ))}
-                      </View>
+                      <CompactSelectField
+                        label="Payment method"
+                        value={method}
+                        options={PAYMENT_METHOD_OPTIONS}
+                        onSelect={(value) => setMethod(value as PaymentMethod)}
+                        fullWidth
+                      />
                     </View>
 
                     <View style={form.formGroup}>
@@ -462,7 +432,7 @@ export default function RecordPaymentScreen() {
                   <View style={pay.reviewRow}>
                     <Text style={pay.reviewLabel}>Amount receiving</Text>
                     <Text style={pay.reviewValueStrong}>
-                      {formatPeso(amountValid ? amountValue : 0)}
+                      {amountValid ? formatPeso(amountValue) : '—'}
                     </Text>
                   </View>
                   <View style={pay.reviewRow}>
@@ -505,7 +475,7 @@ export default function RecordPaymentScreen() {
                     )}
                   </Pressable>
                   <Pressable
-                    onPress={() => router.back()}
+                    onPress={() => goBackOr('/landlord/bills')}
                     disabled={sending}
                     style={({ pressed }) => [
                       form.secondaryButton,

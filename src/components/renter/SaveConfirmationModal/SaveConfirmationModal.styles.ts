@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
-import { colors, spacing, radii, fonts } from '@/theme';
+import { colors, spacing, radii, fonts, shadows } from '@/theme';
 
 export const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(66, 43, 31, 0.45)',
+    backgroundColor: 'rgba(74, 52, 37, 0.40)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
@@ -12,12 +12,13 @@ export const styles = StyleSheet.create({
   card: {
     width: 340,
     maxWidth: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
+    backgroundColor: colors.glassStrong,
+    borderRadius: radii.xxl,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.glassBorder,
     padding: spacing.xl,
     alignItems: 'center',
+    ...shadows.floating,
   },
   iconCircle: {
     width: 62,
@@ -28,7 +29,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.semibold,
     fontSize: 20,
     color: colors.textPrimary,
     marginTop: spacing.md,

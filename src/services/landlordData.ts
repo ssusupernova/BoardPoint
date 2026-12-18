@@ -1,53 +1,26 @@
-/**
- * BoardPoint landlord data store.
- *
- * Single source of truth for the landlord's properties, rooms, tenants, rent
- * bills, activity feed and notifications. Records are persisted on-device
- * (SecureStore / localStorage) through a tiny observable store and every
- * count, list and money total rendered by the landlord screens is derived
- * from these records — nothing is hardcoded in the UI.
- *
- * `SEED` is the starter dataset that replaces the arrays previously copied
- * into each screen. Clear it (or point hydration at a backend) and every
- * landlord screen falls back to its empty state.
- *
- * When a real backend lands:
- * 1. Create a client (e.g. `lib/supabase.ts`).
- * 2. Replace `hydrateLandlordData` with a fetch and each mutation with a
- *    write; the exported hooks keep their signatures.
- */
-
-import { renterMockRooms } from '@/data/renter';
-import { pushNotification } from '@/services/notifications';
+import { supabase } from '@/backend/config/supabase';
+import { getAuthState, onAccountChange, useAuthSession } from '@/services/auth';
+import { databaseNumber as numberValue, parseCount, parseMoney } from '@/utils/numeric';
+import { bookingError, loadOwnerRequests, decideOwnerRequest, loadRequestNotices, readRequestNotices } from './ownerRequests';
 import {
-  inferNotificationKind,
   isNotificationKindEnabled,
   type LandlordNotificationKind,
   type LandlordNotificationLink,
 } from '@/services/landlordNotifications';
-import { mirrorRentalRequest } from '@/services/rentalRequests';
-import { storageGet, storageSet } from '@/services/storage';
-import { DEFAULT_MAP_POINT } from '@/services/geocode';
+import {
+  createPropertyRecord,
+  createRoomRecord,
+  deleteRoomRecord,
+  listLandlordProperties,
+  setListingStatusRecord,
+  updatePropertyRecord,
+  updateRoomRecord
+} from '@/services/landlordProperties';
+import { assertLandlordWriteAccess } from '@/services/landlordVerification';
 import { formatPeso } from '@/utils/currency';
-import { formatDisplayDate, formatShortDate, parseISODate, toISODate, MONTH_ABBRS } from '@/utils/date';
+import { formatShortDate, manilaDate, MONTH_ABBRS, parseISODate, toISODate } from '@/utils/date';
 import * as Crypto from 'expo-crypto';
-import { useMemo, useSyncExternalStore } from 'react';
-
-const STORAGE_KEY = 'landlord.data';
-
-/** ISO date N days before today — keeps seed payment records in the past. */
-function daysAgo(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return toISODate(date);
-}
-
-/** ISO date N days from now — keeps seed due dates in the future. */
-function daysFromNow(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return toISODate(date);
-}
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 /** "15 Oct – 14 Nov" billing period label for a due date. */
 function periodFor(dueDate: string): string {
@@ -57,20 +30,12 @@ function periodFor(dueDate: string): string {
   return `${formatShortDate(dueDate)} – ${formatShortDate(toISODate(end))}`;
 }
 
-/** ISO datetime N days ago at a fixed clock time. */
-function daysAgoAt(days: number, hour: number, minute: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  date.setHours(hour, minute, 0, 0);
-  return date.toISOString();
-}
-
 export type BillStatus = 'Paid' | 'Due' | 'Overdue' | 'Upcoming';
 export type ActivityKind = 'payment' | 'inquiry' | 'tenant' | 'availability' | 'request';
 export type LeaseStatus = 'Renewal' | 'Active';
 
 /** Lifecycle of a renter's request for a room. */
-export type RentalRequestStatus = 'Pending' | 'Approved' | 'Declined';
+export type RentalRequestStatus = 'Pending' | 'Approved' | 'Declined' | 'Withdrawn';
 
 /**
  * Lifecycle of a renter's registration with a landlord/property. A
@@ -185,17 +150,17 @@ export interface LandlordRoom {
   description: string;
   furnishings: string[];
   photos: string[];
+  /** Display privacy derived from the room type; mirrors the hosted schema. */
+  privacy?: 'Private' | 'Shared';
   /** Primary tenant link (legacy); full occupant list derives from tenants. */
   tenantId?: string;
 }
 
 export interface LandlordProperty {
   id: string;
-  /**
-   * Authoring landlord. Records without it (starter data) are visible to any
-   * signed-in landlord; once set, only that landlord may view or modify it.
-   */
-  landlordId?: string;
+  createdAt: string | null;
+  landlordId: string;
+  moderationStatus?: string | null;
   name: string;
   description: string;
   address: string;
@@ -219,7 +184,11 @@ export interface LandlordProperty {
 }
 
 export interface LandlordTenant {
+  occupantCount?: number;
+  /** Internal tenancy record id (matches the `tenancies.id` primary key). */
   id: string;
+  /** Auth profile id of the renter attached to this tenancy. */
+  renterId?: string;
   fullName: string;
   /** Contact details are only surfaced to the landlord who owns the property. */
   email?: string;
@@ -251,6 +220,10 @@ export interface TenantMessage {
 }
 
 export interface RentBill {
+  createdAt?: string;
+  updatedAt?: string;
+  periodStart?: string;
+  periodEnd?: string;
   id: string;
   tenantId: string;
   propertyId: string;
@@ -262,6 +235,7 @@ export interface RentBill {
   /** ISO date the bill was settled (cleared); undefined while a balance remains. */
   paidAt?: string;
   kind?: 'rent' | 'expense';
+  billType?: 'rent' | 'utility' | 'other';
   /** Description for shared-expense bills (e.g. "Electricity share"). */
   note?: string;
 }
@@ -463,6 +437,10 @@ export interface NotificationRecord {
  * the landlord reviews the authoritative amount.
  */
 export interface RentalRequest {
+  message: string;
+  moveInDate: string | null;
+  proposedRent: number | null;
+  occupantCount: number | null;
   id: string;
   renterId: string;
   renterName: string;
@@ -498,6 +476,8 @@ export interface Registration {
 }
 
 export interface LandlordData {
+  pendingPayments: PaymentEntry[];
+  incompleteRentHistory?: boolean;
   properties: LandlordProperty[];
   tenants: LandlordTenant[];
   bills: RentBill[];
@@ -510,414 +490,817 @@ export interface LandlordData {
   statements: TenantStatement[];
 }
 
-type SeedRoom = Partial<LandlordRoom> & { id: string };
-type SeedProperty = Partial<Omit<LandlordProperty, 'rooms'>> & {
-  id: string;
-  rooms: SeedRoom[];
-};
-type SeedData = Omit<LandlordData, 'properties'> & { properties: SeedProperty[] };
-
-function seedData(): SeedData {
-  // Due dates are anchored to today so the starter data always reads as a
-  // live rental book: rent due soon, a couple of renewals on the horizon.
-  const dueThisCycle = daysFromNow(4);
-  const dueNextCycle = daysFromNow(7);
-  const dueLateCycle = daysFromNow(9);
-  const periodThisCycle = periodFor(dueThisCycle);
-  const periodNextCycle = periodFor(dueNextCycle);
-  const periodLateCycle = periodFor(dueLateCycle);
-  const renewalDue = daysFromNow(20);
-
+function emptyData(): LandlordData {
   return {
-    properties: [
-      {
-        id: 'prop-1',
-        name: 'Casa Dela Cruz',
-        description:
-          'A quiet four-room boarding house a short walk from the city plaza. Rooms are spacious, well ventilated, and come with individual outlets and study desks.',
-        address: 'Sta. Cruz, Dapitan City',
-        region: 'Region IX (Zamboanga Peninsula)',
-        city: 'Dapitan City',
-        barangay: 'Sta. Cruz',
-        latitude: 9.3078,
-        longitude: 123.3069,
-        mapLocationSet: true,
-        photos: [],
-        amenities: ['Wi-Fi', 'Kitchen', 'Common Areas'],
-        houseRules:
-          'Quiet hours from 10:00 PM to 6:00 AM. No smoking inside the rooms. Guests must be registered at the front desk. Water and electricity are shared and billed monthly.',
-        contactName: 'Ricardo Dela Cruz',
-        contactPhone: '+63 917 555 0142',
-        contactEmail: 'casa.delacruz@boardpoint.ph',
-        listingStatus: 'Published',
-        rooms: [
-          { id: 'p1-r1', label: 'Room 1', rent: 2500, status: 'Occupied', tenantId: 'ten-1' },
-          { id: 'p1-r2', label: 'Room 2', rent: 2500, status: 'Occupied', tenantId: 'ten-2' },
-          { id: 'p1-r3', label: 'Room 3', rent: 2500, status: 'Occupied', tenantId: 'ten-3' },
-          { id: 'p1-r4', label: 'Room 4', rent: 2500, status: 'Available' },
-        ],
-      },
-      {
-        id: 'prop-2',
-        name: 'City Garden Rooms',
-        address: 'Sta. Cruz, Dapitan City',
-        rooms: [
-          { id: 'p2-r1', label: 'Room 1', rent: 3200, status: 'Occupied', tenantId: 'ten-4' },
-          { id: 'p2-r2', label: 'Room 2', rent: 3200, status: 'Occupied', tenantId: 'ten-5' },
-          { id: 'p2-r3', label: 'Room 3', rent: 3200, status: 'Occupied', tenantId: 'ten-6' },
-          { id: 'p2-r4', label: 'Room 4', rent: 3200, status: 'Occupied', tenantId: 'ten-7' },
-          { id: 'p2-r5', label: 'Room 5', rent: 3200, status: 'Available' },
-        ],
-      },
-      {
-        id: 'prop-3',
-        name: 'North Haven Boarding House',
-        description:
-          'Modern rooms with shared garden and lanai. Ideal for students and young professionals who want a central location with secure parking.',
-        address: 'Tambak, Dapitan City',
-        region: 'Region IX (Zamboanga Peninsula)',
-        city: 'Dapitan City',
-        barangay: 'Tambak',
-        latitude: 9.3295,
-        longitude: 123.2871,
-        mapLocationSet: true,
-        photos: [],
-        amenities: ['Parking', 'Laundry Area', 'Common Areas'],
-        houseRules:
-          'Rent is due on or before the 5th of each month. Report leaks and electrical issues immediately. Do not modify room fixtures without approval.',
-        contactName: 'North Haven Management',
-        contactPhone: '+63 995 441 2098',
-        contactEmail: 'northhaven@boardpoint.ph',
-        listingStatus: 'Published',
-        rooms: [
-          { id: 'p3-r1', label: 'Room 1', rent: 2800, status: 'Occupied', tenantId: 'ten-8' },
-          { id: 'p3-r2', label: 'Room 2', rent: 2800, status: 'Occupied', tenantId: 'ten-9' },
-          { id: 'p3-r3', label: 'Room 3', rent: 2800, status: 'Occupied', tenantId: 'ten-10' },
-          { id: 'p3-r4', label: 'Room 4', rent: 2800, status: 'Occupied', tenantId: 'ten-11' },
-          { id: 'p3-r5', label: 'Room 5', rent: 2800, status: 'Occupied', tenantId: 'ten-12' },
-          { id: 'p3-r6', label: 'Room 6', rent: 2800, status: 'Available' },
-        ],
-      },
-      {
-        id: 'prop-4',
-        name: 'Sunrise Village House',
-        address: 'Poblacion, Dapitan City',
-        rooms: [
-          { id: 'p4-r1', label: 'Family Room', rent: 4800, status: 'Available' },
-          { id: 'p4-r2', label: 'Twin Room', rent: 4200, status: 'Available' },
-        ],
-      },
-      {
-        id: 'prop-5',
-        name: 'Palm Condo Residences',
-        address: 'San Roque, Dapitan City',
-        rooms: [
-          { id: 'p5-r1', label: 'Studio', rent: 5500, status: 'Available' },
-          { id: 'p5-r2', label: 'One-Bedroom', rent: 6000, status: 'Available' },
-        ],
-      },
-      {
-        id: 'prop-6',
-        name: 'Dahlia Apartments',
-        address: 'Providencia, Dapitan City',
-        rooms: [
-          { id: 'p6-r1', label: 'Studio', rent: 4500, status: 'Available' },
-          { id: 'p6-r2', label: 'Loft', rent: 5200, status: 'Available' },
-        ],
-      },
-    ],
-    tenants: [
-      { id: 'ten-1', fullName: 'Juan Dela Cruz', propertyId: 'prop-1', roomId: 'p1-r1', monthlyRent: 2500, leaseStart: daysFromNow(-345), leaseEnd: renewalDue, status: 'Active' },
-      { id: 'ten-2', fullName: 'Carlo Mendoza', propertyId: 'prop-1', roomId: 'p1-r2', monthlyRent: 2500, leaseStart: daysFromNow(-269), leaseEnd: daysFromNow(96), status: 'Active' },
-      { id: 'ten-3', fullName: 'Elena Soriano', propertyId: 'prop-1', roomId: 'p1-r3', monthlyRent: 2500, status: 'Active' },
-      { id: 'ten-4', fullName: 'Ana Valenzuela', propertyId: 'prop-2', roomId: 'p2-r1', monthlyRent: 3200, leaseStart: daysFromNow(-183), leaseEnd: daysFromNow(182), status: 'Active' },
-      { id: 'ten-5', fullName: 'Marco Diaz', propertyId: 'prop-2', roomId: 'p2-r2', monthlyRent: 3200, status: 'Active' },
-      { id: 'ten-6', fullName: 'Sarah Lim', propertyId: 'prop-2', roomId: 'p2-r3', monthlyRent: 3200, status: 'Active' },
-      { id: 'ten-7', fullName: 'Patricia Tan', propertyId: 'prop-2', roomId: 'p2-r4', monthlyRent: 3200, status: 'Active' },
-      { id: 'ten-8', fullName: 'Alex Reyes', propertyId: 'prop-3', roomId: 'p3-r1', monthlyRent: 2800, leaseStart: daysFromNow(-225), leaseEnd: daysFromNow(140), status: 'Active' },
-      { id: 'ten-9', fullName: 'Bea Gomez', propertyId: 'prop-3', roomId: 'p3-r2', monthlyRent: 2800, status: 'Active' },
-      { id: 'ten-10', fullName: 'Christian Cruz', propertyId: 'prop-3', roomId: 'p3-r3', monthlyRent: 2800, status: 'Active' },
-      { id: 'ten-11', fullName: 'Danielle Ramos', propertyId: 'prop-3', roomId: 'p3-r4', monthlyRent: 2800, status: 'Active' },
-      { id: 'ten-12', fullName: 'Francis Santos', propertyId: 'prop-3', roomId: 'p3-r5', monthlyRent: 2800, status: 'Active' },
-    ],
-    bills: [
-      { id: 'bill-1', tenantId: 'ten-3', propertyId: 'prop-1', roomId: 'p1-r3', amount: 2500, dueDate: dueThisCycle, period: periodThisCycle },
-      { id: 'bill-2', tenantId: 'ten-7', propertyId: 'prop-2', roomId: 'p2-r4', amount: 3200, dueDate: dueThisCycle, period: periodThisCycle },
-      { id: 'bill-3', tenantId: 'ten-12', propertyId: 'prop-3', roomId: 'p3-r5', amount: 2800, dueDate: dueThisCycle, period: periodThisCycle },
-      { id: 'bill-4', tenantId: 'ten-1', propertyId: 'prop-1', roomId: 'p1-r1', amount: 2500, dueDate: dueThisCycle, period: periodThisCycle, paidAt: daysAgo(3) },
-      { id: 'bill-5', tenantId: 'ten-2', propertyId: 'prop-1', roomId: 'p1-r2', amount: 2500, dueDate: dueThisCycle, period: periodThisCycle, paidAt: daysAgo(1) },
-      { id: 'bill-6', tenantId: 'ten-4', propertyId: 'prop-2', roomId: 'p2-r1', amount: 3200, dueDate: dueNextCycle, period: periodNextCycle, paidAt: daysAgo(5) },
-      { id: 'bill-7', tenantId: 'ten-5', propertyId: 'prop-2', roomId: 'p2-r2', amount: 3200, dueDate: dueNextCycle, period: periodNextCycle, paidAt: daysAgo(2) },
-      { id: 'bill-8', tenantId: 'ten-8', propertyId: 'prop-3', roomId: 'p3-r1', amount: 2800, dueDate: dueLateCycle, period: periodLateCycle, paidAt: daysAgo(4) },
-    ],
-    payments: [
-      { id: 'pay-seed-1', billId: 'bill-4', tenantId: 'ten-1', propertyId: 'prop-1', roomId: 'p1-r1', amount: 2500, paidAt: daysAgo(3), method: 'Cash', createdAt: daysAgoAt(3, 11, 30) },
-      { id: 'pay-seed-2', billId: 'bill-5', tenantId: 'ten-2', propertyId: 'prop-1', roomId: 'p1-r2', amount: 2500, paidAt: daysAgo(1), method: 'E-wallet', reference: 'GCash 9174562810', createdAt: daysAgoAt(1, 16, 40) },
-      { id: 'pay-seed-3', billId: 'bill-6', tenantId: 'ten-4', propertyId: 'prop-2', roomId: 'p2-r1', amount: 3200, paidAt: daysAgo(5), method: 'Bank Transfer', reference: 'BPI Ref 2P0B6D20-1842', createdAt: daysAgoAt(5, 10, 5) },
-      { id: 'pay-seed-4', billId: 'bill-7', tenantId: 'ten-5', propertyId: 'prop-2', roomId: 'p2-r2', amount: 3200, paidAt: daysAgo(2), method: 'Cash', createdAt: daysAgoAt(2, 14, 15) },
-      { id: 'pay-seed-5', billId: 'bill-8', tenantId: 'ten-8', propertyId: 'prop-3', roomId: 'p3-r1', amount: 2800, paidAt: daysAgo(4), method: 'E-wallet', reference: 'GCash 9051120044', createdAt: daysAgoAt(4, 15, 30) },
-    ],
-    activities: [
-      { id: 'act-1', kind: 'inquiry', title: 'New inquiry', detail: 'Casa Dela Cruz · Room 4 — a renter asked about availability', at: daysAgoAt(1, 9, 5) },
-      { id: 'act-2', kind: 'payment', title: 'Payment recorded', detail: '₱2,500 from Carlo Mendoza · Casa Dela Cruz · Room 2', at: daysAgoAt(1, 16, 40) },
-      { id: 'act-3', kind: 'availability', title: 'Room became available', detail: 'City Garden Rooms · Room 5 is open for rent', at: daysAgoAt(2, 10, 20) },
-      { id: 'act-4', kind: 'payment', title: 'Payment recorded', detail: '₱3,200 from Marco Diaz · City Garden Rooms · Room 2', at: daysAgoAt(2, 14, 15) },
-      { id: 'act-5', kind: 'payment', title: 'Payment recorded', detail: '₱2,500 from Juan Dela Cruz · Casa Dela Cruz · Room 1', at: daysAgoAt(3, 11, 30) },
-      { id: 'act-6', kind: 'tenant', title: 'Tenant added', detail: 'Francis Santos moved into North Haven Boarding House · Room 5', at: daysAgoAt(4, 8, 45) },
-    ],
-    notifications: [
-      { id: 'noti-1', kind: 'rent', link: { kind: 'bills' }, title: `Rent due ${formatShortDate(dueThisCycle)}`, detail: `3 tenants have rent due on ${formatDisplayDate(dueThisCycle)}.`, at: daysAgoAt(1, 8, 0), read: false },
-      { id: 'noti-2', kind: 'inquiry', link: { kind: 'property', propertyId: 'prop-1' }, title: 'New inquiry for Room 4', detail: 'Casa Dela Cruz — a renter asked about availability.', at: daysAgoAt(1, 9, 5), read: false },
-      { id: 'noti-3', kind: 'request', link: { kind: 'tenant', tenantId: 'ten-1' }, title: `Lease renewal due ${formatDisplayDate(renewalDue)}`, detail: 'Juan Dela Cruz · Casa Dela Cruz · Room 1.', at: daysAgoAt(2, 18, 30), read: false },
-      { id: 'noti-4', kind: 'payment', link: { kind: 'payments' }, title: 'Payment received', detail: '₱2,500 from Carlo Mendoza was recorded.', at: daysAgoAt(1, 16, 41), read: true },
-    ],
+    properties: [],
+    tenants: [],
+    bills: [],
+    payments: [],
+    pendingPayments: [],
+    activities: [],
+    notifications: [],
     requests: [],
     registrations: [],
-    sharedExpenses: [
-      {
-        id: 'exp-seed-1',
-        propertyId: 'prop-2',
-        category: 'Electricity',
-        description: 'Meralco statement for the common areas and corridor lights.',
-        periodStart: toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-        periodEnd: toISODate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)),
-        amount: 3000,
-        billDate: daysAgo(6),
-        dueDate: daysFromNow(5),
-        allocationMethod: 'equal',
-        tenantIds: ['ten-4', 'ten-5', 'ten-6', 'ten-7'],
-        allocations: [
-          { tenantId: 'ten-4', amount: 750 },
-          { tenantId: 'ten-5', amount: 750 },
-          { tenantId: 'ten-6', amount: 750 },
-          { tenantId: 'ten-7', amount: 750 },
-        ],
-        createdAt: daysAgoAt(6, 9, 15),
-      },
-      {
-        id: 'exp-seed-2',
-        propertyId: 'prop-2',
-        category: 'Water',
-        description: 'Shared water bill for October.',
-        periodStart: toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-        periodEnd: toISODate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)),
-        amount: 1200,
-        billDate: daysAgo(6),
-        dueDate: daysFromNow(5),
-        allocationMethod: 'equal',
-        tenantIds: ['ten-4', 'ten-5', 'ten-6', 'ten-7'],
-        allocations: [
-          { tenantId: 'ten-4', amount: 300 },
-          { tenantId: 'ten-5', amount: 300 },
-          { tenantId: 'ten-6', amount: 300 },
-          { tenantId: 'ten-7', amount: 300 },
-        ],
-        createdAt: daysAgoAt(6, 9, 20),
-      },
-      {
-        id: 'exp-seed-3',
-        propertyId: 'prop-1',
-        category: 'Internet',
-        description: 'Fiber plan split across the three occupied rooms.',
-        periodStart: toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-        periodEnd: toISODate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)),
-        amount: 800,
-        billDate: daysAgo(4),
-        dueDate: daysFromNow(5),
-        allocationMethod: 'equal',
-        tenantIds: ['ten-1', 'ten-2', 'ten-3'],
-        allocations: [
-          { tenantId: 'ten-1', amount: 266.7 },
-          { tenantId: 'ten-2', amount: 266.7 },
-          { tenantId: 'ten-3', amount: 266.6 },
-        ],
-        createdAt: daysAgoAt(4, 10, 5),
-      },
-    ],
+    sharedExpenses: [],
     statements: [],
   };
 }
 
-function cloneSeed(): LandlordData {
-  return normalizeData(JSON.parse(JSON.stringify(seedData())));
-}
-
-/** Fill in fields missing on rooms from older caches or the starter seed. */
-function normalizeRoom(raw: Partial<LandlordRoom> & { id: string }): LandlordRoom {
-  const availability: RoomAvailability =
-    raw.availability ??
-    (raw.status === 'Occupied' || raw.tenantId ? 'Occupied' : 'Available');
-  return {
-    id: raw.id,
-    label: raw.label ?? 'Room',
-    rent: raw.rent ?? 0,
-    status: availability === 'Occupied' ? 'Occupied' : 'Available',
-    availability,
-    roomType: raw.roomType ?? 'Private Room',
-    maxCapacity: raw.maxCapacity ?? 1,
-    description: raw.description ?? '',
-    furnishings: Array.isArray(raw.furnishings) ? raw.furnishings : [],
-    photos: Array.isArray(raw.photos) ? raw.photos : [],
-    tenantId: raw.tenantId,
-  };
-}
-
-/** Fill in fields missing from caches written before the property rework. */
-function normalizeProperty(
-  raw: Partial<Omit<LandlordProperty, 'rooms'>> & { id: string; rooms?: SeedRoom[] }
-): LandlordProperty {
-  const photos = Array.isArray(raw.photos)
-    ? raw.photos.filter((uri): uri is string => typeof uri === 'string')
-    : raw.imageUri
-      ? [raw.imageUri]
-      : [];
-  return {
-    id: raw.id,
-    landlordId: raw.landlordId,
-    name: raw.name ?? '',
-    description: raw.description ?? '',
-    address: raw.address ?? '',
-    region: raw.region ?? '',
-    city: raw.city ?? '',
-    barangay: raw.barangay ?? '',
-    latitude: typeof raw.latitude === 'number' ? raw.latitude : DEFAULT_MAP_POINT.latitude,
-    longitude: typeof raw.longitude === 'number' ? raw.longitude : DEFAULT_MAP_POINT.longitude,
-    mapLocationSet: raw.mapLocationSet ?? false,
-    photos,
-    amenities: Array.isArray(raw.amenities) ? raw.amenities : [],
-    houseRules: raw.houseRules ?? '',
-    contactName: raw.contactName ?? '',
-    contactPhone: raw.contactPhone ?? '',
-    contactEmail: raw.contactEmail ?? '',
-    listingStatus: raw.listingStatus ?? 'Published',
-    imageUri: photos[0] ?? raw.imageUri,
-    rooms: Array.isArray(raw.rooms)
-      ? raw.rooms
-        .filter((room): room is LandlordRoom & { id: string } => Boolean(room?.id))
-        .map(normalizeRoom)
-      : [],
-  };
-}
-
-/** Fill in fields missing on tenants from older caches or the starter seed. */
-function normalizeTenant(raw: Partial<LandlordTenant> & { id: string }): LandlordTenant {
-  const status: TenantStatus = raw.status ?? 'Active';
-  return {
-    id: raw.id,
-    fullName: raw.fullName ?? 'Tenant',
-    email: raw.email,
-    phone: raw.phone,
-    photoUri: raw.photoUri,
-    propertyId: raw.propertyId ?? '',
-    roomId: raw.roomId,
-    monthlyRent: raw.monthlyRent ?? 0,
-    leaseStart: raw.leaseStart,
-    leaseEnd: raw.leaseEnd,
-    moveInAt: raw.moveInAt,
-    moveOutAt: raw.moveOutAt,
-    deposit: raw.deposit,
-    notes: raw.notes,
-    status,
-    messages: Array.isArray(raw.messages) ? raw.messages : [],
-  };
-}
-
-function normalizeData(
-  parsed: Partial<Omit<LandlordData, 'properties'>> & { properties?: SeedProperty[] }
-): LandlordData {
-  return {
-    properties: Array.isArray(parsed.properties)
-      ? parsed.properties
-        .filter((property): property is SeedProperty & { id: string } => Boolean(property?.id))
-        .map(normalizeProperty)
-      : [],
-    tenants: Array.isArray(parsed.tenants)
-      ? parsed.tenants
-        .filter((tenant): tenant is LandlordTenant & { id: string } => Boolean(tenant?.id))
-        .map(normalizeTenant)
-      : [],
-    bills: Array.isArray(parsed.bills) ? parsed.bills : [],
-    payments: Array.isArray(parsed.payments) ? parsed.payments : [],
-    activities: Array.isArray(parsed.activities) ? parsed.activities : [],
-    notifications: Array.isArray(parsed.notifications)
-      ? (parsed.notifications as NotificationRecord[]).map((item) =>
-        item && typeof item.title === 'string'
-          ? { ...item, kind: item.kind ?? inferNotificationKind(item.title, item.detail ?? '') }
-          : item
-      )
-      : [],
-    requests: Array.isArray(parsed.requests) ? parsed.requests : [],
-    registrations: Array.isArray(parsed.registrations) ? parsed.registrations : [],
-    sharedExpenses: Array.isArray(parsed.sharedExpenses) ? parsed.sharedExpenses : [],
-    statements: Array.isArray(parsed.statements) ? parsed.statements : [],
-  };
-}
-
-let state: LandlordData = cloneSeed();
 const listeners = new Set<() => void>();
+let activeLandlordId: string | null = null;
+let hydrationRevision = 0;
+let state = emptyData();
+type Domain = 'properties' | 'tenancies' | 'rent' | 'financial' | 'requests' | 'notifications';
+type DomainStatus = 'loading' | 'ready' | { error: string };
+let domains: Partial<Record<Domain, DomainStatus>> = {};
+let saving = false;
+let propertyVersion = 0;
+let writeVersion = 0;
 
-function emit(): void {
-  for (const listener of listeners) listener();
+onAccountChange(() => {
+  activeLandlordId = null;
+  hydrationRevision++;
+  state = emptyData();
+  domains = {};
+  saving = false;
+  emit();
+});
+
+function ownerId() {
+  const user = getAuthState().session?.user;
+  if (!user || user.role !== 'landlord' || user.id !== activeLandlordId) throw new PropertyNotAuthorizedError();
+  assertLandlordWriteAccess(user.id);
+  return user.id;
 }
 
-function setState(next: LandlordData): void {
+async function hydrateLandlordData(id: string, force = false) {
+  if (getAuthState().session?.user.id !== id || saving || (!force && activeLandlordId === id)) return;
+  const revision = ++hydrationRevision;
+  const version = propertyVersion;
+  const writes = writeVersion;
+  activeLandlordId = id;
+  const current = () => revision === hydrationRevision && activeLandlordId === id;
+  const load = async (domain: Domain, fetch: () => Promise<Partial<LandlordData>>) => {
+    if (domains[domain] !== 'ready') domains = { ...domains, [domain]: 'loading' };
+    emit();
+    try {
+      const patch = await fetch();
+      if (!current()) return;
+      if ((domain === 'financial' || domain === 'rent' || domain === 'tenancies') && writes !== writeVersion) return;
+      if (domain !== 'properties' || version === propertyVersion) state = { ...state, ...patch };
+      domains = { ...domains, [domain]: 'ready' };
+    } catch (cause) {
+      if (!current()) return;
+      const message = cause instanceof Error ? cause.message : `Could not load ${domain}.`;
+      domains = { ...domains, [domain]: { error: message } };
+    }
+    emit();
+  };
+  const properties = load('properties', async () => ({ properties: await listLandlordProperties(id) }));
+  const tenants = load('tenancies', async () => ({ tenants: await loadTenants(id) }));
+  const notices = load('notifications', async () => {
+    const remote = await loadRequestNotices(id);
+    return { notifications: [...remote, ...state.notifications.filter(n => n.link?.kind !== 'request')] };
+  });
+  await properties;
+  if (!current() || domains.properties !== 'ready') return;
+  const requests = load('requests', async () => ({ requests: await loadOwnerRequests(state.properties, id) }));
+  await tenants;
+  if (!current() || domains.tenancies !== 'ready') return;
+  await load('rent', () => loadRent(state.properties, state.tenants));
+  if (!current() || domains.rent !== 'ready' || writes !== writeVersion) return;
+  await Promise.all([requests, notices, load('financial', () => loadExpensesAndStatements(state.properties, state.tenants, state.bills))]);
+}
+
+const getDomains = () => domains;
+export function useDomainStatus(domain: Domain) {
+  const status = useSyncExternalStore(subscribeLandlord, getDomains, getDomains);
+  const result = status[domain];
+  return typeof result === 'object' ? 'error' : result ?? 'loading';
+}
+export function useLandlordDataReady(domain: Domain = 'financial') {
+  const status = useSyncExternalStore(subscribeLandlord, getDomains, getDomains);
+  return status[domain] === 'ready' && (domain === 'notifications' || status.properties === 'ready') &&
+    (domain !== 'rent' && domain !== 'financial' || status.tenancies === 'ready') &&
+    (domain !== 'financial' || status.rent === 'ready');
+}
+
+export function useLandlordDataError(enabled: boolean, scope: Domain | 'all' | 'account' = 'financial') {
+  const { session } = useAuthSession();
+  const id = session?.user.role === 'landlord' ? session.user.id : null;
+  const status = useSyncExternalStore(subscribeLandlord, getDomains, getDomains);
+  useEffect(() => {
+    if (enabled && id) void hydrateLandlordData(id);
+  }, [id, enabled]);
+  if (!enabled || scope === 'account') return null;
+  const relevant: Domain[] = scope === 'all' ? ['properties','tenancies','rent','requests','notifications']
+    : scope === 'notifications' ? ['notifications'] : scope === 'financial' ? ['properties','tenancies','rent','financial']
+    : scope === 'rent' ? ['properties','tenancies','rent'] : ['properties', scope];
+  for (const key of relevant) {
+    const result = status[key];
+    if (typeof result === 'object') return result.error;
+  }
+  return null;
+}
+
+export async function retryLandlordWorkspace(enabled: boolean) {
+  const user = getAuthState().session?.user;
+  if (enabled && user?.role === 'landlord') await hydrateLandlordData(user.id, true);
+}
+
+function commitRelationalState(next: LandlordData, id: string) {
+  if (id !== ownerId()) throw new PropertyNotAuthorizedError();
+  propertyVersion++;
   state = next;
   emit();
 }
 
+/** Hold one edit until the relational write succeeds. Never replay the workspace. */
+async function persist(next: LandlordData) {
+  if (saving) throw new Error('Another change is being saved. Please retry.');
+  const previous = state;
+  const id = ownerId();
+  saving = true;
+  try {
+    await writeChanges(next, previous, id);
+    if (id !== activeLandlordId) return;
+    writeVersion++;
+    const changes = Object.fromEntries(Object.entries(next).filter(([k,v]) => previous[k as keyof LandlordData] !== v));
+    state = { ...state, ...changes };
+    emit();
+    if (domains.financial === 'loading' || domains.rent === 'loading') {
+      saving = false;
+      void hydrateLandlordData(id, true);
+    }
+  } catch (cause) {
+    if (id === activeLandlordId) {
+      saving = false;
+      void hydrateLandlordData(id, true);
+    }
+    throw cause;
+  } finally {
+    if (id === activeLandlordId) saving = false;
+  }
+}
+
+export function hasRequestTerms(request: RentalRequest) {
+  return !!request.moveInDate && request.moveInDate >= manilaDate() && (request.occupantCount ?? 0) > 0 &&
+    request.proposedRent === request.monthlyRent && request.monthlyRent > 0;
+}
+
+export async function decideRentalRequest(requestId: string, decision: 'approve' | 'decline') {
+  const id = ownerId();
+  const request = state.requests.find(item => item.id === requestId);
+  if (!request || request.status !== 'Pending' || !state.properties.some(p => p.landlordId === id &&
+    p.id === request.propertyId && p.rooms.some(r => r.id === request.roomId))) {
+    throw new Error('This request is no longer available for review.');
+  }
+  if (decision === 'approve' && !hasRequestTerms(request)) throw new Error('Ask the renter to withdraw and resubmit with complete terms.');
+  try {
+    await decideOwnerRequest(requestId, decision);
+  } finally {
+    if (activeLandlordId === id) await hydrateLandlordData(id, true);
+  }
+}
+
+function emit(): void {
+  for (const listener of listeners) listener();
+}
 function subscribeLandlord(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => listeners.delete(listener);
 }
 
 function getSnapshot(): LandlordData {
   return state;
 }
-
-function persist(): Promise<void> {
-  return storageSet(STORAGE_KEY, JSON.stringify(state));
+interface DbTenancyRow {
+  occupant_count?: number;
+  id: string;
+  landlord_id: string;
+  renter_id: string;
+  property_id: string;
+  room_id: string | null;
+  rental_request_id: string | null;
+  status: string | null;
+  monthly_rent: number | string | null;
+  security_deposit: number | string | null;
+  lease_start: string | null;
+  lease_end: string | null;
+  rent_due_day: number | null;
+  move_in_at: string | null;
+  move_out_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string | null;
 }
 
-let dataReady = false;
-
-function getReadySnapshot(): boolean {
-  return dataReady;
+interface DbBillRow {
+  room_id: string;
+  bill_type: 'rent' | 'utility' | 'other';
+  description: string | null;
+  id: string;
+  tenancy_id: string;
+  property_id: string;
+  amount: number | string;
+  due_date: string;
+  billing_period_start: string | null;
+  billing_period_end: string | null;
+  status: string | null;
+  created_at: string;
+  updated_at: string | null;
 }
 
-async function hydrateLandlordData(): Promise<void> {
-  const raw = await storageGet(STORAGE_KEY);
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as Partial<LandlordData>;
-      if (parsed && Array.isArray(parsed.properties) && Array.isArray(parsed.bills)) {
-        setState(normalizeData(parsed));
-      }
-    } catch {
-      // Ignore a malformed cache and keep the seed records.
+interface DbPaymentRow {
+  id: string;
+  tenancy_id: string;
+  bill_id: string | null;
+  amount: number | string;
+  method: string | null;
+  reference_number: string | null;
+  status: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+interface DbSharedExpenseRow {
+  attachment_path: string | null;
+  id: string;
+  property_id: string;
+  category: string;
+  description: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  total_amount: number | string;
+  bill_date: string | null;
+  due_date: string | null;
+  allocation_method: string | null;
+  created_at: string;
+}
+
+interface DbExpenseAllocationRow {
+  id: string;
+  expense_id: string;
+  tenancy_id: string;
+  amount: number | string;
+}
+
+interface DbStatementRow {
+  statement_lines: { id: string; description: string; amount: string | number }[];
+  statement_corrections: { id: string; reason: string; amount: string | number; created_at: string }[];
+  id: string;
+  property_id: string;
+  tenancy_id: string;
+  renter_id: string;
+  period_start: string;
+  period_end: string;
+  status: string | null;
+  created_at: string;
+}
+
+interface DbProfileRow {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  phone: string | null;
+}
+
+function tenancyStatusFromDb(status: string | null | undefined): TenantStatus {
+  switch ((status ?? '').toLowerCase()) {
+    case 'active':
+      return 'Active';
+    case 'ended':
+      return 'Former';
+    case 'terminated':
+      return 'Former';
+    case 'reserved':
+      return 'Reserved';
+    default:
+      throw new Error(`Unrecognized tenancy status: ${status}`);
+  }
+}
+
+function tenancyStatusToDb(status: TenantStatus) {
+  if (status === 'Active') return 'active';
+  if (status === 'Former') return 'ended';
+  if (status === 'Declined') return 'terminated';
+  if (status === 'Reserved') return 'reserved';
+  throw new Error('Manage prospective renters through Rental Requests.');
+}
+
+function paymentMethodFromDb(method: string | null): PaymentMethod {
+  const normalized = method?.trim().toLowerCase();
+  if (normalized === 'bank transfer') return 'Bank Transfer';
+  if (normalized === 'gcash' || normalized === 'e-wallet') return 'E-wallet';
+  return 'Cash';
+}
+
+function monthBounds(isoDate: string): { start: string; end: string } {
+  const parsed = parseISODate(isoDate) ?? new Date();
+  const start = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+  const end = new Date(parsed.getFullYear(), parsed.getMonth() + 1, 0);
+  return { start: toISODate(start), end: toISODate(end) };
+}
+
+async function loadTenants(workspaceKey: string): Promise<LandlordTenant[]> {
+  const { data: tenantData, error: tenantError } = await supabase
+    .from('tenancies')
+    .select('*')
+    .eq('landlord_id', workspaceKey)
+    .order('created_at', { ascending: false });
+  if (tenantError) throw new Error(`Unable to load landlord tenancies: ${tenantError.message}`);
+
+  const tenantRows = (tenantData ?? []) as DbTenancyRow[];
+  const threads = new Map<string, TenantMessage[]>();
+  if (tenantRows.length) {
+    const { data, error } = await supabase.from('tenant_messages')
+      .select('id,tenancy_id,sender_id,body,created_at').in('tenancy_id', tenantRows.map(t => t.id)).order('created_at');
+    if (error) throw new Error(`Could not load tenant messages: ${error.message}`);
+    for (const message of data) {
+      const list = threads.get(message.tenancy_id) ?? [];
+      list.push({ id: message.id, body: message.body, at: message.created_at,
+        from: message.sender_id === workspaceKey ? 'landlord' : 'tenant' });
+      threads.set(message.tenancy_id, list);
     }
   }
-  dataReady = true;
-  emit();
+
+  const renterIds = [...new Set(tenantRows.map(row => row.renter_id))];
+  let profileRows: DbProfileRow[] = [];
+  if (renterIds.length > 0) {
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, full_name, username, phone')
+      .in('id', renterIds);
+    if (profileError) throw new Error(`Unable to load tenant profiles: ${profileError.message}`);
+    profileRows = (profileData ?? []) as DbProfileRow[];
+  }
+  const profileById = new Map(profileRows.map((profile) => [profile.id, profile]));
+  const displayNameFor = (renterId: string) => {
+    const profile = profileById.get(renterId);
+    const name = (profile?.full_name ?? '').trim();
+    const username = (profile?.username ?? '').trim();
+    return name || (username ? `@${username}` : 'Tenant');
+  };
+
+  // Build LandlordTenant records keyed by the tenancy id.
+  const tenantMap = new Map<string, LandlordTenant>();
+  for (const row of tenantRows) {
+    const tenant: LandlordTenant = {
+      id: row.id,
+      renterId: row.renter_id,
+      occupantCount: numberValue(row.occupant_count),
+      messages: threads.get(row.id),
+      fullName: displayNameFor(row.renter_id),
+      email: '',
+      phone: profileById.get(row.renter_id)?.phone ?? '',
+      propertyId: row.property_id,
+      roomId: row.room_id ?? undefined,
+      monthlyRent: numberValue(row.monthly_rent),
+      status: tenancyStatusFromDb(row.status),
+      leaseStart: row.lease_start ?? undefined,
+      leaseEnd: row.lease_end ?? undefined,
+      moveInAt: row.move_in_at ? manilaDate(row.move_in_at) : undefined,
+      moveOutAt: row.move_out_at ? manilaDate(row.move_out_at) : undefined,
+      deposit: row.security_deposit != null ? numberValue(row.security_deposit) : undefined,
+      notes: row.notes ?? undefined,
+    };
+    tenantMap.set(row.id, tenant);
+  }
+  return [...tenantMap.values()];
 }
 
-void hydrateLandlordData();
+
+async function loadRent(loadedProperties: LandlordProperty[], tenants: LandlordTenant[]) {
+  const tenantMap = new Map(tenants.map(t => [t.id,t]));
+  const tenancyIds = [...tenantMap.keys()];
+  const propertyIds = loadedProperties.map((property) => property.id);
+  // 4) Rent bills. RLS limits rows to the landlord's properties.
+  const domainErrors: string[] = [];
+  let loadedBills: RentBill[] = [];
+  let incompleteRentHistory = false;
+  if (propertyIds.length > 0) {
+    try {
+      const { data: billData, error: billError } = await supabase
+        .from('rent_bills')
+        .select('*')
+        .in('property_id', propertyIds)
+        .order('due_date', { ascending: false });
+      if (billError) throw new Error(billError.message);
+
+      incompleteRentHistory = billData.some(row => row.status === 'cancelled' && row.bill_type === 'rent');
+      loadedBills = ((billData ?? []) as DbBillRow[]).filter(row => row.status !== 'cancelled').map((row) => {
+        const period = row.billing_period_start && row.billing_period_end
+          ? `${formatShortDate(row.billing_period_start)} – ${formatShortDate(row.billing_period_end)}`
+          : periodFor(row.due_date);
+        return {
+          id: row.id,
+          tenantId: row.tenancy_id,
+          propertyId: row.property_id,
+          roomId: row.room_id,
+          amount: numberValue(row.amount),
+          dueDate: row.due_date,
+          periodStart: row.billing_period_start ?? undefined,
+          periodEnd: row.billing_period_end ?? undefined,
+          period,
+          kind: row.bill_type === 'rent' ? 'rent' : 'expense',
+          billType: row.bill_type,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at ?? undefined,
+          note: row.bill_type === 'rent' ? undefined : row.description ?? undefined,
+          paidAt: row.status === 'paid'
+            ? (row.updated_at ?? row.created_at ?? '').slice(0, 10)
+            : undefined,
+        };
+      });
+    } catch (cause) {
+      domainErrors.push(`Unable to load landlord bills: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+    }
+  }
+
+  // 5) Payments scoped to the landlord's tenancies.
+  const loadedPayments: PaymentEntry[] = [];
+  const pendingPayments: PaymentEntry[] = [];
+  if (tenancyIds.length > 0) {
+    try {
+      const { data: paymentData, error: payError } = await supabase
+        .from('payments')
+        .select('id, tenancy_id, bill_id, amount, method, reference_number, status, paid_at, created_at')
+        .in('tenancy_id', tenancyIds)
+        .order('created_at', { ascending: false });
+      if (payError) throw new Error(payError.message);
+
+      incompleteRentHistory ||= paymentData.some(row => !['pending','confirmed'].includes(row.status));
+      for (const row of paymentData as DbPaymentRow[]) {
+          if (row.status !== 'confirmed' && row.status !== 'pending') continue;
+          const tenant = tenantMap.get(row.tenancy_id);
+          if (!tenant) continue;
+          const entries = row.status === 'pending' ? pendingPayments : loadedPayments;
+          entries.push({
+            id: row.id,
+            billId: row.bill_id ?? '',
+            tenantId: row.tenancy_id,
+            propertyId: tenant?.propertyId ?? '',
+            roomId: loadedBills.find(b => b.id === row.bill_id)?.roomId ?? tenant.roomId ?? '',
+            amount: numberValue(row.amount),
+            paidAt: manilaDate(row.paid_at ?? row.created_at),
+            method: paymentMethodFromDb(row.method),
+            reference: row.reference_number ?? '',
+            notes: '',
+            createdAt: row.created_at,
+          });
+      }
+    } catch (cause) {
+      domainErrors.push(`Unable to load landlord payments: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+    }
+  }
+
+  if (domainErrors.length) throw new Error(domainErrors.join(' · '));
+  return { bills: loadedBills, payments: loadedPayments, pendingPayments, incompleteRentHistory };
+}
+
+async function loadExpensesAndStatements(properties: LandlordProperty[], tenants: LandlordTenant[], loadedBills: RentBill[]) {
+  const propertyIds = properties.map(p => p.id);
+  const tenantMap = new Map(tenants.map(t => [t.id,t]));
+  const domainErrors: string[] = [];
+  // 6) Shared expenses + normalized allocations.
+  let loadedSharedExpenses: SharedExpense[] = [];
+  if (propertyIds.length > 0) {
+    try {
+      const { data: expData, error: expError } = await supabase
+        .from('shared_expenses')
+        .select('id, property_id, category, description, period_start, period_end, total_amount, bill_date, due_date, allocation_method, attachment_path, created_at')
+        .in('property_id', propertyIds)
+        .order('created_at', { ascending: false });
+      if (expError) throw new Error(expError.message);
+
+      const expenseRows = (expData ?? []) as DbSharedExpenseRow[];
+      let allocationRows: DbExpenseAllocationRow[] = [];
+      if (expenseRows.length > 0) {
+        const { data: allocData, error: allocError } = await supabase
+          .from('expense_allocations')
+          .select('id, expense_id, tenancy_id, amount')
+          .in('expense_id', expenseRows.map((row) => row.id));
+        if (allocError) throw new Error(allocError.message);
+        allocationRows = (allocData ?? []) as DbExpenseAllocationRow[];
+      }
+
+      const allocationsByExpense = new Map<string, DbExpenseAllocationRow[]>();
+      allocationRows.forEach((row) => {
+        const list = allocationsByExpense.get(row.expense_id) ?? [];
+        list.push(row);
+        allocationsByExpense.set(row.expense_id, list);
+      });
+
+      const expenseCategories: readonly ExpenseCategory[] = EXPENSE_CATEGORIES;
+
+      loadedSharedExpenses = expenseRows.map((row) => {
+        const allocations = allocationsByExpense.get(row.id) ?? [];
+        const tenantIds = allocations.map((allocation) => allocation.tenancy_id);
+        const fallbackDate = row.bill_date ?? row.due_date ?? row.created_at.slice(0, 10);
+        const bounds = monthBounds(fallbackDate);
+        const category = expenseCategories.find(c => c.toLowerCase() === row.category.toLowerCase()) ?? 'Other';
+        return {
+          id: row.id,
+          propertyId: row.property_id,
+          category,
+          description: row.description ?? '',
+          periodStart: row.period_start ?? bounds.start,
+          periodEnd: row.period_end ?? bounds.end,
+          amount: numberValue(row.total_amount),
+          billDate: row.bill_date ?? fallbackDate,
+          dueDate: row.due_date ?? row.bill_date ?? fallbackDate,
+          attachmentUri: row.attachment_path ?? undefined,
+          allocationMethod: ALLOCATION_METHODS.find(method => method === row.allocation_method) ?? 'equal',
+          tenantIds,
+          allocations: allocations.map((allocation) => ({
+            tenantId: allocation.tenancy_id,
+            amount: numberValue(allocation.amount),
+          })),
+          createdAt: row.created_at,
+        };
+      });
+    } catch (cause) {
+      domainErrors.push(`Unable to load shared expenses: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+    }
+  }
+
+  // 7) Tenant statements (normalized schema).
+  let loadedStatements: TenantStatement[] = [];
+  if (propertyIds.length > 0) {
+    try {
+      const { data: stmtData, error: stmtError } = await supabase
+        .from('tenant_statements')
+        .select('id, property_id, tenancy_id, renter_id, period_start, period_end, status, created_at, statement_lines(id, description, amount), statement_corrections(id, reason, amount, created_at)')
+        .in('property_id', propertyIds)
+        .order('created_at', { ascending: false });
+      if (stmtError) throw new Error(stmtError.message);
+
+      loadedStatements = ((stmtData ?? []) as DbStatementRow[]).map((row) => {
+        const tenant = tenantMap.get(row.tenancy_id);
+        const finalized = row.status === 'closed' || row.status === 'issued' || row.status === 'finalized';
+        const prior = loadedBills.filter(b => b.tenantId === row.tenancy_id && b.dueDate < row.period_start &&
+          (!b.paidAt || b.paidAt > row.created_at.slice(0, 10)));
+        return {
+          id: row.id,
+          propertyId: row.property_id,
+          tenantId: row.tenancy_id,
+          roomId: tenant?.roomId ?? '',
+          periodStart: row.period_start,
+          periodEnd: row.period_end,
+          dueDate: row.period_end,
+          status: finalized ? 'finalized' : 'draft',
+          finalizedAt: finalized ? row.created_at : undefined,
+          lines: row.statement_lines.map(line => ({
+            id: line.id, label: line.description, amount: numberValue(line.amount),
+            kind: EXPENSE_CATEGORIES.find(c => line.description.toLowerCase().includes(c.toLowerCase())) ?? 'rent',
+          })),
+          previousBalance: roundMoney(prior.reduce((sum, bill) => sum + bill.amount, 0)),
+          previousBalanceBillIds: prior.map(bill => bill.id),
+          corrections: row.statement_corrections.map(c => ({
+            id: c.id, reason: c.reason, amount: numberValue(c.amount), label: c.reason, at: c.created_at,
+          })),
+          createdAt: row.created_at,
+        };
+      });
+    } catch (cause) {
+      domainErrors.push(`Unable to load tenant statements: ${cause instanceof Error ? cause.message : 'Unknown error'}`);
+    }
+  }
+  if (domainErrors.length) throw new Error(domainErrors.join(' · '));
+  return { sharedExpenses: loadedSharedExpenses, statements: loadedStatements };
+}
+
+async function writeChanges(state: LandlordData, previous: LandlordData, userId: string) {
+  // Immutable edits preserve identity for unchanged rows. Never write back
+  // unrelated tenancies, pending payments or historical billing periods.
+  if (state.sharedExpenses.some(e => !previous.sharedExpenses.includes(e) &&
+    e.allocations.some(a => !state.tenants.some(t => t.id === a.tenantId && t.renterId)))) {
+    throw new Error('Every allocation must reference a saved tenancy.');
+  }
+  if (previous.sharedExpenses.some(e => !state.sharedExpenses.some(v => v.id === e.id)) ||
+    previous.statements.some(s => !state.statements.some(v => v.id === s.id))) {
+    throw new Error('This record cannot be removed without a database archive operation.');
+  }
+  const linkedTenants = state.tenants.filter(
+    (tenant): tenant is LandlordTenant & { renterId: string } => Boolean(tenant.renterId),
+  );
+  const persistedTenancyIds = new Set(linkedTenants.map((tenant) => tenant.id));
+  const tenantPromises = linkedTenants.filter(t => !previous.tenants.includes(t)).map(async (tenant) => {
+    const before = previous.tenants.find(t => t.id === tenant.id);
+    if (!before) throw new Error('Register this renter before updating their tenancy.');
+    const messages = tenant.messages?.filter(m => !before.messages?.some(old => m.id === old.id)) ?? [];
+    if (messages.length) {
+      const { error } = await supabase.from('tenant_messages').insert(messages.map(m => ({
+        id: m.id, tenancy_id: tenant.id, sender_id: userId, body: m.body,
+      })));
+      if (error) throw error;
+      return;
+    }
+    if (!tenant.roomId) throw new Error('Every tenancy requires an assigned room.');
+    if (!parseCount(String(tenant.occupantCount))) throw new Error('Enter a positive whole number of occupants.');
+    const { data, error } = await supabase.rpc('boardpoint_update_tenancy', {
+      p_id: tenant.id, p_expected: tenancyStatusToDb(before.status), p_status: tenancyStatusToDb(tenant.status),
+      p_count: tenant.occupantCount,
+      p_room: tenant.roomId, p_rent: tenant.monthlyRent, p_deposit: tenant.deposit ?? 0,
+      p_start: tenant.leaseStart ?? null, p_end: tenant.leaseEnd ?? null,
+      p_move_in: tenant.moveInAt ?? null, p_move_out: tenant.moveOutAt ?? null, p_notes: tenant.notes ?? null,
+    });
+    if (error) throw bookingError(error);
+    if (data !== tenant.id) throw new Error('Tenancy change not confirmed. Refresh and check the record.');
+  });
+  await Promise.all(tenantPromises);
+
+  // A failed payment must never mark a bill paid. Defer status-only writes
+  // until the associated insert or reversal has been acknowledged.
+  const statusChanges: { bill: RentBill; status: string }[] = [];
+  const today = toISODate(new Date());
+  const billPromises = state.bills
+    .filter((bill) => persistedTenancyIds.has(bill.tenantId) && !previous.bills.includes(bill))
+    .map(async (bill) => {
+      const bounds = monthBounds(bill.dueDate);
+      const status = bill.paidAt ? 'paid' : bill.dueDate < today ? 'overdue'
+        : paidAmountOfBill(state, bill.id) > 0 ? 'partially_paid' : 'due';
+      if (previous.bills.some(b => b.id === bill.id)) {
+        statusChanges.push({ bill, status });
+        return;
+      }
+      const statement = state.statements.find(s => s.lines.some(l => l.billId === bill.id));
+      const { error } = await supabase
+        .from('rent_bills')
+        .insert({
+          id: bill.id,
+          tenancy_id: bill.tenantId,
+          property_id: bill.propertyId,
+          room_id: bill.roomId,
+          bill_type: bill.billType ?? (bill.kind === 'expense' ? 'other' : 'rent'),
+          description: bill.note || bill.period,
+          amount_paid: 0,
+          amount: bill.amount,
+          due_date: bill.dueDate,
+          billing_period_start: statement?.periodStart ?? bounds.start,
+          billing_period_end: statement?.periodEnd ?? bounds.end,
+          status,
+        });
+      if (error) throw error;
+    });
+  await Promise.all(billPromises);
+
+  // d) Payments.
+  const paymentPromises = state.payments
+    .filter((payment) => persistedTenancyIds.has(payment.tenantId) && !previous.payments.includes(payment))
+    .map(async (payment) => {
+      const submitted = previous.pendingPayments.find(p => p.id === payment.id);
+      if (submitted) {
+        const { error } = await supabase.from('payments')
+          .update({ status: 'confirmed', paid_at: new Date().toISOString() })
+          .eq('id', submitted.id).eq('status','pending').eq('bill_id',payment.billId)
+          .eq('tenancy_id',payment.tenantId).eq('amount',payment.amount).select('id').single();
+        if (error) throw new PaymentRecordError(error.message);
+        return;
+      }
+      const { error } = await supabase
+        .from('payments')
+        .insert({
+          id: payment.id,
+          tenancy_id: payment.tenantId,
+          bill_id: payment.billId || null,
+          amount: payment.amount,
+          method: payment.method,
+          reference_number: payment.reference || null,
+          status: 'confirmed',
+          paid_at: payment.paidAt ? new Date(payment.paidAt).toISOString() : new Date().toISOString(),
+        });
+      if (error) throw error;
+    });
+  await Promise.all(paymentPromises);
+  for (const payment of previous.payments.filter(p => !state.payments.some(n => n.id === p.id))) {
+    const { error } = await supabase.from('payments').update({ status: 'rejected' })
+      .eq('id', payment.id).eq('tenancy_id', payment.tenantId).eq('status','confirmed').select('id').single();
+    if (error) throw error;
+  }
+
+  for (const { bill, status } of statusChanges) {
+    const { error } = await supabase.from('rent_bills').update({ status })
+      .eq('id', bill.id).eq('tenancy_id', bill.tenantId).select('id').single();
+    if (error) throw new Error(`Payment saved but the bill status could not be updated: ${error.message}`);
+  }
+
+  // e) Shared expenses + normalized allocations.
+  const expensePromises = state.sharedExpenses.filter(e => !previous.sharedExpenses.includes(e)).map(async (expense) => {
+    const original = previous.sharedExpenses.find(e => e.id === expense.id);
+    if (original?.allocations.some(old => !expense.allocations.some(a => a.tenantId === old.tenantId))) {
+      throw new Error('Keep existing allocations to preserve the billing history.');
+    }
+    const { error } = await supabase
+      .from('shared_expenses')
+      .upsert({
+        id: expense.id,
+        ...(!original ? { created_by: userId } : {}),
+        property_id: expense.propertyId,
+        category: expense.category.toLowerCase(),
+        description: expense.description,
+        period_start: expense.periodStart,
+        period_end: expense.periodEnd,
+        total_amount: expense.amount,
+        bill_date: expense.billDate,
+        attachment_path: expense.attachmentUri ?? null,
+        due_date: expense.dueDate,
+        allocation_method: expense.allocationMethod,
+      });
+    if (error) throw error;
+
+    const allocationRows = expense.allocations
+      .filter((allocation) => persistedTenancyIds.has(allocation.tenantId))
+      .map((allocation) => ({
+        expense_id: expense.id,
+        tenancy_id: allocation.tenantId,
+        amount: allocation.amount,
+      }));
+    if (allocationRows.length > 0) {
+      const { error: allocError } = await supabase
+        .from('expense_allocations')
+        .upsert(allocationRows, { onConflict: 'expense_id,tenancy_id' });
+      if (allocError) throw allocError;
+    }
+  });
+  await Promise.all(expensePromises);
+
+  // f) Tenant statements, lines, and corrections.
+  const tenantById = new Map(state.tenants.map((tenant) => [tenant.id, tenant]));
+  const statementPromises = state.statements.filter(s => !previous.statements.includes(s)).map(async (statement) => {
+    const renterId = tenantById.get(statement.tenantId)?.renterId;
+    if (!renterId) throw new Error('A saved tenancy is required for billing.');
+
+    const { error } = await supabase
+      .from('tenant_statements')
+      .upsert({
+        id: statement.id,
+        property_id: statement.propertyId,
+        tenancy_id: statement.tenantId,
+        renter_id: renterId,
+        period_start: statement.periodStart,
+        period_end: statement.periodEnd,
+        status: statement.status === 'finalized' ? 'closed' : 'open',
+      });
+    if (error) throw error;
+
+    if (statement.lines.length > 0) {
+      const { error: lineError } = await supabase
+        .from('statement_lines')
+        .upsert(statement.lines.map((line) => ({
+          id: line.id,
+          statement_id: statement.id,
+          description: line.label,
+          amount: line.amount,
+        })));
+      if (lineError) throw lineError;
+    }
+
+    if (statement.corrections.length > 0) {
+      const { error: correctionError } = await supabase
+        .from('statement_corrections')
+        .upsert(statement.corrections.map((correction) => ({
+          id: correction.id,
+          statement_id: statement.id,
+          reason: correction.reason,
+          amount: correction.amount,
+        })));
+      if (correctionError) throw correctionError;
+    }
+  });
+  await Promise.all(statementPromises);
+}
 
 export function useLandlordData(): LandlordData {
   return useSyncExternalStore(subscribeLandlord, getSnapshot, getSnapshot);
 }
-
-/** Loading gate for screens that must wait for the on-device cache. */
-export function useLandlordDataReady(): boolean {
-  return useSyncExternalStore(subscribeLandlord, getReadySnapshot, getReadySnapshot);
-}
-
 /** Active tenants currently assigned to a room. */
 export function activeOccupantsOf(data: LandlordData, roomId: string): LandlordTenant[] {
+  const today = manilaDate();
   return data.tenants.filter(
-    (tenant) => tenant.roomId === roomId && tenant.status === 'Active'
+    (tenant) => tenant.roomId === roomId && tenant.status === 'Active' &&
+      (!tenant.leaseStart || tenant.leaseStart <= today) && (!tenant.leaseEnd || tenant.leaseEnd >= today)
   );
+}
+
+export function roomOpenForAssignment(data: LandlordData, room: LandlordRoom) {
+  return room.availability === 'Available' || (room.availability !== 'Maintenance' && data.tenants.some(t =>
+    t.roomId === room.id && (t.status === 'Active' || t.status === 'Reserved')));
+}
+
+/** Do not persist derived occupancy into the availability flag. */
+export function effectiveRoom(data: LandlordData, room: LandlordRoom): LandlordRoom {
+  if (!roomOpenForAssignment(data, room)) return room;
+  const today = manilaDate();
+  const occupants = activeOccupantsOf(data, room.id);
+  const reservations = data.tenants.filter(t => t.roomId === room.id && t.status === 'Reserved' &&
+    (!t.leaseStart || t.leaseStart <= today) && (!t.leaseEnd || t.leaseEnd >= today));
+  const quantity = [...occupants, ...reservations].reduce((n,t) => n + (t.occupantCount ?? 1), 0);
+  if (!quantity || (room.roomType !== 'Private Room' && quantity < room.maxCapacity)) {
+    return room.availability === 'Available' ? room : { ...room, status: 'Available', availability: 'Available' };
+  }
+  return { ...room, status: occupants.length ? 'Occupied' : 'Available',
+    availability: occupants.length ? 'Occupied' : 'Reserved' };
 }
 
 /** Canonical availability, falling back to the legacy two-state flag. */
@@ -962,14 +1345,19 @@ export interface RecordPaymentInput {
  * activity entry. Validates the amount against the outstanding balance and
  * rejects duplicate concurrent submissions for the same bill.
  */
-export async function recordPayment(input: RecordPaymentInput): Promise<PaymentEntry> {
+export async function recordPayment(input: RecordPaymentInput, submissionId?: string): Promise<PaymentEntry> {
   const bill = state.bills.find((item) => item.id === input.billId);
   if (!bill) throw new PaymentRecordError('That bill no longer exists.');
+  const submitted = state.pendingPayments.find(p => p.id === submissionId && p.billId === bill.id && p.tenantId === bill.tenantId);
+  if (submissionId && (!submitted || submitted.amount !== input.amount)) throw new PaymentRecordError('Payment changed. Refresh transactions.');
+  if (!submissionId && state.pendingPayments.some(p => p.billId === bill.id)) {
+    throw new PaymentRecordError('Review the submitted payment in Finances → Transactions before recording another payment.');
+  }
   if (busyBills.has(bill.id)) {
     throw new PaymentRecordError('A payment for this bill is already being recorded.');
   }
 
-  const amount = roundMoney(input.amount);
+  const amount = parseMoney(String(input.amount));
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new PaymentRecordError('Enter an amount greater than ₱0.');
   }
@@ -984,7 +1372,7 @@ export async function recordPayment(input: RecordPaymentInput): Promise<PaymentE
 
   const paidDate = parseISODate(input.paidAt);
   if (!paidDate) throw new PaymentRecordError('Enter a valid payment date (YYYY-MM-DD).');
-  if (startOfDay(paidDate).getTime() > startOfDay(new Date()).getTime()) {
+  if (input.paidAt > manilaDate()) {
     throw new PaymentRecordError('Payment date cannot be in the future.');
   }
 
@@ -993,7 +1381,7 @@ export async function recordPayment(input: RecordPaymentInput): Promise<PaymentE
     const reference = input.reference?.trim();
     const notes = input.notes?.trim();
     const entry: PaymentEntry = {
-      id: Crypto.randomUUID(),
+      id: submitted?.id ?? Crypto.randomUUID(),
       billId: bill.id,
       tenantId: bill.tenantId,
       propertyId: bill.propertyId,
@@ -1012,9 +1400,10 @@ export async function recordPayment(input: RecordPaymentInput): Promise<PaymentE
     const totalPaid = roundMoney(paidToDate + amount);
     const settled = totalPaid >= roundMoney(bill.amount) - 0.009;
 
-    setState({
+    await persist({
       ...state,
       payments: [entry, ...state.payments],
+      pendingPayments: state.pendingPayments.filter(p => p.id !== entry.id),
       bills: state.bills.map((item) =>
         item.id === bill.id ? { ...item, paidAt: settled ? input.paidAt : undefined } : item
       ),
@@ -1050,7 +1439,6 @@ export async function recordPayment(input: RecordPaymentInput): Promise<PaymentE
         entry.createdAt
       ),
     });
-    await persist();
     return entry;
   } finally {
     busyBills.delete(bill.id);
@@ -1077,7 +1465,7 @@ export async function reversePayment(paymentId: string): Promise<void> {
 
   busyBills.add(entry.billId);
   try {
-    setState({
+    await persist({
       ...state,
       payments: state.payments.filter((item) => item.id !== paymentId),
       bills: state.bills.map((item) =>
@@ -1121,7 +1509,6 @@ export async function reversePayment(paymentId: string): Promise<void> {
         state.notifications
       ),
     });
-    await persist();
   } finally {
     busyBills.delete(entry.billId);
   }
@@ -1143,24 +1530,30 @@ export async function markBillPaid(billId: string): Promise<void> {
 
 export async function markAllNotificationsRead(): Promise<void> {
   if (state.notifications.every((item) => item.read)) return;
-  setState({
+  const id = ownerId();
+  await readRequestNotices(id, state.notifications);
+  if (activeLandlordId !== id) return;
+  state = {
     ...state,
     notifications: state.notifications.map((item) => ({ ...item, read: true })),
-  });
-  await persist();
+  };
+  emit();
 }
 
 /** Mark a single alert as read from the Notifications Center. */
 export async function markNotificationRead(id: string): Promise<void> {
   const target = state.notifications.find((item) => item.id === id);
   if (!target || target.read) return;
-  setState({
+  const owner = ownerId();
+  await readRequestNotices(owner, [target]);
+  if (activeLandlordId !== owner) return;
+  state = {
     ...state,
     notifications: state.notifications.map((item) =>
       item.id === id ? { ...item, read: true } : item
     ),
-  });
-  await persist();
+  };
+  emit();
 }
 
 export interface LandlordNoticeInput {
@@ -1231,62 +1624,14 @@ export interface PropertyFormInput {
   contactEmail: string;
 }
 
-export type PublishField = keyof PropertyFormInput;
+export { publishValidationErrors, isPublishReady, type PublishField } from './listingRules';
 
-/**
- * Essential fields that must be complete before a listing can be published.
- * Returns a map of field → validation message (empty when ready to publish).
- */
-export function publishValidationErrors(property: {
-  name: string;
-  description: string;
-  address: string;
-  region: string;
-  city: string;
-  barangay: string;
-  mapLocationSet: boolean;
-  photos: string[];
-  contactName: string;
-  contactPhone: string;
-  contactEmail: string;
-}): Partial<Record<PublishField, string>> {
-  const errors: Partial<Record<PublishField, string>> = {};
-  if (!property.name.trim()) errors.name = 'Property name is required.';
-  if (property.description.trim().length < 10)
-    errors.description = 'Add a short description (at least 10 characters).';
-  if (!property.address.trim()) errors.address = 'Full address is required.';
-  if (!property.region.trim()) errors.region = 'Region is required.';
-  if (!property.city.trim()) errors.city = 'City or municipality is required.';
-  if (!property.barangay.trim()) errors.barangay = 'Barangay is required.';
-  if (!property.mapLocationSet)
-    errors.mapLocationSet = 'Confirm the property location on the map before publishing.';
-  if (property.photos.length === 0)
-    errors.photos = 'Add at least one property photo.';
-  if (!property.contactName.trim()) errors.contactName = 'Contact name is required.';
-  if (!property.contactPhone.trim()) errors.contactPhone = 'Contact number is required.';
-  const email = property.contactEmail.trim();
-  if (!email) errors.contactEmail = 'Contact email is required.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    errors.contactEmail = 'Enter a valid email address.';
-  return errors;
-}
-
-/** True when every essential field for publishing is complete. */
-export function isPublishReady(property: Parameters<typeof publishValidationErrors>[0]): boolean {
-  return Object.keys(publishValidationErrors(property)).length === 0;
-}
-
-/**
- * A property is visible to a landlord when it has no owner (starter data) or
- * when the owning landlord matches the signed-in account.
- */
+/** Owner-only, including during authentication transitions. */
 export function canViewProperty(
   property: Pick<LandlordProperty, 'landlordId'>,
   landlordId?: string
 ): boolean {
-  if (!property.landlordId) return true;
-  if (!landlordId) return true;
-  return property.landlordId === landlordId;
+  return Boolean(landlordId) && property.landlordId === landlordId;
 }
 
 function assertAuthorized(property: LandlordProperty, landlordId?: string): void {
@@ -1295,8 +1640,9 @@ function assertAuthorized(property: LandlordProperty, landlordId?: string): void
   }
 }
 
-function withCover(photos: string[]): { photos: string[]; imageUri?: string } {
-  return { photos, imageUri: photos[0] };
+/** Landlord sessions read and write listings in the relational tables. */
+function usesRelationalListings(landlordId?: string): landlordId is string {
+  return Boolean(landlordId) && landlordId === ownerId();
 }
 
 /** Create a property owned by the given landlord, optionally with starter rooms. */
@@ -1304,33 +1650,27 @@ export async function createProperty(
   input: PropertyFormInput,
   landlordId?: string,
   listingStatus: ListingStatus = 'Draft',
-  initialRooms: RoomFormInput[] = []
+  initialRooms: RoomFormInput[] = [],
+  creationId?: string,
+  onSavedPhotos?: (photos: string[]) => void,
 ): Promise<string> {
-  const rooms: LandlordRoom[] = initialRooms.map((room) =>
-    normalizeRoom({
-      id: Crypto.randomUUID(),
-      label: room.label.trim(),
-      rent: room.rent,
-      status: room.status ?? (room.availability === 'Occupied' ? 'Occupied' : 'Available'),
-      availability: room.availability,
-      roomType: room.roomType,
-      maxCapacity: room.maxCapacity,
-      description: room.description,
-      furnishings: room.furnishings,
-      photos: room.photos,
-    })
-  );
-  const property: LandlordProperty = {
-    id: Crypto.randomUUID(),
-    landlordId,
-    ...input,
-    ...withCover(input.photos),
-    listingStatus,
-    rooms,
-  };
-  setState({ ...state, properties: [property, ...state.properties] });
-  await persist();
-  return property.id;
+  if (usesRelationalListings(landlordId)) {
+    const created = await createPropertyRecord(
+      landlordId,
+      input,
+      listingStatus,
+      initialRooms,
+      creationId,
+      onSavedPhotos,
+    );
+    commitRelationalState({
+      ...state,
+      properties: [created, ...state.properties.filter((item) => item.id !== created.id)],
+    }, landlordId);
+    return created.id;
+  }
+
+  throw new PropertyNotAuthorizedError();
 }
 
 /** Patch an existing property; rooms and financial history are never touched. */
@@ -1340,19 +1680,23 @@ export async function updateProperty(
   landlordId?: string
 ): Promise<void> {
   const property = state.properties.find((item) => item.id === propertyId);
-  if (!property) return;
+  if (!property) {
+    throw new Error('That property could not be found. Refresh your properties and try again.');
+  }
   assertAuthorized(property, landlordId);
 
-  const photos = patch.photos ?? property.photos;
-  setState({
-    ...state,
-    properties: state.properties.map((item) =>
-      item.id === propertyId
-        ? { ...item, ...patch, ...withCover(photos) }
-        : item
-    ),
-  });
-  await persist();
+  if (usesRelationalListings(landlordId)) {
+    const updated = await updatePropertyRecord(landlordId, propertyId, patch);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId ? updated : item
+      ),
+    }, landlordId);
+    return;
+  }
+
+  throw new PropertyNotAuthorizedError();
 }
 
 /**
@@ -1363,26 +1707,34 @@ export async function setListingStatus(
   propertyId: string,
   status: ListingStatus,
   landlordId?: string
-): Promise<void> {
+): Promise<LandlordProperty> {
   const property = state.properties.find((item) => item.id === propertyId);
-  if (!property || property.listingStatus === status) return;
+  if (!property) {
+    throw new Error('That property could not be found. Refresh your properties and try again.');
+  }
   assertAuthorized(property, landlordId);
-  setState({
-    ...state,
-    properties: state.properties.map((item) =>
-      item.id === propertyId ? { ...item, listingStatus: status } : item
-    ),
-    notifications: notifyLandlord(
-      {
-        kind: 'listing',
-        title: `Listing ${status.toLowerCase()}`,
-        detail: property.name,
-        link: { kind: 'property', propertyId },
-      },
-      state.notifications
-    ),
-  });
-  await persist();
+
+  if (usesRelationalListings(landlordId)) {
+    const updated = await setListingStatusRecord(landlordId, propertyId, status);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId ? updated : item
+      ),
+      notifications: notifyLandlord(
+        {
+          kind: 'listing',
+          title: `Listing ${status.toLowerCase()}`,
+          detail: updated.name,
+          link: { kind: 'property', propertyId },
+        },
+        state.notifications
+      ),
+    }, landlordId);
+    return updated;
+  }
+
+  throw new PropertyNotAuthorizedError();
 }
 
 export async function addPropertyPhoto(
@@ -1417,6 +1769,7 @@ export async function removePropertyPhoto(
 
 /** Editable room fields used by the room management forms. */
 export interface RoomFormInput {
+  id?: string;
   label: string;
   /** Monthly rent in PHP. */
   rent: number;
@@ -1424,7 +1777,7 @@ export interface RoomFormInput {
   status?: 'Occupied' | 'Available';
   availability?: RoomAvailability;
   roomType?: RoomType;
-  maxCapacity?: number;
+  maxCapacity: number;
   description?: string;
   furnishings?: string[];
   photos?: string[];
@@ -1472,30 +1825,21 @@ export async function addRoom(
   landlordId?: string
 ): Promise<void> {
   const property = state.properties.find((item) => item.id === propertyId);
-  if (!property) return;
+  if (!property) throw new Error('Choose an existing property.');
   assertAuthorized(property, landlordId);
 
-  const availability = resolveAvailability(input, 'Available');
-  const maxCapacity = Math.max(1, input.maxCapacity ?? 1);
-  const room: LandlordRoom = {
-    id: Crypto.randomUUID(),
-    label: input.label.trim(),
-    rent: input.rent,
-    status: availability === 'Occupied' ? 'Occupied' : 'Available',
-    availability,
-    roomType: input.roomType ?? 'Private Room',
-    maxCapacity,
-    description: input.description ?? '',
-    furnishings: input.furnishings ?? [],
-    photos: input.photos ?? [],
-  };
-  setState({
-    ...state,
-    properties: state.properties.map((item) =>
-      item.id === propertyId ? { ...item, rooms: [...item.rooms, room] } : item
-    ),
-  });
-  await persist();
+  if (usesRelationalListings(landlordId)) {
+    const created = await createRoomRecord(landlordId, propertyId, input);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId ? { ...item, rooms: [...item.rooms, created] } : item
+      ),
+    }, landlordId);
+    return;
+  }
+
+  throw new PropertyNotAuthorizedError();
 }
 
 /**
@@ -1512,16 +1856,14 @@ export async function updateRoom(
   landlordId?: string
 ): Promise<void> {
   const property = state.properties.find((item) => item.id === propertyId);
-  if (!property) return;
+  if (!property) throw new PropertyNotAuthorizedError();
   assertAuthorized(property, landlordId);
 
   const room = property.rooms.find((item) => item.id === roomId);
-  if (!room) return;
-
-  const occupants = state.tenants.filter(
-    (tenant) => tenant.roomId === roomId && tenant.status === 'Active'
-  ).length;
-  const maxCapacity = patch.maxCapacity ?? room.maxCapacity ?? 1;
+  if (!room) throw new Error('Room no longer exists.');
+  if (domains.tenancies !== 'ready') throw new Error('Load the room’s tenancies before editing capacity.');
+  const occupants = claimedSlotsOf(state, roomId);
+  const maxCapacity = patch.maxCapacity ?? room.maxCapacity;
 
   if (patch.maxCapacity !== undefined) {
     if (patch.maxCapacity < 1) {
@@ -1535,50 +1877,44 @@ export async function updateRoom(
   }
 
   const availability = resolveAvailability(patch, roomAvailability(room));
-  if (availability === 'Available' && occupants > 0 && occupants >= maxCapacity) {
+  if (availability === 'Available' && occupants > 0 && availability !== room.availability &&
+    (occupants >= maxCapacity || (patch.roomType ?? room.roomType) === 'Private Room')) {
     throw new RoomAvailabilityError(
       'This room is fully occupied by active tenants. Resolve the tenancy before marking it Available.'
     );
   }
   const availabilityChanged = availability !== roomAvailability(room);
 
-  setState({
-    ...state,
-    properties: state.properties.map((item) =>
-      item.id === propertyId
-        ? {
-          ...item,
-          rooms: item.rooms.map((existing) => {
-            if (existing.id !== roomId) return existing;
-            return {
-              ...existing,
-              label: patch.label?.trim() ?? existing.label,
-              rent: patch.rent ?? existing.rent,
-              availability,
-              status: availability === 'Occupied' ? 'Occupied' : 'Available',
-              roomType: patch.roomType ?? existing.roomType,
-              maxCapacity,
-              description: patch.description ?? existing.description,
-              furnishings: patch.furnishings ?? existing.furnishings,
-              photos: patch.photos ?? existing.photos,
-            };
-          }),
-        }
-        : item
-    ),
-    notifications: availabilityChanged
-      ? notifyLandlord(
-        {
-          kind: 'availability',
-          title: `Room availability · ${room.label}`,
-          detail: [property.name, availability].join(' · '),
-          link: { kind: 'room', roomId },
-        },
-        state.notifications
-      )
-      : state.notifications,
-  });
-  await persist();
+  if (usesRelationalListings(landlordId)) {
+    const updated = await updateRoomRecord(landlordId, propertyId, roomId, patch);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId
+          ? {
+            ...item,
+            rooms: item.rooms.map((existing) =>
+              existing.id === roomId ? updated : existing
+            ),
+          }
+          : item
+      ),
+      notifications: availabilityChanged
+        ? notifyLandlord(
+          {
+            kind: 'availability',
+            title: `Room availability · ${updated.label}`,
+            detail: [property.name, updated.availability ?? availability].join(' · '),
+            link: { kind: 'room', roomId },
+          },
+          state.notifications
+        )
+        : state.notifications,
+    }, landlordId);
+    return;
+  }
+
+  throw new PropertyNotAuthorizedError();
 }
 
 /**
@@ -1603,15 +1939,20 @@ export async function removeRoom(
     state.bills.some((bill) => bill.roomId === roomId);
   if (hasTenantRecords) throw new RoomInUseError();
 
-  setState({
-    ...state,
-    properties: state.properties.map((item) =>
-      item.id === propertyId
-        ? { ...item, rooms: item.rooms.filter((roomItem) => roomItem.id !== roomId) }
-        : item
-    ),
-  });
-  await persist();
+  if (usesRelationalListings(landlordId)) {
+    await deleteRoomRecord(landlordId, propertyId, roomId);
+    commitRelationalState({
+      ...state,
+      properties: state.properties.map((item) =>
+        item.id === propertyId
+          ? { ...item, rooms: item.rooms.filter((roomItem) => roomItem.id !== roomId) }
+          : item
+      ),
+    }, landlordId);
+    return;
+  }
+
+  throw new PropertyNotAuthorizedError();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1643,49 +1984,14 @@ export class RoomCapacityExceededError extends Error {
 }
 
 /** Occupants + room holds that already claim capacity on a room. */
-function claimedSlotsOf(data: LandlordData, roomId: string): number {
-  return data.tenants.filter(
-    (tenant) =>
-      tenant.roomId === roomId &&
-      (tenant.status === 'Active' || tenant.status === 'Reserved')
-  ).length;
-}
-
-/**
- * Recompute a room's availability from its occupants and holds.
- * Active tenants win (Occupied), then reservations (Reserved), else Available.
- */
-function withSyncedRoom(
-  data: LandlordData,
-  propertyId: string,
-  roomId: string
-): LandlordProperty[] {
-  const active = data.tenants.filter(
-    (tenant) => tenant.roomId === roomId && tenant.status === 'Active'
-  );
-  const reserved = data.tenants.filter(
-    (tenant) => tenant.roomId === roomId && tenant.status === 'Reserved'
-  );
-  const availability: RoomAvailability =
-    active.length > 0 ? 'Occupied' : reserved.length > 0 ? 'Reserved' : 'Available';
-  const primaryTenantId = active[0]?.id ?? reserved[0]?.id;
-  return data.properties.map((property) =>
-    property.id === propertyId
-      ? {
-        ...property,
-        rooms: property.rooms.map((room) =>
-          room.id === roomId
-            ? {
-              ...room,
-              availability,
-              status: availability === 'Occupied' ? 'Occupied' : 'Available',
-              tenantId: primaryTenantId,
-            }
-            : room
-        ),
-      }
-      : property
-  );
+export function claimedSlotsOf(data: LandlordData, roomId: string, start = manilaDate(), end?: string, exceptId?: string): number {
+  const leases = data.tenants.filter(t => t.roomId === roomId && t.id !== exceptId &&
+    (t.status === 'Active' || t.status === 'Reserved') && (!t.leaseEnd || t.leaseEnd >= start) &&
+    (!end || !t.leaseStart || t.leaseStart <= end));
+  const dates = new Set([start, ...leases.map(t => t.leaseStart ?? start).filter(d => d > start)]);
+  return Math.max(...Array.from(dates, date => leases.reduce((total, t) =>
+    (!t.leaseStart || t.leaseStart <= date) && (!t.leaseEnd || t.leaseEnd >= date)
+      ? total + (t.occupantCount ?? 1) : total, 0)));
 }
 
 function tenantActivity(
@@ -1717,23 +2023,24 @@ function authorizedTenantOrThrow(tenantId: string, landlordId?: string): {
   return { tenant, property };
 }
 
-export interface InquiryInput {
+export interface RegistrationInput {
+  occupantCount: number;
+  activate?: boolean;
+  leaseStart?: string;
+  leaseEnd?: string;
+  deposit?: number;
   fullName: string;
   email?: string;
   phone?: string;
   propertyId: string;
-  /** Optional room the renter asked about; never occupies it. */
-  roomId?: string;
+  roomId: string;
   monthlyRent?: number;
   notes?: string;
 }
 
-/**
- * Log a prospective renter's inquiry. An inquiry is NOT a tenancy — it never
- * changes room availability and never creates bills.
- */
-export async function createInquiry(
-  input: InquiryInput,
+/** Direct registration always assigns a room, as reserved or already moved in. */
+export async function registerTenant(
+  input: RegistrationInput,
   landlordId?: string
 ): Promise<string> {
   const property = state.properties.find((item) => item.id === input.propertyId);
@@ -1743,44 +2050,21 @@ export async function createInquiry(
   const room = input.roomId
     ? property.rooms.find((item) => item.id === input.roomId)
     : undefined;
-  if (input.roomId && !room) throw new TenancyNotFoundError();
+  if (!room) throw new TenancyNotFoundError();
 
-  const tenant: LandlordTenant = normalizeTenant({
-    id: Crypto.randomUUID(),
-    fullName: input.fullName.trim(),
-    email: input.email?.trim() || undefined,
-    phone: input.phone?.trim() || undefined,
-    propertyId: property.id,
-    roomId: room?.id,
-    monthlyRent: input.monthlyRent ?? room?.rent ?? 0,
-    notes: input.notes?.trim() || undefined,
-    status: 'Inquiry',
+  if (!input.email?.trim()) throw new Error('Enter the registered renter email.');
+  if (!parseCount(String(input.occupantCount), room.maxCapacity)) throw new Error(`Enter 1 to ${room.maxCapacity} occupants.`);
+  const id = ownerId();
+  const { data, error } = await supabase.rpc('boardpoint_register_tenant', {
+    p_property: input.propertyId, p_room: input.roomId, p_email: input.email.trim(),
+    p_count: input.occupantCount,
+    p_rent: input.monthlyRent ?? null, p_notes: input.notes ?? null, p_activate: Boolean(input.activate),
+    p_start: input.leaseStart ?? null, p_end: input.leaseEnd ?? null, p_deposit: input.deposit ?? 0,
   });
-
-  setState({
-    ...state,
-    tenants: [tenant, ...state.tenants],
-    activities: [
-      tenantActivity(
-        tenant,
-        'New inquiry',
-        [property.name, room?.label, tenant.fullName].filter(Boolean).join(' · '),
-        'inquiry'
-      ),
-      ...state.activities,
-    ],
-    notifications: notifyLandlord(
-      {
-        kind: 'inquiry',
-        title: `New inquiry from ${tenant.fullName}`,
-        detail: [property.name, room?.label].filter(Boolean).join(' · '),
-        link: { kind: 'tenant', tenantId: tenant.id },
-      },
-      state.notifications
-    ),
-  });
-  await persist();
-  return tenant.id;
+  if (error) throw bookingError(error);
+  if (!data) throw new Error('The tenancy was not saved.');
+  await hydrateLandlordData(id, true);
+  return String(data);
 }
 
 export interface ApproveTenancyInput {
@@ -1811,8 +2095,9 @@ export async function approveTenancy(
   const room = property.rooms.find((item) => item.id === input.roomId);
   if (!room) throw new TenancyNotFoundError();
 
-  const claimed = claimedSlotsOf(state, room.id);
-  if (claimed >= (room.maxCapacity ?? 1)) {
+  const claimed = claimedSlotsOf(state, room.id, input.leaseStart ?? tenant.leaseStart, input.leaseEnd ?? tenant.leaseEnd, tenant.id);
+  if (room.availability !== 'Available' || (room.roomType === 'Private Room' && claimed > 0) ||
+    claimed + (tenant.occupantCount ?? 1) > room.maxCapacity) {
     throw new RoomCapacityExceededError(
       `${room.label} is already full. Assign an available room instead.`
     );
@@ -1828,10 +2113,9 @@ export async function approveTenancy(
     status: 'Reserved',
   };
 
-  setState({
+  await persist({
     ...state,
     tenants: state.tenants.map((item) => (item.id === tenantId ? updated : item)),
-    properties: withSyncedRoom(state, property.id, room.id),
     activities: [
       tenantActivity(
         updated,
@@ -1850,7 +2134,6 @@ export async function approveTenancy(
       state.notifications
     ),
   });
-  await persist();
 }
 
 /** Decline an inquiry or request; releases any held room and keeps the record. */
@@ -1870,12 +2153,9 @@ export async function declineTenancy(
   }
 
   const updated: LandlordTenant = { ...tenant, status: 'Declined' };
-  setState({
+  await persist({
     ...state,
     tenants: state.tenants.map((item) => (item.id === tenantId ? updated : item)),
-    properties: tenant.roomId
-      ? withSyncedRoom(state, property.id, tenant.roomId)
-      : state.properties,
     activities: [
       tenantActivity(
         updated,
@@ -1885,10 +2165,9 @@ export async function declineTenancy(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
-/** Release a reserved room back to inquiries/requests without deleting history. */
+/** Release capacity and retain the assigned room on the terminated record. */
 export async function cancelReservation(
   tenantId: string,
   landlordId?: string
@@ -1898,11 +2177,10 @@ export async function cancelReservation(
     throw new TenancyStateError('Only reserved rooms can be released.');
   }
 
-  const updated: LandlordTenant = { ...tenant, roomId: undefined, status: 'Requested' };
-  setState({
+  const updated: LandlordTenant = { ...tenant, status: 'Declined' };
+  await persist({
     ...state,
     tenants: state.tenants.map((item) => (item.id === tenantId ? updated : item)),
-    properties: withSyncedRoom(state, property.id, tenant.roomId!),
     activities: [
       tenantActivity(
         updated,
@@ -1912,7 +2190,6 @@ export async function cancelReservation(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 export interface MoveInInput {
@@ -1942,19 +2219,14 @@ export async function moveInTenant(
   const room = property.rooms.find((item) => item.id === tenant.roomId);
   if (!room) throw new TenancyNotFoundError();
 
-  const activeElsewhere = state.tenants.filter(
-    (item) =>
-      item.roomId === room.id &&
-      item.id !== tenant.id &&
-      item.status === 'Active'
-  ).length;
-  if (activeElsewhere >= (room.maxCapacity ?? 1)) {
+  const claimed = claimedSlotsOf(state, room.id, input.leaseStart ?? tenant.leaseStart, input.leaseEnd ?? tenant.leaseEnd, tenant.id);
+  if ((room.roomType === 'Private Room' && claimed > 0) || claimed + (tenant.occupantCount ?? 1) > room.maxCapacity) {
     throw new RoomCapacityExceededError(
       `${room.label} is already full. Review the other occupants first.`
     );
   }
 
-  const moveInAt = input.moveInAt ?? toISODate(new Date());
+  const moveInAt = input.moveInAt ?? manilaDate();
   const monthlyRent = input.monthlyRent ?? tenant.monthlyRent ?? room.rent;
   const updated: LandlordTenant = {
     ...tenant,
@@ -1966,21 +2238,10 @@ export async function moveInTenant(
     status: 'Active',
   };
 
-  const firstBill: RentBill = {
-    id: Crypto.randomUUID(),
-    tenantId: updated.id,
-    propertyId: property.id,
-    roomId: room.id,
-    amount: monthlyRent,
-    dueDate: moveInAt,
-    period: periodFor(moveInAt),
-  };
-
-  setState({
+  const id = ownerId();
+  await persist({
     ...state,
     tenants: state.tenants.map((item) => (item.id === tenantId ? updated : item)),
-    properties: withSyncedRoom(state, property.id, room.id),
-    bills: [firstBill, ...state.bills],
     activities: [
       tenantActivity(
         updated,
@@ -1990,16 +2251,19 @@ export async function moveInTenant(
       ...state.activities,
     ],
   });
-  await persist();
+  // The activation RPC also created the bill, in the same transaction.
+  if (activeLandlordId === id) await hydrateLandlordData(id, true);
 }
 
 export interface TenancyUpdateInput {
+  occupantCount?: number;
+  roomId?: string;
   fullName?: string;
   email?: string;
   phone?: string;
   monthlyRent?: number;
   leaseStart?: string;
-  leaseEnd?: string;
+  leaseEnd?: string | null;
   deposit?: number;
   notes?: string;
 }
@@ -2014,17 +2278,19 @@ export async function updateTenancy(
 
   const updated: LandlordTenant = {
     ...tenant,
+    roomId: patch.roomId ?? tenant.roomId,
+    occupantCount: patch.occupantCount ?? tenant.occupantCount,
     fullName: patch.fullName?.trim() || tenant.fullName,
     email: patch.email !== undefined ? patch.email.trim() || undefined : tenant.email,
     phone: patch.phone !== undefined ? patch.phone.trim() || undefined : tenant.phone,
     monthlyRent: patch.monthlyRent ?? tenant.monthlyRent,
     leaseStart: patch.leaseStart ?? tenant.leaseStart,
-    leaseEnd: patch.leaseEnd ?? tenant.leaseEnd,
+    leaseEnd: patch.leaseEnd === null ? undefined : patch.leaseEnd ?? tenant.leaseEnd,
     deposit: patch.deposit ?? tenant.deposit,
     notes: patch.notes !== undefined ? patch.notes.trim() : tenant.notes,
   };
 
-  setState({
+  await persist({
     ...state,
     tenants: state.tenants.map((item) => (item.id === tenantId ? updated : item)),
     activities: [
@@ -2036,7 +2302,6 @@ export async function updateTenancy(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 export interface MoveOutInput {
@@ -2059,7 +2324,7 @@ export async function recordMoveOut(
     throw new TenancyStateError('Only an active tenant can be moved out.');
   }
 
-  const moveOutAt = input.moveOutAt ?? toISODate(new Date());
+  const moveOutAt = input.moveOutAt ?? manilaDate();
   const roomLabel = property.rooms.find((item) => item.id === tenant.roomId)?.label;
   const updated: LandlordTenant = {
     ...tenant,
@@ -2070,10 +2335,9 @@ export async function recordMoveOut(
     status: 'Former',
   };
 
-  setState({
+  await persist({
     ...state,
     tenants: state.tenants.map((item) => (item.id === tenantId ? updated : item)),
-    properties: withSyncedRoom(state, property.id, tenant.roomId),
     activities: [
       tenantActivity(
         updated,
@@ -2083,7 +2347,6 @@ export async function recordMoveOut(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 /** Append a landlord message to a tenancy record. */
@@ -2102,7 +2365,7 @@ export async function sendTenantMessage(
     body: trimmed,
     at: new Date().toISOString(),
   };
-  setState({
+  await persist({
     ...state,
     tenants: state.tenants.map((item) =>
       item.id === tenantId
@@ -2118,7 +2381,6 @@ export async function sendTenantMessage(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 /** Bill a reserved/active tenant their monthly rent (unpaid until recorded). */
@@ -2140,7 +2402,7 @@ export async function addRentBill(
     dueDate,
     period: periodFor(dueDate),
   };
-  setState({
+  await persist({
     ...state,
     bills: [bill, ...state.bills],
     activities: [
@@ -2148,7 +2410,6 @@ export async function addRentBill(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 export interface SharedExpenseInput {
@@ -2179,7 +2440,7 @@ export async function addSharedExpenseBill(
     kind: 'expense',
     note: input.note.trim(),
   };
-  setState({
+  await persist({
     ...state,
     bills: [bill, ...state.bills],
     activities: [
@@ -2191,14 +2452,13 @@ export async function addSharedExpenseBill(
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 /** Sum of unpaid rent + shared expenses for a tenant. */
 export function outstandingBalanceOf(data: LandlordData, tenantId: string): number {
   return data.bills
     .filter((bill) => bill.tenantId === tenantId && !bill.paidAt)
-    .reduce((sum, bill) => sum + bill.amount, 0);
+    .reduce((sum, bill) => sum + outstandingOfBill(bill, paidAmountOfBill(data, bill.id)), 0);
 }
 
 /** Earliest unpaid due date (ISO) for a tenant, if any. */
@@ -2227,432 +2487,6 @@ export function tenantActivitiesOf(data: LandlordData, tenantId: string): Activi
   return data.activities
     .filter((activity) => activity.tenantId === tenantId)
     .sort((a, b) => b.at.localeCompare(a.at));
-}
-
-/* -------------------------------------------------------------------------- */
-/* Rental requests & registrations                                            */
-/* -------------------------------------------------------------------------- */
-
-export type RentalRequestErrorCode =
-  | 'room-not-found'
-  | 'room-unavailable'
-  | 'unknown-property'
-  | 'duplicate-request'
-  | 'request-not-found'
-  | 'request-decided';
-
-export class RentalRequestError extends Error {
-  readonly code: RentalRequestErrorCode;
-
-  constructor(code: RentalRequestErrorCode, message: string) {
-    super(message);
-    this.name = 'RentalRequestError';
-    this.code = code;
-  }
-}
-
-function findListing(roomRefId: string) {
-  return renterMockRooms.find((room) => room.id === roomRefId) ?? null;
-}
-
-function findLandlordRoom(propertyId: string, roomId: string) {
-  const property = state.properties.find((item) => item.id === propertyId) ?? null;
-  const room = property?.rooms.find((item) => item.id === roomId) ?? null;
-  return { property, room };
-}
-
-function pendingRequestFor(renterId: string, roomRefId: string): RentalRequest | undefined {
-  return state.requests.find(
-    (item) =>
-      item.renterId === renterId && item.roomRefId === roomRefId && item.status === 'Pending'
-  );
-}
-
-function confirmedRegistrationFor(renterId: string, propertyId: string): Registration | undefined {
-  return state.registrations.find(
-    (item) =>
-      item.renterId === renterId &&
-      item.propertyId === propertyId &&
-      item.status === 'Confirmed'
-  );
-}
-
-/**
- * Files a rental request for a marketplace listing. The listing resolves the
- * owning property and room inside this landlord book, and the rent is
- * snapshotted from the landlord room — client-supplied ownership, price, and
- * availability are never trusted. Also opens a `Pending` registration so the
- * renter can follow the request; the registration only becomes `Confirmed`
- * through `decideRentalRequest`.
- */
-export async function submitRentalRequest(input: {
-  renterId: string;
-  renterName: string;
-  roomRefId: string;
-}): Promise<RentalRequest> {
-  const listing = findListing(input.roomRefId);
-  if (!listing || !listing.available) {
-    throw new RentalRequestError('room-not-found', 'This room is no longer listed.');
-  }
-
-  const { property, room } = findLandlordRoom(listing.propertyId, listing.landlordRoomId);
-  if (!property || !room) {
-    throw new RentalRequestError('unknown-property', 'This room is no longer listed.');
-  }
-  if (room.status !== 'Available') {
-    throw new RentalRequestError(
-      'room-unavailable',
-      'This room was just taken. Please choose another room.'
-    );
-  }
-  if (pendingRequestFor(input.renterId, listing.id)) {
-    throw new RentalRequestError(
-      'duplicate-request',
-      'You already have a pending request for this room.'
-    );
-  }
-  if (confirmedRegistrationFor(input.renterId, property.id)) {
-    throw new RentalRequestError(
-      'duplicate-request',
-      'You are already registered at this property.'
-    );
-  }
-
-  const now = new Date().toISOString();
-  const request: RentalRequest = {
-    id: Crypto.randomUUID(),
-    renterId: input.renterId,
-    renterName: input.renterName,
-    roomRefId: listing.id,
-    propertyId: property.id,
-    roomId: room.id,
-    monthlyRent: room.rent,
-    status: 'Pending',
-    createdAt: now,
-  };
-  const registration: Registration = {
-    id: Crypto.randomUUID(),
-    renterId: input.renterId,
-    renterName: input.renterName,
-    landlordId: listing.landlordId,
-    propertyId: property.id,
-    roomId: room.id,
-    status: 'Pending',
-    createdAt: now,
-  };
-  const activity: ActivityRecord = {
-    id: Crypto.randomUUID(),
-    kind: 'request',
-    title: 'New rental request',
-    detail: `${input.renterName} · ${property.name} · ${room.label} · ${formatPeso(room.rent)}/month`,
-    at: now,
-  };
-
-  setState({
-    ...state,
-    requests: [request, ...state.requests],
-    registrations: [registration, ...state.registrations],
-    activities: [activity, ...state.activities],
-    notifications: notifyLandlord(
-      {
-        kind: 'inquiry',
-        title: 'New rental request',
-        detail: `${input.renterName} requested ${property.name} · ${room.label}.`,
-        link: { kind: 'property', propertyId: property.id },
-      },
-      state.notifications,
-      now
-    ),
-  });
-  await persist();
-  void mirrorRentalRequest({
-    renterId: request.renterId,
-    requestId: request.id,
-    roomId: request.roomRefId,
-    roomTitle: listing.title,
-    propertyName: property.name,
-    monthlyRent: request.monthlyRent,
-    status: 'Pending',
-    submittedAt: toISODate(new Date(now)),
-  });
-  return request;
-}
-
-/**
- * Landlord decision on a pending request. Approving revalidates availability,
- * occupies the room, records the tenant, and confirms the registration (which
- * lights up the renter's Verified Renter badge). Declining closes the request
- * and its registration while preserving both for history.
- */
-export async function decideRentalRequest(
-  requestId: string,
-  decision: 'approve' | 'decline'
-): Promise<RentalRequest> {
-  const request = state.requests.find((item) => item.id === requestId);
-  if (!request) {
-    throw new RentalRequestError('request-not-found', 'This request no longer exists.');
-  }
-  if (request.status !== 'Pending') {
-    throw new RentalRequestError('request-decided', 'This request was already decided.');
-  }
-
-  const { property, room } = findLandlordRoom(request.propertyId, request.roomId);
-  if (!property || !room) {
-    throw new RentalRequestError('unknown-property', 'This room is no longer listed.');
-  }
-
-  const now = new Date().toISOString();
-
-  if (decision === 'decline') {
-    const declined: RentalRequest = { ...request, status: 'Declined', decidedAt: now };
-    const activity: ActivityRecord = {
-      id: Crypto.randomUUID(),
-      kind: 'request',
-      title: 'Rental request declined',
-      detail: `${request.renterName} · ${property.name} · ${room.label}`,
-      at: now,
-    };
-    setState({
-      ...state,
-      requests: state.requests.map((item) => (item.id === requestId ? declined : item)),
-      registrations: state.registrations.map((item) =>
-        item.renterId === request.renterId &&
-          item.propertyId === request.propertyId &&
-          item.status === 'Pending'
-          ? { ...item, status: 'Declined' }
-          : item
-      ),
-      activities: [activity, ...state.activities],
-    });
-    await persist();
-    void mirrorRentalRequest({
-      renterId: request.renterId,
-      requestId: request.id,
-      roomId: request.roomRefId,
-      roomTitle: findListing(request.roomRefId)?.title ?? room.label,
-      propertyName: property.name,
-      monthlyRent: request.monthlyRent,
-      status: 'Declined',
-      submittedAt: toISODate(new Date(request.createdAt)),
-      decidedAt: toISODate(new Date(now)),
-    });
-    pushNotification({
-      category: 'rent',
-      title: 'Request declined',
-      description: `The landlord declined your request for ${property.name} · ${room.label}.`,
-      statusLabel: 'Declined',
-    });
-    return declined;
-  }
-
-  if (room.status !== 'Available') {
-    throw new RentalRequestError(
-      'room-unavailable',
-      'This room was just taken, so the request can no longer be approved.'
-    );
-  }
-
-  const tenantId = Crypto.randomUUID();
-  const approved: RentalRequest = { ...request, status: 'Approved', decidedAt: now };
-  const activity: ActivityRecord = {
-    id: Crypto.randomUUID(),
-    kind: 'tenant',
-    title: 'Tenant registered',
-    detail: `${request.renterName} moved into ${property.name} · ${room.label}`,
-    at: now,
-  };
-
-  setState({
-    ...state,
-    requests: state.requests.map((item) => (item.id === requestId ? approved : item)),
-    registrations: state.registrations.map((item) =>
-      item.renterId === request.renterId &&
-        item.propertyId === request.propertyId &&
-        item.status === 'Pending'
-        ? { ...item, status: 'Confirmed', confirmedAt: now }
-        : item
-    ),
-    properties: state.properties.map((item) =>
-      item.id === property.id
-        ? {
-          ...item,
-          rooms: item.rooms.map((candidate) =>
-            candidate.id === room.id
-              ? { ...candidate, status: 'Occupied', tenantId }
-              : candidate
-          ),
-        }
-        : item
-    ),
-    tenants: [
-      ...state.tenants,
-      {
-        id: tenantId,
-        fullName: request.renterName,
-        propertyId: property.id,
-        roomId: room.id,
-        monthlyRent: room.rent,
-        leaseStart: toISODate(new Date()),
-        status: 'Active',
-      },
-    ],
-    activities: [activity, ...state.activities],
-    notifications: notifyLandlord(
-      {
-        kind: 'request',
-        title: 'Registration confirmed',
-        detail: `${request.renterName} · ${property.name} · ${room.label}.`,
-        link: { kind: 'tenant', tenantId },
-      },
-      state.notifications,
-      now
-    ),
-  });
-  await persist();
-  void mirrorRentalRequest({
-    renterId: request.renterId,
-    requestId: request.id,
-    roomId: request.roomRefId,
-    roomTitle: findListing(request.roomRefId)?.title ?? room.label,
-    propertyName: property.name,
-    monthlyRent: request.monthlyRent,
-    status: 'Confirmed',
-    submittedAt: toISODate(new Date(request.createdAt)),
-    decidedAt: toISODate(new Date(now)),
-  });
-  pushNotification({
-    category: 'rent',
-    title: 'Request approved',
-    description: `${property.name} · ${room.label} is confirmed for you — your registration is verified.`,
-    statusLabel: 'Confirmed',
-  });
-  return approved;
-}
-
-/**
- * Renter-initiated withdrawal of their own pending request. Closes the book
- * request and its pending registration; the caller also cancels the mirrored
- * local record. Only the requesting renter may withdraw, and only while the
- * request is still pending.
- */
-export async function withdrawRentalRequest(
-  renterId: string,
-  requestId: string
-): Promise<void> {
-  const request = state.requests.find((item) => item.id === requestId);
-  if (!request || request.renterId !== renterId) {
-    throw new RentalRequestError('request-not-found', 'This request no longer exists.');
-  }
-  if (request.status !== 'Pending') {
-    throw new RentalRequestError('request-decided', 'Only pending requests can be withdrawn.');
-  }
-
-  const { property, room } = findLandlordRoom(request.propertyId, request.roomId);
-  const now = new Date().toISOString();
-  const detail = [
-    request.renterName,
-    property?.name,
-    room?.label,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  setState({
-    ...state,
-    requests: state.requests.filter((item) => item.id !== requestId),
-    registrations: state.registrations.filter(
-      (item) =>
-        !(
-          item.renterId === request.renterId &&
-          item.propertyId === request.propertyId &&
-          item.status === 'Pending'
-        )
-    ),
-    activities: [
-      {
-        id: Crypto.randomUUID(),
-        kind: 'request',
-        title: 'Rental request withdrawn',
-        detail,
-        at: now,
-      },
-      ...state.activities,
-    ],
-  });
-  await persist();
-}
-
-export function useRentalRequests(): RentalRequest[] {
-  return useLandlordData().requests;
-}
-
-export function useMyRentalRequests(renterId: string | null): RentalRequest[] {
-  const { requests } = useLandlordData();
-  return useMemo(
-    () => (renterId ? requests.filter((item) => item.renterId === renterId) : []),
-    [requests, renterId]
-  );
-}
-
-export function useMyRegistrations(renterId: string | null): Registration[] {
-  const { registrations } = useLandlordData();
-  return useMemo(
-    () => (renterId ? registrations.filter((item) => item.renterId === renterId) : []),
-    [registrations, renterId]
-  );
-}
-
-/**
- * Whether the renter holds a *confirmed* registration — the single source of
- * truth behind the Verified Renter badge. Scoped to one property when
- * `propertyId` is given so verification never leaks across landlords.
- */
-export function isVerifiedRenter(
-  registrations: Registration[],
-  renterId: string | null,
-  propertyId?: string
-): boolean {
-  if (!renterId) return false;
-  return registrations.some(
-    (item) =>
-      item.renterId === renterId &&
-      item.status === 'Confirmed' &&
-      (propertyId ? item.propertyId === propertyId : true)
-  );
-}
-
-export function useIsVerifiedRenter(renterId: string | null, propertyId?: string): boolean {
-  const { registrations } = useLandlordData();
-  return useMemo(
-    () => isVerifiedRenter(registrations, renterId, propertyId),
-    [registrations, renterId, propertyId]
-  );
-}
-
-/** Renter-facing state of one marketplace listing. */
-export type RoomRequestState = 'none' | 'pending' | 'approved' | 'declined';
-
-export function roomRequestState(
-  data: LandlordData,
-  renterId: string | null,
-  roomRefId: string
-): RoomRequestState {
-  if (!renterId) return 'none';
-  const mine = data.requests.filter(
-    (item) => item.renterId === renterId && item.roomRefId === roomRefId
-  );
-  if (mine.some((item) => item.status === 'Pending')) return 'pending';
-  if (mine.some((item) => item.status === 'Approved')) return 'approved';
-  if (mine.some((item) => item.status === 'Declined')) return 'declined';
-  return 'none';
-}
-
-export function useRoomRequestState(
-  renterId: string | null,
-  roomRefId: string
-): RoomRequestState {
-  const data = useLandlordData();
-  return useMemo(() => roomRequestState(data, renterId, roomRefId), [data, renterId, roomRefId]);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2712,10 +2546,10 @@ export function leaseStatus(tenant: LandlordTenant, today: Date = new Date()): L
 
 export function toPropertyViews(data: LandlordData): PropertyView[] {
   return data.properties.map((property) => {
-    const occupiedRooms = property.rooms.filter(
-      (room) => roomAvailability(room) === 'Occupied'
-    ).length;
-    const availableRooms = property.rooms.filter(
+    const rooms = property.rooms.map(room => effectiveRoom(data, room));
+    // Shared rooms may have both occupants and available spaces.
+    const occupiedRooms = rooms.filter(room => activeOccupantsOf(data, room.id).length > 0).length;
+    const availableRooms = rooms.filter(
       (room) => roomAvailability(room) === 'Available'
     ).length;
     const nextDue =
@@ -2726,6 +2560,7 @@ export function toPropertyViews(data: LandlordData): PropertyView[] {
     const rents = property.rooms.map((room) => room.rent);
     return {
       ...property,
+      rooms,
       totalRooms: property.rooms.length,
       occupiedRooms,
       availableRooms,
@@ -3018,7 +2853,7 @@ export function toTenantViews(data: LandlordData): TenantView[] {
     const openBills = data.bills.filter(
       (bill) => bill.tenantId === tenant.id && !bill.paidAt
     );
-    const outstandingBalance = openBills.reduce((sum, bill) => sum + bill.amount, 0);
+    const outstandingBalance = outstandingBalanceOf(data, tenant.id);
     const nextDueDate = openBills.map((bill) => bill.dueDate).sort()[0] ?? null;
     const initials = tenant.fullName
       .split(/\s+/)
@@ -3303,6 +3138,7 @@ function validateSharedExpenseInput(input: NewSharedExpenseInput): {
   }
   if (!parseISODate(input.billDate)) throw new BillingError('Enter a valid bill date (YYYY-MM-DD).');
   if (!parseISODate(input.dueDate)) throw new BillingError('Enter a valid due date (YYYY-MM-DD).');
+  if (input.dueDate < input.billDate) throw new BillingError('The due date cannot be before the bill date.');
 
   const eligible = new Set(eligibleTenantsOf(state, property.id).map((tenant) => tenant.id));
   const tenantIds = [...new Set(input.tenantIds)].filter((id) => eligible.has(id));
@@ -3371,7 +3207,7 @@ export async function createSharedExpense(
     allocations,
     createdAt: new Date().toISOString(),
   };
-  setState({
+  await persist({
     ...state,
     sharedExpenses: [expense, ...state.sharedExpenses],
     activities: [
@@ -3400,7 +3236,6 @@ export async function createSharedExpense(
       expense.createdAt
     ),
   });
-  await persist();
   return expense;
 }
 
@@ -3433,7 +3268,7 @@ export async function updateSharedExpense(
     tenantIds,
     allocations,
   };
-  setState({
+  await persist({
     ...state,
     sharedExpenses: state.sharedExpenses.map((item) =>
       item.id === expenseId ? updated : item
@@ -3449,7 +3284,6 @@ export async function updateSharedExpense(
       ...state.activities,
     ],
   });
-  await persist();
   return updated;
 }
 
@@ -3458,7 +3292,7 @@ export async function deleteSharedExpense(expenseId: string): Promise<void> {
   const existing = state.sharedExpenses.find((item) => item.id === expenseId);
   if (!existing) throw new BillingError('That shared expense no longer exists.');
   const now = new Date().toISOString();
-  setState({
+  await persist({
     ...state,
     sharedExpenses: state.sharedExpenses.filter((item) => item.id !== expenseId),
     activities: [
@@ -3472,7 +3306,6 @@ export async function deleteSharedExpense(expenseId: string): Promise<void> {
       ...state.activities,
     ],
   });
-  await persist();
 }
 
 /* ----------------------------- billing statements ------------------------ */
@@ -3609,7 +3442,7 @@ export async function generateStatements(
   }
   if (created.length === 0) return 0;
 
-  setState({
+  await persist({
     ...state,
     statements: [...created, ...state.statements],
     activities: [
@@ -3641,7 +3474,6 @@ export async function generateStatements(
       now
     ),
   });
-  await persist();
   return created.length;
 }
 
@@ -3670,6 +3502,7 @@ export async function finalizeStatement(statementId: string): Promise<TenantStat
       dueDate: statement.dueDate,
       period: periodLabel,
       kind: line.kind === 'rent' ? 'rent' : 'expense',
+      billType: line.kind === 'rent' ? 'rent' : ['Electricity', 'Water', 'Internet'].includes(line.kind) ? 'utility' : 'other',
       note: line.kind === 'rent' ? undefined : line.label,
     };
     createdBills.push(bill);
@@ -3687,7 +3520,7 @@ export async function finalizeStatement(statementId: string): Promise<TenantStat
     finalizedAt: now,
   };
 
-  setState({
+  await persist({
     ...state,
     statements: state.statements.map((item) =>
       item.id === statementId ? finalized : item
@@ -3724,7 +3557,6 @@ export async function finalizeStatement(statementId: string): Promise<TenantStat
       now
     ),
   });
-  await persist();
   return finalized;
 }
 
@@ -3735,11 +3567,10 @@ export async function discardStatement(statementId: string): Promise<void> {
   if (statement.status === 'finalized') {
     throw new BillingError('Finalized bills cannot be discarded — add a correction instead.');
   }
-  setState({
+  await persist({
     ...state,
     statements: state.statements.filter((item) => item.id !== statementId),
   });
-  await persist();
 }
 
 export interface StatementCorrectionInput {
@@ -3782,7 +3613,7 @@ export async function addStatementCorrection(
     ...statement,
     corrections: [...statement.corrections, correction],
   };
-  setState({
+  await persist({
     ...state,
     statements: state.statements.map((item) =>
       item.id === statementId ? updated : item
@@ -3799,7 +3630,6 @@ export async function addStatementCorrection(
       ...state.activities,
     ],
   });
-  await persist();
   return updated;
 }
 

@@ -72,10 +72,12 @@ export const roomFormStyles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     marginTop: 12,
   },
   rowItem: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 142,
   },
 });

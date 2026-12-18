@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Octicons from '@expo/vector-icons/Octicons';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export type UserRole = 'renter' | 'landlord';
 
@@ -69,23 +69,22 @@ export function RoleCard({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    minHeight: 106,
-    borderRadius: radii.lg,
+    minHeight: 112,
+    borderRadius: radii.xl,
     padding: spacing.md + 2,
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
+    ...shadows.subtle,
   },
   cardSelected: {
-    backgroundColor: '#FAF0E4',
+    backgroundColor: colors.glassCream,
     borderWidth: 1.5,
     borderColor: colors.primary,
   },
   cardUnselected: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
     borderWidth: 1,
-    borderColor: '#EFE3D3',
-    boxShadow: '0 1px 4px rgba(66, 43, 31, 0.03)',
-    elevation: 1,
+    borderColor: colors.glassBorder,
   },
   cardPressed: {
     opacity: 0.9,
@@ -112,13 +111,13 @@ const styles = StyleSheet.create({
   },
   radioUnselected: {
     borderWidth: 1.5,
-    borderColor: '#D4B89C',
+    borderColor: colors.borderStrong,
     backgroundColor: 'transparent',
   },
   title: {
     marginTop: 18,
+    fontFamily: fonts.semibold,
     fontSize: 14,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: 0.5,
   },

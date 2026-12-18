@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { useAuthSession } from '@/services/auth';
 import {
   TENANT_STATUS_FILTERS,
@@ -25,8 +26,8 @@ import {
 import {
   landlordTenantForm,
   landlordTenantProfile,
+  routes,
 } from '@/routes';
-import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
 import { TenantStatusBadge } from '@/components/landlord/tenant/TenantStatusBadge';
 import { formatPeso } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
@@ -51,7 +52,8 @@ export default function TenantDirectoryScreen() {
     ? params.propertyId[0]
     : params.propertyId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('tenancies');
+  const financial = useLandlordDataReady('rent');
   const data = useLandlordData();
 
   const [query, setQuery] = useState('');
@@ -80,17 +82,16 @@ export default function TenantDirectoryScreen() {
     if (propertyFilter !== 'all' && tenant.propertyId !== propertyFilter) return false;
     if (roomFilter !== 'all' && tenant.roomId !== roomFilter) return false;
     if (statusFilter !== 'All' && tenant.status !== statusFilter) return false;
-    if (balanceFilter === 'owed' && tenant.outstandingBalance <= 0) return false;
-    if (balanceFilter === 'settled' && tenant.outstandingBalance > 0) return false;
+    if (financial && balanceFilter === 'owed' && tenant.outstandingBalance <= 0) return false;
+    if (financial && balanceFilter === 'settled' && tenant.outstandingBalance > 0) return false;
     if (!query.trim()) return true;
     return tenant.fullName.toLowerCase().includes(query.trim().toLowerCase());
   });
 
   const activeCount = allTenants.filter((t) => t.status === 'Active').length;
   const reservedCount = allTenants.filter((t) => t.status === 'Reserved').length;
-  const inquiryCount = allTenants.filter(
-    (t) => t.status === 'Inquiry' || t.status === 'Requested'
-  ).length;
+  const requestsReady = useLandlordDataReady('requests');
+  const inquiryCount = data.requests.filter(q => q.status === 'Pending' && properties.some(p => p.id === q.propertyId)).length;
   const outstandingTotal = allTenants
     .filter((t) => t.status === 'Active')
     .reduce((sum, t) => sum + t.outstandingBalance, 0);
@@ -139,7 +140,7 @@ export default function TenantDirectoryScreen() {
                 <Text style={st.duePillText}>Due {formatShortDate(tenant.nextDueDate)}</Text>
               </View>
             ) : null}
-            {tenant.outstandingBalance > 0 ? (
+            {financial && tenant.outstandingBalance > 0 ? (
               <View style={st.balancePill}>
                 <Text style={st.balancePillText}>
                   {formatPeso(tenant.outstandingBalance)} due
@@ -157,7 +158,13 @@ export default function TenantDirectoryScreen() {
       <StatusBar style="dark" />
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + 16,
+            paddingBottom: Math.max(insets.bottom, 12) + 104,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -171,15 +178,6 @@ export default function TenantDirectoryScreen() {
               <Text style={styles.brandTitle}>Tenants</Text>
               <Text style={styles.brandSubtitle}>PROSPECTS, TENANTS & HISTORY</Text>
             </View>
-            <Pressable
-              onPress={() => router.push(landlordTenantForm())}
-              style={({ pressed }) => [st.headerAction, pressed && st.headerActionPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Add tenant or inquiry"
-            >
-              <Ionicons name="add" size={16} color={LANDLORD_THEME.onPrimary} />
-              <Text style={st.headerActionText}>Add</Text>
-            </Pressable>
           </View>
 
           {!ready ? (
@@ -199,13 +197,13 @@ export default function TenantDirectoryScreen() {
                   <Text style={st.statValue}>{reservedCount}</Text>
                   <Text style={st.statLabel}>Reserved</Text>
                 </View>
-                <View style={st.statBox}>
-                  <Text style={st.statValue}>{inquiryCount}</Text>
-                  <Text style={st.statLabel}>Prospects</Text>
-                </View>
+                <Pressable style={st.statBox} accessibilityRole="button" accessibilityLabel="Rental requests" onPress={() => router.push(routes.landlordRequests)}>
+                  <Text style={st.statValue}>{requestsReady ? inquiryCount : '—'}</Text>
+                  <Text style={st.statLabel}>Requests</Text>
+                </Pressable>
                 <View style={st.statBox}>
                   <Text style={[st.statValue, outstandingTotal > 0 && st.statValueAlert]}>
-                    {outstandingTotal > 0 ? formatPeso(outstandingTotal) : '—'}
+                    {financial ? formatPeso(outstandingTotal) : '—'}
                   </Text>
                   <Text style={st.statLabel}>Outstanding</Text>
                 </View>
@@ -237,93 +235,43 @@ export default function TenantDirectoryScreen() {
                 ) : null}
               </View>
 
-              {/* Filters */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chipsRow}>
-                {[{ id: 'all', name: 'All properties' }, ...properties.map((p) => ({ id: p.id, name: p.name }))].map(
-                  (option) => {
-                    const isActive = propertyFilter === option.id;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        onPress={() => {
-                          setPropertyFilter(option.id);
-                          setRoomFilter('all');
-                        }}
-                        style={[st.chip, !isActive && st.chipInactive]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isActive }}
-                        accessibilityLabel={`Property filter: ${option.name}`}
-                      >
-                        <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                          {option.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  }
-                )}
-              </ScrollView>
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chipsRow}>
-                {[{ id: 'all', label: 'Any room' }, ...roomOptions.map((r) => ({ id: r.id, label: r.label }))].map(
-                  (option) => {
-                    const isActive = roomFilter === option.id;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        onPress={() => setRoomFilter(option.id)}
-                        style={[st.chip, !isActive && st.chipInactive]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isActive }}
-                        accessibilityLabel={`Room filter: ${option.label}`}
-                      >
-                        <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  }
-                )}
-              </ScrollView>
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chipsRow}>
-                {TENANT_STATUS_FILTERS.map((option) => {
-                  const isActive = statusFilter === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      onPress={() => setStatusFilter(option)}
-                      style={[st.chip, !isActive && st.chipInactive]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                      accessibilityLabel={`Status filter: ${option}`}
-                    >
-                      <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                        {option}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chipsRow}>
-                {BALANCE_FILTERS.map((option) => {
-                  const isActive = balanceFilter === option.key;
-                  return (
-                    <Pressable
-                      key={option.key}
-                      onPress={() => setBalanceFilter(option.key)}
-                      style={[st.chip, !isActive && st.chipInactive]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                      accessibilityLabel={`Balance filter: ${option.label}`}
-                    >
-                      <Text style={[st.chipText, !isActive && st.chipTextInactive]}>
-                        {option.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              {/* Compact dropdown filters */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+                <CompactSelectField
+                  label="Property"
+                  value={propertyFilter}
+                  options={[
+                    { label: 'All properties', value: 'all' },
+                    ...properties.map((p) => ({ label: p.name, value: p.id })),
+                  ]}
+                  onSelect={(value) => {
+                    setPropertyFilter(value);
+                    setRoomFilter('all');
+                  }}
+                />
+                <CompactSelectField
+                  label="Room"
+                  value={roomFilter}
+                  options={[
+                    { label: 'Any room', value: 'all' },
+                    ...roomOptions.map((r) => ({ label: r.label, value: r.id })),
+                  ]}
+                  onSelect={setRoomFilter}
+                />
+                <CompactSelectField
+                  label="Tenancy status"
+                  value={statusFilter}
+                  options={TENANT_STATUS_FILTERS.map((s) => ({ label: s, value: s }))}
+                  onSelect={(value) => setStatusFilter(value as TenantStatusFilter)}
+                />
+                <CompactSelectField
+                  label="Balance"
+                  disabled={!financial}
+                  value={balanceFilter}
+                  options={BALANCE_FILTERS.map((b) => ({ label: b.label, value: b.key }))}
+                  onSelect={(value) => setBalanceFilter(value as BalanceFilter)}
+                />
+              </View>
 
               {/* List */}
               {filtered.length === 0 ? (
@@ -334,7 +282,7 @@ export default function TenantDirectoryScreen() {
                   </Text>
                   <Text style={st.emptyBody}>
                     {allTenants.length === 0
-                      ? 'Log a renter inquiry or add a tenant to start tracking tenancies.'
+                      ? 'Reserve a room or add an active tenant to start tracking tenancies.'
                       : 'Try different filters or clear the search.'}
                   </Text>
                   {allTenants.length === 0 ? (
@@ -350,13 +298,27 @@ export default function TenantDirectoryScreen() {
                   ) : null}
                 </View>
               ) : (
-                filtered.map(renderCard)
+                <>
+                  {filtered.map(renderCard)}
+                  <Pressable
+                    onPress={() => router.push(landlordTenantForm())}
+                    style={({ pressed }) => [
+                      st.emptyButton,
+                      { alignSelf: 'stretch', justifyContent: 'center', marginTop: 12 },
+                      pressed && st.emptyButtonPressed,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add tenant"
+                  >
+                    <Ionicons name="add" size={16} color={LANDLORD_THEME.onPrimary} />
+                    <Text style={st.emptyButtonText}>Add Tenant</Text>
+                  </Pressable>
+                </>
               )}
             </>
           )}
         </View>
       </ScrollView>
-      <LandlordBottomBar active="leases" />
     </View>
   );
 }

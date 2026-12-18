@@ -7,3 +7,36 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/*
+ * BoardPoint form fields
+ *
+ * React Native Web renders TextInput as a real <input>/<textarea>, so browsers
+ * paint their default focus outline as a hard rectangle inside our rounded
+ * field wrappers. Remove that outline and swap the existing rounded border to
+ * the brand caramel while the field is focused.
+ */
+input,
+textarea {
+  outline: none;
+}
+
+input::-moz-focus-inner,
+textarea::-moz-focus-inner {
+  border: 0;
+}
+
+/*
+ * The field border color is declared as `var(--bp-field-border, <fallback>)`.
+ * Setting the variable here updates both inputs that own their border and
+ * wrappers that own the border. The caramel border is the focus indicator;
+ * validation error borders use a literal color, so they continue to win.
+ */
+input:focus,
+textarea:focus {
+  --bp-field-border: #bf7e46;
+}
+
+div:has(> input:focus, > textarea:focus) {
+  --bp-field-border: #bf7e46;
+}

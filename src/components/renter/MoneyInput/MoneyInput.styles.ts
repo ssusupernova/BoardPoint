@@ -1,10 +1,21 @@
-import { StyleSheet } from 'react-native';
-import { colors, spacing, radii, fonts } from '@/theme';
+import { Platform, StyleSheet, type TextStyle } from 'react-native';
+import { colors, spacing, radii, fonts, shadows } from '@/theme';
+import { webFieldBorderColor } from '@/styles/webInput';
+
+const webInputReset =
+  Platform.OS === 'web'
+    ? ({
+        outlineStyle: 'solid',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+        boxShadow: 'none',
+      } as unknown as TextStyle)
+    : {};
 
 export const styles = StyleSheet.create({
   label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
     color: colors.textPrimary,
     marginBottom: 8,
   },
@@ -13,10 +24,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     height: 54,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glassStrong,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: webFieldBorderColor(colors.glassBorder),
+    ...shadows.subtle,
   },
   fieldError: {
     borderColor: colors.error,
@@ -24,23 +36,20 @@ export const styles = StyleSheet.create({
   peso: {
     fontFamily: fonts.semibold,
     fontSize: 16,
-    color: colors.textSecondary,
+    color: colors.primary,
     marginRight: 6,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   input: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     height: '100%',
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,
     paddingVertical: 0,
-    marginRight: 8,
-  },
-  error: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.error,
-    marginTop: 6,
-    lineHeight: 18,
+    ...webInputReset,
   },
 });

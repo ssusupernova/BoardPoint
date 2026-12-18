@@ -1,5 +1,5 @@
+import { CompactSelectField } from '@/components/common/CompactSelectField/CompactSelectField';
 import { LandlordBottomBar } from '@/components/landlord/LandlordBottomBar';
-import { FilterChip } from '@/components/landlord/payment/FilterChip';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import {
   landlordExpenseDetails,
@@ -18,6 +18,7 @@ import {
 import { formatPeso } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
@@ -85,6 +86,8 @@ export default function SharedExpensesScreen() {
     );
   }, [periods, periodKey]);
 
+  const activePeriodKey = `${activePeriod.start}::${activePeriod.end}`;
+
   const summary = useMemo(
     () =>
       summarizeExpenses(data, {
@@ -111,7 +114,7 @@ export default function SharedExpensesScreen() {
         <StatusBar style="dark" />
         <View style={exp.loadingBox}>
           <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
-          <Text style={exp.loadingText}>Loading…</Text>
+          <Text style={exp.loadingText}>Loadingâ€¦</Text>
         </View>
       </View>
     );
@@ -130,17 +133,7 @@ export default function SharedExpensesScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={billStyles.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                billStyles.headerBackBtn,
-                pressed && billStyles.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/bills" />
 
             <View style={billStyles.headerTextCol}>
               <Text style={styles.brandTitle}>Shared Expenses</Text>
@@ -148,34 +141,31 @@ export default function SharedExpensesScreen() {
             </View>
           </View>
 
-          {/* Property filter */}
-          <Text style={exp.selectorLabel}>PROPERTY</Text>
-          <View style={exp.chipsRow}>
-            <FilterChip label="All" active={propertyId === 'all'} onPress={() => setPropertyId('all')} />
-            {data.properties.map((property) => (
-              <FilterChip
-                key={property.id}
-                label={property.name}
-                active={propertyId === property.id}
-                onPress={() => setPropertyId(property.id)}
-              />
-            ))}
-          </View>
-
-          {/* Period filter */}
-          <Text style={exp.selectorLabel}>BILLING PERIOD</Text>
-          <View style={exp.chipsRow}>
-            {periods.map((period) => {
-              const key = `${period.start}::${period.end}`;
-              return (
-                <FilterChip
-                  key={key}
-                  label={period.label}
-                  active={activePeriod.start === period.start && activePeriod.end === period.end}
-                  onPress={() => setPeriodKey(key)}
-                />
-              );
-            })}
+          {/* Filters */}
+          <View style={{ gap: 10, marginTop: 12 }}>
+            <CompactSelectField
+              label="PROPERTY"
+              value={propertyId}
+              options={[
+                { label: 'All properties', value: 'all' },
+                ...data.properties.map((property) => ({
+                  label: property.name,
+                  value: property.id,
+                })),
+              ]}
+              onSelect={setPropertyId}
+              fullWidth
+            />
+            <CompactSelectField
+              label="BILLING PERIOD"
+              value={activePeriodKey}
+              options={periods.map((period) => ({
+                label: period.label,
+                value: `${period.start}::${period.end}`,
+              }))}
+              onSelect={setPeriodKey}
+              fullWidth
+            />
           </View>
 
           {/* Wide total card */}
@@ -183,8 +173,8 @@ export default function SharedExpensesScreen() {
             <Text style={exp.totalCardLabel}>TOTAL THIS PERIOD</Text>
             <Text style={exp.totalCardValue}>{formatPeso(summary.total)}</Text>
             <Text style={exp.totalCardCaption}>
-              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} ·{' '}
-              {summary.tenantCount} {summary.tenantCount === 1 ? 'tenant' : 'tenants'} ·{' '}
+              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} Â·{' '}
+              {summary.tenantCount} {summary.tenantCount === 1 ? 'tenant' : 'tenants'} Â·{' '}
               {summary.periodLabel}
             </Text>
           </View>
@@ -256,7 +246,7 @@ export default function SharedExpensesScreen() {
               <Ionicons name="receipt-outline" size={26} color={LANDLORD_THEME.primary} />
               <Text style={exp.emptyTitle}>No shared expenses here yet</Text>
               <Text style={exp.emptyBody}>
-                Record water, electricity, internet, or repairs once — BoardPoint splits the
+                Record water, electricity, internet, or repairs once â€” BoardPoint splits the
                 cost across your tenants and turns it into itemised bills.
               </Text>
             </View>
@@ -281,9 +271,9 @@ export default function SharedExpensesScreen() {
                 </View>
 
                 <Text style={exp.expenseMeta}>
-                  {expense.propertyName} · {expense.periodLabel}
+                  {expense.propertyName} Â· {expense.periodLabel}
                   {'\n'}
-                  Due {formatShortDate(expense.dueDate)} · {expense.tenantCount}{' '}
+                  Due {formatShortDate(expense.dueDate)} Â· {expense.tenantCount}{' '}
                   {expense.tenantCount === 1 ? 'tenant' : 'tenants'}
                 </Text>
 
@@ -297,7 +287,8 @@ export default function SharedExpensesScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+

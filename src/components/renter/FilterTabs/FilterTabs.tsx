@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 import { styles } from './FilterTabs.styles';
 
 export type FilterTab = {
@@ -12,10 +12,15 @@ type Props = {
   onChange: (key: string) => void;
 };
 
-/** Horizontal pill filter used on the notifications screen. */
+/** Horizontal pill filter used on the notifications and saved screens. */
 export function FilterTabs({ options, active, onChange }: Props) {
   return (
-    <View style={styles.row}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+      keyboardShouldPersistTaps="handled"
+    >
       {options.map((option) => {
         const isActive = option.key === active;
         return (
@@ -35,6 +40,6 @@ export function FilterTabs({ options, active, onChange }: Props) {
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }

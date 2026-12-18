@@ -33,6 +33,7 @@ export const ROOM_CATEGORY_ORDER: RoomCategory[] = [
  * `RenterRoom` shape so existing consumers keep working.
  */
 export interface RenterListing extends RenterRoom {
+  maxCapacity?: number;
   category: RoomCategory;
   /** Property/complex the room belongs to (shown on requests + listings). */
   propertyName: string;
@@ -271,13 +272,15 @@ export type RentalRequestStatus = 'Pending' | 'Confirmed' | 'Declined';
  * Renter badge on the renter profile.
  */
 export interface RentalRequest {
+  incomplete?: boolean;
+  released?: boolean;
   id: string;
   roomId: string;
   roomTitle: string;
   propertyName: string;
   /** Room location, carried so the confirmed tenancy can show an address. */
   address: string;
-  monthlyRent: number;
+  monthlyRent: number | null;
   status: RentalRequestStatus;
   /** ISO yyyy-mm-dd the request was submitted. */
   submittedAt: string;
@@ -293,14 +296,10 @@ export interface RentalRequest {
 export const renterSeedRentalRequests: RentalRequest[] = [
   {
     id: 'req-seed-1',
-    roomId: 'room-studio-university',
-    roomTitle: 'Studio Unit near University',
-    propertyName: 'La Torre Apartelle',
-    address: 'Poblacion, La Torre St.',
-    monthlyRent: 3500,
     roomId: 'room-casa-cuarto',
     roomTitle: 'Casa Dela Cruz · Room 4',
     propertyName: 'Casa Dela Cruz',
+    address: 'Sta. Cruz, Dapitan City',
     monthlyRent: 2500,
     status: 'Confirmed',
     submittedAt: '2026-09-05',

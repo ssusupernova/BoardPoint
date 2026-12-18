@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Alert } from '@/utils/alert';
+import { countEdit, moneyEdit, parseCount, parseMoney } from '@/utils/numeric';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,7 +12,9 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { BackButton } from '@/components/common/BackButton/BackButton';
+import { goBackOr } from '@/utils/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -21,7 +24,7 @@ import {
   ROOM_FURNISHINGS,
   ROOM_TYPES,
   addRoom,
-  activeOccupantsOf,
+  claimedSlotsOf,
   canViewProperty,
   roomAvailability,
   updateRoom,
@@ -31,6 +34,7 @@ import {
   type RoomType,
 } from '@/services/landlordData';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
+import { registerPickedListingPhoto, forgetPickedListingPhoto } from '@/services/propertyMedia';
 import { AmenityPicker } from '@/components/landlord/property/AmenityPicker';
 import { PropertyPhotoGrid } from '@/components/landlord/property/PropertyPhotoGrid';
 import { SelectField } from '@/components/renter/SelectField/SelectField';
@@ -48,8 +52,14 @@ type FormErrors = {
 };
 
 export default function RoomFormScreen() {
+  const ready = useLandlordDataReady('properties');
+  const { roomId, propertyId } = useLocalSearchParams();
+  return ready ? <RoomEditor key={`${propertyId}:${roomId}`} /> : <ActivityIndicator />;
+}
+
+function RoomEditor() {
+  const submitting = useRef(false);
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { session } = useAuthSession();
   const landlordId = session?.user?.id;
   const params = useLocalSearchParams<{ roomId?: string; propertyId?: string }>();
@@ -58,7 +68,7 @@ export default function RoomFormScreen() {
     ? params.propertyId[0]
     : params.propertyId;
 
-  const ready = useLandlordDataReady();
+  const ready = useLandlordDataReady('properties');
   const data = useLandlordData();
 
   const properties = data.properties.filter((property) =>
@@ -66,7 +76,8 @@ export default function RoomFormScreen() {
   );
   const existing = (() => {
     if (!roomId) return null;
-    for (const property of data.properties) {
+    for (const property of properties) {
+      if (presetPropertyId && property.id !== presetPropertyId) continue;
       const room = property.rooms.find((item) => item.id === roomId);
       if (room) return { room, property };
     }
@@ -84,7 +95,7 @@ export default function RoomFormScreen() {
     existing ? String(existing.room.rent) : ''
   );
   const [maxCapacity, setMaxCapacity] = useState(() =>
-    existing ? String(existing.room.maxCapacity ?? 1) : '1'
+    existing ? String(existing.room.maxCapacity) : ''
   );
   const [description, setDescription] = useState(
     () => existing?.room.description ?? ''
@@ -99,8 +110,8 @@ export default function RoomFormScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
 
-  const occupants = existing ? activeOccupantsOf(data, existing.room.id).length : 0;
-  const availabilityLocked = occupants > 0 && occupants >= Number(maxCapacity || 1);
+  const occupants = existing ? claimedSlotsOf(data, existing.room.id) : 0;
+  const availabilityLocked = occupants > 0 && (roomType === 'Private Room' || occupants >= parseCount(maxCapacity));
 
   const pickPhotos = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -113,11 +124,19 @@ export default function RoomFormScreen() {
       allowsMultipleSelection: true,
       selectionLimit: 6,
       quality: 0.7,
+      base64: true,
     });
     if (result.canceled) return;
-    const uris = result.assets
-      .map((asset) => asset.uri)
-      .filter((uri): uri is string => Boolean(uri));
+    const uris: string[] = [];
+    for (const asset of result.assets) {
+      if (!asset.uri || !asset.base64) continue;
+      registerPickedListingPhoto(asset.uri, {
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+      });
+      uris.push(asset.uri);
+    }
     if (uris.length === 0) return;
     setPhotos((prev) => [...prev, ...uris.filter((uri) => !prev.includes(uri))]);
     setErrors((prev) => (prev.photos ? { ...prev, photos: undefined } : prev));
@@ -132,11 +151,11 @@ export default function RoomFormScreen() {
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!label.trim()) next.label = 'Room name is required.';
-    const rentValue = Number(rent);
+    const rentValue = parseMoney(rent);
     if (!rent.trim() || Number.isNaN(rentValue) || rentValue <= 0) {
       next.rent = 'Enter a monthly rent greater than ₱0.';
     }
-    const capacityValue = Number(maxCapacity);
+    const capacityValue = parseCount(maxCapacity);
     if (
       !maxCapacity.trim() ||
       Number.isNaN(capacityValue) ||
@@ -147,7 +166,7 @@ export default function RoomFormScreen() {
     } else if (capacityValue < occupants) {
       next.maxCapacity = `Cannot be lower than the ${occupants} active occupant(s).`;
     }
-    if (availability === 'Available' && occupants > 0 && capacityValue >= occupants) {
+    if (availability === 'Available' && availabilityLocked && existing?.room.availability !== 'Available') {
       next.availability =
         'Fully occupied rooms with active tenants cannot be marked Available.';
     }
@@ -155,6 +174,7 @@ export default function RoomFormScreen() {
   };
 
   const onSave = async () => {
+    if (submitting.current || (roomId && !existing)) return;
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
@@ -165,6 +185,7 @@ export default function RoomFormScreen() {
       return;
     }
 
+    submitting.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -182,10 +203,11 @@ export default function RoomFormScreen() {
       } else {
         await addRoom(targetPropertyId, payload, landlordId);
       }
-      router.back();
+      goBackOr('/landlord/properties');
     } catch (error) {
       Alert.alert('Could not save room', toErrorMessage(error));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -199,22 +221,14 @@ export default function RoomFormScreen() {
       >
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.inner}>
             {/* Header */}
             <View style={st.header}>
-              <Pressable
-                onPress={() => router.back()}
-                hitSlop={10}
-                style={({ pressed }) => [st.backButton, pressed && { opacity: 0.7 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <Ionicons name="chevron-back" size={22} color={LANDLORD_THEME.textPrimary} />
-              </Pressable>
+              <BackButton fallback="/landlord/properties" />
               <View style={st.headerCopy}>
                 <Text style={st.headerTitle}>{existing ? 'Edit Room' : 'Add Room'}</Text>
                 <Text style={st.headerSubtitle}>
@@ -228,6 +242,8 @@ export default function RoomFormScreen() {
                 <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
                 <Text style={st.loadingText}>Loading…</Text>
               </View>
+            ) : roomId && !existing ? (
+              <Text accessibilityRole="alert">Room not found or no longer accessible.</Text>
             ) : !existing && properties.length === 0 ? (
               <View style={form.sectionCard}>
                 <Text style={form.sectionTitle}>No properties yet</Text>
@@ -319,7 +335,7 @@ export default function RoomFormScreen() {
                           style={form.input}
                           value={rent}
                           onChangeText={(value) => {
-                            setRent(value.replace(/[^0-9.]/g, ''));
+                            if (moneyEdit(value)) setRent(value);
                             if (errors.rent) setErrors((prev) => ({ ...prev, rent: undefined }));
                           }}
                           placeholder="0"
@@ -332,7 +348,7 @@ export default function RoomFormScreen() {
                     </View>
 
                     <View style={[form.formGroup, st.rowItem]}>
-                      <Text style={form.fieldLabel}>Max capacity</Text>
+                      <Text style={form.fieldLabel}>Maximum Occupants</Text>
                       <View style={[form.field, errors.maxCapacity ? form.fieldError : null]}>
                         <Ionicons
                           name="people-outline"
@@ -344,7 +360,7 @@ export default function RoomFormScreen() {
                           style={form.input}
                           value={maxCapacity}
                           onChangeText={(value) => {
-                            setMaxCapacity(value.replace(/[^0-9]/g, ''));
+                            if (countEdit(value)) setMaxCapacity(value);
                             if (errors.maxCapacity)
                               setErrors((prev) => ({ ...prev, maxCapacity: undefined }));
                           }}
@@ -439,7 +455,10 @@ export default function RoomFormScreen() {
                   <PropertyPhotoGrid
                     photos={photos}
                     onAdd={() => void pickPhotos()}
-                    onRemove={(uri) => setPhotos((prev) => prev.filter((item) => item !== uri))}
+                    onRemove={(uri) => {
+                      forgetPickedListingPhoto(uri);
+                      setPhotos((prev) => prev.filter((item) => item !== uri));
+                    }}
                     error={errors.photos}
                   />
                 </View>

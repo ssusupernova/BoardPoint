@@ -11,11 +11,11 @@ export const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingHorizontal: layout.contentPaddingHorizontal,
+    paddingHorizontal: 16,
   },
   staticContent: {
     flex: 1,
-    paddingHorizontal: layout.contentPaddingHorizontal,
+    paddingHorizontal: 16,
   },
   inner: {
     width: '100%',

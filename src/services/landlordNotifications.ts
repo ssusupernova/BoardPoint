@@ -14,9 +14,8 @@
 
 import { useSyncExternalStore, type ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { storageGet, storageSet } from '@/services/storage';
-
-const PREFS_KEY = 'landlord.notificationPrefs';
+import { supabase } from '@/backend/config/supabase';
+import { getAuthState, onAccountChange } from '@/services/auth';
 
 /** Ionicons glyph name used by notification cards and preference rows. */
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -111,6 +110,7 @@ export const LANDLORD_NOTIFICATION_META: Record<
  * `landlordNotificationLink` in `@/routes`.
  */
 export type LandlordNotificationLink =
+  | { kind: 'request'; requestId: string }
   | { kind: 'property'; propertyId: string }
   | { kind: 'room'; roomId: string }
   | { kind: 'tenant'; tenantId: string }
@@ -174,7 +174,7 @@ const DEFAULT_PREFS: LandlordNotificationPrefs = {
 };
 
 let prefs: LandlordNotificationPrefs = { ...DEFAULT_PREFS };
-let hydrated = false;
+let revision = 0;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -203,18 +203,25 @@ function normalizePrefs(parsed: unknown): LandlordNotificationPrefs {
 }
 
 async function hydrate(): Promise<void> {
-  if (hydrated) return;
-  hydrated = true;
-  const raw = await storageGet(PREFS_KEY);
-  if (!raw) return;
-  try {
-    prefs = normalizePrefs(JSON.parse(raw));
+  const current = ++revision;
+  const userId = getAuthState().session?.user.id;
+  if (!userId) return;
+  const { data, error } = await supabase
+    .from('notification_preferences')
+    .select('preferences')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!error && data && revision === current) {
+    prefs = normalizePrefs(data.preferences);
     emit();
-  } catch {
-    // Ignore malformed cache and keep the defaults.
   }
 }
 
+onAccountChange(() => {
+  prefs = { ...DEFAULT_PREFS };
+  emit();
+  void hydrate();
+});
 void hydrate();
 
 export function useNotificationPrefs(): LandlordNotificationPrefs {
@@ -230,13 +237,39 @@ export async function setNotificationPref(
   kind: LandlordNotificationKind,
   enabled: boolean
 ): Promise<void> {
+  const previous = prefs;
   prefs = { ...prefs, [kind]: enabled };
   emit();
-  await storageSet(PREFS_KEY, JSON.stringify(prefs)).catch(() => undefined);
+  const ticket = ++revision;
+  const userId = getAuthState().session?.user.id;
+  if (userId) {
+    const { error } = await supabase
+      .from('notification_preferences')
+      .upsert({
+        user_id: userId,
+        preferences: prefs,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+    if (error) {
+      if (ticket === revision) { prefs = previous; emit(); }
+      throw new Error(error.message);
+    }
+  }
 }
 
 export async function resetNotificationPrefs(): Promise<void> {
   prefs = { ...DEFAULT_PREFS };
   emit();
-  await storageSet(PREFS_KEY, JSON.stringify(prefs)).catch(() => undefined);
+  revision++;
+  const userId = getAuthState().session?.user.id;
+  if (userId) {
+    const { error } = await supabase
+      .from('notification_preferences')
+      .upsert({
+        user_id: userId,
+        preferences: prefs,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+    if (error) throw error;
+  }
 }

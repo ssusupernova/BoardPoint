@@ -25,10 +25,10 @@ import {
 import { formatPeso } from '@/utils/currency';
 import { MONTH_ABBRS, formatDisplayDate, parseISODate, toISODate } from '@/utils/date';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { BackButton } from '@/components/common/BackButton/BackButton';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportStyles as rep } from '../../styles/landlord/reports.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
@@ -74,7 +74,7 @@ function rangeLabel(key: RangeKey): string {
   if (!from || !to) return 'All time';
   if (key === 'month') return `Month of ${MONTH_ABBRS[from.getMonth()]} ${from.getFullYear()}`;
   if (key === 'lastMonth') return `${MONTH_ABBRS[from.getMonth()]} ${from.getFullYear()}`;
-  return `${formatDisplayDate(dates.start)} – ${formatDisplayDate(dates.end)}`;
+  return `${formatDisplayDate(dates.start)} â€“ ${formatDisplayDate(dates.end)}`;
 }
 
 function pillTone(status: string): [object, object] {
@@ -161,13 +161,12 @@ function BarRow({
 
 /**
  * Landlord financial & occupancy reports. Every figure stays in its own
- * financial category — recorded payments, billed amounts, shared expenses,
+ * financial category â€” recorded payments, billed amounts, shared expenses,
  * and outstanding balances are shown separately and never combined into one
  * total. All figures come from the landlord's own authorized records.
  */
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const ready = useLandlordDataReady();
   const data = useLandlordData();
   const { session } = useAuthSession();
@@ -242,7 +241,7 @@ export default function ReportsScreen() {
         <StatusBar style="dark" />
         <View style={rep.loadingBox}>
           <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
-          <Text style={rep.loadingText}>Preparing reports…</Text>
+          <Text style={rep.loadingText}>Preparing reportsâ€¦</Text>
         </View>
       </View>
     );
@@ -269,17 +268,7 @@ export default function ReportsScreen() {
         <View style={styles.inner}>
           {/* Header */}
           <View style={rep.headerRow}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                rep.headerBackBtn,
-                pressed && rep.headerBackBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="arrow-back" size={20} color={LANDLORD_THEME.textPrimary} />
-            </Pressable>
+            <BackButton fallback="/landlord/bills" />
             <View style={rep.headerTextCol}>
               <Text style={styles.brandTitle}>Reports</Text>
               <Text style={styles.brandSubtitle}>FINANCIAL & OCCUPANCY SUMMARY</Text>
@@ -289,7 +278,7 @@ export default function ReportsScreen() {
           {properties.length === 0 ? (
             <EmptyBlock
               title="No properties to report on"
-              body="You don’t have any authorized properties yet. Add a property to start tracking payments and occupancy."
+              body="You donâ€™t have any authorized properties yet. Add a property to start tracking payments and occupancy."
             />
           ) : (
             <>
@@ -385,7 +374,7 @@ export default function ReportsScreen() {
                   <Text style={rep.sectionTitle}>Rent payments received</Text>
                 </View>
                 <Text style={rep.sectionCaption}>
-                  Recorded payments against rent bills in this selection — money
+                  Recorded payments against rent bills in this selection â€” money
                   actually received, not billed amounts.
                 </Text>
 
@@ -419,11 +408,11 @@ export default function ReportsScreen() {
                           <View style={rep.rowLeft}>
                             <Text style={rep.rowTitle}>{row.tenantName}</Text>
                             <Text style={rep.rowSub}>
-                              {[row.roomLabel, row.propertyName].filter(Boolean).join(' · ')}
+                              {[row.roomLabel, row.propertyName].filter(Boolean).join(' Â· ')}
                             </Text>
                             <Text style={rep.rowSub}>
-                              {formatDisplayDate(row.paidAt)} · {row.method}
-                              {row.reference ? ` · ${row.reference}` : ''}
+                              {formatDisplayDate(row.paidAt)} Â· {row.method}
+                              {row.reference ? ` Â· ${row.reference}` : ''}
                             </Text>
                           </View>
                           <View style={rep.rowRight}>
@@ -483,11 +472,11 @@ export default function ReportsScreen() {
                           <View style={rep.rowLeft}>
                             <Text style={rep.rowTitle}>{row.tenantName}</Text>
                             <Text style={rep.rowSub}>
-                              {[row.roomLabel, row.propertyName].filter(Boolean).join(' · ')}
+                              {[row.roomLabel, row.propertyName].filter(Boolean).join(' Â· ')}
                             </Text>
                             <Text style={rep.rowSub}>
-                              Due {formatDisplayDate(row.dueDate)} · {row.billingCycle}
-                              {row.kind === 'expense' && row.note ? ` · ${row.note}` : ''}
+                              Due {formatDisplayDate(row.dueDate)} Â· {row.billingCycle}
+                              {row.kind === 'expense' && row.note ? ` Â· ${row.note}` : ''}
                             </Text>
                           </View>
                           <View style={rep.rowRight}>
@@ -516,7 +505,7 @@ export default function ReportsScreen() {
                 </View>
                 <Text style={rep.sectionCaption}>
                   Utility and upkeep costs you recorded, grouped by category.
-                  These are landlord costs — not tenant payments.
+                  These are landlord costs â€” not tenant payments.
                 </Text>
 
                 {expenses.count === 0 ? (
@@ -542,7 +531,7 @@ export default function ReportsScreen() {
                         valueText={formatPeso(row.total)}
                         share={row.share}
                         primary={row.category === expenseCategory}
-                        caption={`${Math.round(row.share * 100)}% of expenses · ${row.count} ${row.count === 1 ? 'record' : 'records'}`}
+                        caption={`${Math.round(row.share * 100)}% of expenses Â· ${row.count} ${row.count === 1 ? 'record' : 'records'}`}
                       />
                     ))}
                   </>
@@ -563,7 +552,7 @@ export default function ReportsScreen() {
                 {statements.length === 0 ? (
                   <EmptyBlock
                     title="No statements for this selection"
-                    body="Billing statements appear here once they’re generated from the Billing screen."
+                    body="Billing statements appear here once theyâ€™re generated from the Billing screen."
                   />
                 ) : (
                   <View style={rep.list}>
@@ -572,15 +561,15 @@ export default function ReportsScreen() {
                         <View style={rep.rowLeft}>
                           <Text style={rep.rowTitle}>{statement.tenantName}</Text>
                           <Text style={rep.rowSub}>
-                            {[statement.roomLabel, statement.propertyName].filter(Boolean).join(' · ')}
+                            {[statement.roomLabel, statement.propertyName].filter(Boolean).join(' Â· ')}
                           </Text>
                           <Text style={rep.rowSub}>
-                            {formatPeriodLabel(statement.periodStart, statement.periodEnd)} · due{' '}
+                            {formatPeriodLabel(statement.periodStart, statement.periodEnd)} Â· due{' '}
                             {formatDisplayDate(statement.dueDate)}
                           </Text>
                           <Text style={rep.rowSub}>
-                            Billed {formatPeso(statement.totalDue)} · paid{' '}
-                            {formatPeso(statement.paymentsApplied)} · remaining{' '}
+                            Billed {formatPeso(statement.totalDue)} Â· paid{' '}
+                            {formatPeso(statement.paymentsApplied)} Â· remaining{' '}
                             {formatPeso(statement.remaining)}
                           </Text>
                         </View>
@@ -603,7 +592,7 @@ export default function ReportsScreen() {
                   <Text style={rep.sectionTitle}>Room occupancy & availability</Text>
                 </View>
                 <Text style={rep.sectionCaption}>
-                  Current room status for the properties in scope — live as of
+                  Current room status for the properties in scope â€” live as of
                   today, independent of the date filters.
                 </Text>
 
@@ -644,7 +633,7 @@ export default function ReportsScreen() {
                         label={row.propertyName}
                         valueText={`${row.occupied}/${row.totalRooms} occupied`}
                         share={row.occupancyRate}
-                        caption={`${row.available} available · ${row.reserved} reserved · ${row.maintenance} maintenance`}
+                        caption={`${row.available} available Â· ${row.reserved} reserved Â· ${row.maintenance} maintenance`}
                       />
                     ))}
                   </>
@@ -658,7 +647,7 @@ export default function ReportsScreen() {
                   <Text style={rep.sectionTitle}>Tenant payment history</Text>
                 </View>
                 <Text style={rep.sectionCaption}>
-                  Every payment recorded for one tenant in this selection — rent
+                  Every payment recorded for one tenant in this selection â€” rent
                   and expense shares, with method and reference.
                 </Text>
 
@@ -698,8 +687,8 @@ export default function ReportsScreen() {
                                   {row.kind === 'expense' ? row.note || 'Expense share' : 'Rent payment'}
                                 </Text>
                                 <Text style={rep.rowSub}>
-                                  {formatDisplayDate(row.paidAt)} · {row.method}
-                                  {row.reference ? ` · ${row.reference}` : ''}
+                                  {formatDisplayDate(row.paidAt)} Â· {row.method}
+                                  {row.reference ? ` Â· ${row.reference}` : ''}
                                 </Text>
                                 <Text style={rep.rowSub}>{row.billingCycle}</Text>
                               </View>
@@ -726,7 +715,8 @@ export default function ReportsScreen() {
         </View>
       </ScrollView>
 
-      <LandlordBottomBar active="overview" />
+      <LandlordBottomBar active="finances" />
     </View>
   );
 }
+
