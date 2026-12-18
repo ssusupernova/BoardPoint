@@ -53,6 +53,7 @@ import { formatPhPhoneForDisplay, sanitizePhPhoneInput } from '@/utils/phone';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { addPropertyStyles as st } from './AddPropertyScreen.styles';
+import { colors, fonts } from '@/theme';
 
 type FormState = PropertyFormInput;
 
@@ -788,7 +789,7 @@ export default function AddPropertyScreen() {
             </View>
 
             {actionError ? (
-              <Text style={[form.sectionHint, { color: '#A94438' }]}>
+              <Text style={[form.sectionHint, { fontFamily: fonts.regular, color: colors.error }]}>
                 {actionError}
               </Text>
             ) : null}

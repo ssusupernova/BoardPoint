@@ -15,6 +15,7 @@ import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, manilaDate } from '@/utils/date';
 import { toErrorMessage } from '@/utils/errors';
 import { goBackOr } from '@/utils/navigation';
+import { colors, fonts } from '@/theme';
 
 const all = { label: 'All', value: '' };
 
@@ -60,7 +61,7 @@ export default function LandlordRequestsScreen() {
       <CompactSelectField label="Status" value={status} onSelect={setStatus}
         options={[all, ...['Pending', 'Approved', 'Declined', 'Withdrawn'].map(value => ({ label: value, value }))]} />
     </View>}
-    {!!failure && <Text accessibilityRole="alert" style={{ color: '#A94438' }}>{failure}</Text>}
+    {!!failure && <Text accessibilityRole="alert" style={{ fontFamily: fonts.regular, color: colors.error }}>{failure}</Text>}
     {error ? null : !ready ? <ActivityIndicator /> : !rows.length ?
       <Text style={form.sectionHint}>{requestId ? 'Request not found or no longer accessible.' : 'No matching requests.'}</Text>
       : rows.map(r => <View style={[form.sectionCard, { gap: 8 }]} key={r.id}>

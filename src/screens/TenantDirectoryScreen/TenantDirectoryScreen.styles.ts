@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { fonts } from '@/theme';
 
 export const tenantDirectoryStyles = StyleSheet.create({
   headerTextCol: {
@@ -22,7 +23,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
   headerActionText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
   loadingBox: {
     alignItems: 'center',
@@ -32,7 +33,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
   loadingText: {
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
   },
   statsRow: {
     flexDirection: 'row',
@@ -51,15 +52,15 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   statValue: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  statValueAlert: {
+  statValueAlert: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   statLabel: {
     fontSize: 10.5,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textMuted,
   },
   searchBar: {
@@ -74,7 +75,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 12,
   },
-  searchInput: {
+  searchInput: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 14,
     color: LANDLORD_THEME.textPrimary,
@@ -98,10 +99,10 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  chipTextInactive: {
+  chipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textMuted,
   },
   card: {
@@ -131,7 +132,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   avatarInitials: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   cardBody: {
@@ -147,10 +148,10 @@ export const tenantDirectoryStyles = StyleSheet.create({
   cardTitle: {
     flex: 1,
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  cardSubtitle: {
+  cardSubtitle: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
   },
@@ -163,7 +164,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   cardRent: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   duePill: {
@@ -177,7 +178,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   duePillText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.badgeBlueText,
   },
   balancePill: {
@@ -188,7 +189,7 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   balancePillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   emptyCard: {
@@ -203,11 +204,11 @@ export const tenantDirectoryStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
     textAlign: 'center',
@@ -228,6 +229,6 @@ export const tenantDirectoryStyles = StyleSheet.create({
   emptyButtonText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 });

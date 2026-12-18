@@ -1,19 +1,20 @@
 
 import { StyleSheet } from 'react-native';
+import { colors, fonts } from '@/theme';
 
 const C = {
-  primary: '#BF7E46',
-  cream: '#FDECD8',
-  blue: '#98C5E2',
-  ivory: '#FFFDF9',
-  brown: '#4A3425',
-  background: '#FAF7F2',
-  white: '#FFFFFF',
-  muted: '#948276',
-  border: '#EDE3DA',
-  danger: '#B75C51',
-  dangerSoft: '#FBEDEA',
-  success: '#527C5B',
+  primary: colors.caramel,
+  cream: colors.cream,
+  blue: colors.skyBlue,
+  ivory: colors.ivory,
+  brown: colors.darkBrown,
+  background: colors.ivory,
+  white: colors.ivory,
+  muted: colors.textDisabled,
+  border: colors.border,
+  danger: colors.error,
+  dangerSoft: colors.errorBg,
+  success: colors.successText,
 };
 
 export const styles = StyleSheet.create({
@@ -197,7 +198,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#EAF3F8',
+    backgroundColor: colors.infoBg,
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 12,
@@ -207,39 +208,39 @@ export const styles = StyleSheet.create({
   roleBadgeText: {
     fontFamily: 'Poppins_500Medium',
     fontSize: 10,
-    color: '#547E99',
+    color: colors.infoText,
   },
 
   verificationVerified: {
-    backgroundColor: '#EAF3F8',
+    backgroundColor: colors.infoBg,
   },
 
-  verificationVerifiedText: {
-    color: '#547E99',
+  verificationVerifiedText: { fontFamily: fonts.regular,
+    color: colors.infoText,
   },
 
   verificationPending: {
-    backgroundColor: '#FBF0E4',
+    backgroundColor: colors.beige,
   },
 
-  verificationPendingText: {
-    color: '#8A6338',
+  verificationPendingText: { fontFamily: fonts.regular,
+    color: colors.badgeText,
   },
 
   verificationUrgent: {
     backgroundColor: C.dangerSoft,
   },
 
-  verificationUrgentText: {
+  verificationUrgentText: { fontFamily: fonts.regular,
     color: C.danger,
   },
 
   verificationNeutral: {
-    backgroundColor: '#F1ECE6',
+    backgroundColor: colors.beige,
   },
 
-  verificationNeutralText: {
-    color: '#7C6B5E',
+  verificationNeutralText: { fontFamily: fonts.regular,
+    color: colors.textSecondary,
   },
 
   // ACCOUNT NOTICES
@@ -251,7 +252,7 @@ export const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E7B7B0',
+    borderColor: 'rgba(169, 68, 56, 0.30)',
     backgroundColor: C.dangerSoft,
     marginBottom: 16,
   },
@@ -262,7 +263,7 @@ export const styles = StyleSheet.create({
     fontFamily: 'Poppins_400Regular',
     fontSize: 11,
     lineHeight: 18,
-    color: '#9C3F38',
+    color: colors.error,
   },
 
   unsavedCard: {
@@ -272,8 +273,8 @@ export const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EBD6BC',
-    backgroundColor: '#FBF3E8',
+    borderColor: colors.border,
+    backgroundColor: colors.beige,
     marginBottom: 16,
   },
 
@@ -283,7 +284,7 @@ export const styles = StyleSheet.create({
     fontFamily: 'Poppins_400Regular',
     fontSize: 11,
     lineHeight: 18,
-    color: '#8A6338',
+    color: colors.badgeText,
   },
 
   unsavedButton: {
@@ -372,7 +373,7 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#FBF0E4',
+    backgroundColor: colors.beige,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -397,8 +398,8 @@ export const styles = StyleSheet.create({
     minHeight: 50,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: '#D8A29B',
-    backgroundColor: '#FFF9F7',
+    borderColor: 'rgba(169, 68, 56, 0.30)',
+    backgroundColor: colors.ivory,
     paddingHorizontal: 20,
     paddingVertical: 12,
     marginTop: 2,
@@ -422,13 +423,13 @@ export const styles = StyleSheet.create({
   footerBrand: {
     fontFamily: 'Poppins_600SemiBold',
     fontSize: 13,
-    color: '#B69D88',
+    color: colors.textDisabled,
   },
 
   footerText: {
     fontFamily: 'Poppins_400Regular',
     fontSize: 10,
-    color: '#A99A8D',
+    color: colors.textDisabled,
     textAlign: 'center',
   },
 
@@ -459,7 +460,7 @@ export const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: '#EAF4EA',
+    backgroundColor: colors.successBg,
     marginBottom: 16,
   },
 
@@ -610,7 +611,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 24,
-    backgroundColor: '#F4EEE7',
+    backgroundColor: colors.ivory,
     marginTop: 10,
   },
 

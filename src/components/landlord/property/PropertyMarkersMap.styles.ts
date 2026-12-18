@@ -1,13 +1,14 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { colors, fonts } from '@/theme';
 
 export const propertyMarkersMapStyles = StyleSheet.create({
   container: {
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#C9E1F0',
+    borderColor: colors.successBorder,
     overflow: 'hidden',
-    backgroundColor: '#E8F1F8',
+    backgroundColor: colors.infoBg,
     position: 'relative',
   },
   tile: {
@@ -26,7 +27,7 @@ export const propertyMarkersMapStyles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(191, 126, 74, 0.20)',
+    backgroundColor: colors.focusRing,
   },
 
   // Web marker
@@ -48,18 +49,18 @@ export const propertyMarkersMapStyles = StyleSheet.create({
   },
   markerNameText: {
     fontSize: 10.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
     textAlign: 'center',
   },
 
-  attribution: {
+  attribution: { fontFamily: fonts.regular,
     position: 'absolute',
     left: 6,
     bottom: 6,
     fontSize: 10,
     color: LANDLORD_THEME.textSecondary,
-    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    backgroundColor: colors.card,
     borderRadius: 6,
     paddingHorizontal: 5,
     paddingVertical: 2,

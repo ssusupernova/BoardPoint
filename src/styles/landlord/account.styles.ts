@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { LANDLORD_THEME } from './styles';
 import { webFieldBorderColor } from '@/styles/webInput';
+import { colors, fonts } from '@/theme';
 
 /**
  * Browsers paint their default focus outline on inputs. `TextInput` on
@@ -48,11 +49,11 @@ export const accountStyles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 21,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.4,
   },
-  headerSubtitle: {
+  headerSubtitle: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -77,7 +78,7 @@ export const accountStyles = StyleSheet.create({
   },
   heroAvatarText: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primary,
   },
   heroAvatarEditBtn: {
@@ -101,7 +102,7 @@ export const accountStyles = StyleSheet.create({
   heroCopy: {
     flex: 1,
   },
-  heroEmail: {
+  heroEmail: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -127,7 +128,7 @@ export const accountStyles = StyleSheet.create({
   },
   pillVerifiedText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeBlueText,
   },
   pillPending: {
@@ -135,7 +136,7 @@ export const accountStyles = StyleSheet.create({
   },
   pillPendingText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
   },
   pillUrgent: {
@@ -143,7 +144,7 @@ export const accountStyles = StyleSheet.create({
   },
   pillUrgentText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   pillNeutral: {
@@ -153,7 +154,7 @@ export const accountStyles = StyleSheet.create({
   },
   pillNeutralText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textSecondary,
   },
   pillCount: {
@@ -161,7 +162,7 @@ export const accountStyles = StyleSheet.create({
   },
   pillCountText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
   },
 
@@ -176,22 +177,22 @@ export const accountStyles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  detailLabel: {
+  detailLabel: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textMuted,
   },
   detailValue: {
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
     textAlign: 'right',
   },
   detailValueMuted: {
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '500',
+    fontWeight: '500', fontFamily: fonts.medium,
   },
-  verificationNote: {
+  verificationNote: { fontFamily: fonts.regular,
     fontSize: 11.5,
     lineHeight: 16,
     color: LANDLORD_THEME.textMuted,
@@ -205,11 +206,11 @@ export const accountStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.badgeUrgentBg,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F3C9B6',
+    borderColor: 'rgba(169, 68, 56, 0.30)',
     padding: 14,
     marginTop: 14,
   },
-  suspendedBannerText: {
+  suspendedBannerText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -222,11 +223,11 @@ export const accountStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.badgePeachBg,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F3D9BC',
+    borderColor: colors.border,
     padding: 14,
     marginTop: 14,
   },
-  unsavedCardText: {
+  unsavedCardText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -240,7 +241,7 @@ export const accountStyles = StyleSheet.create({
   },
   unsavedCardButtonText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
 
@@ -250,7 +251,7 @@ export const accountStyles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
   },
   field: {
@@ -267,12 +268,12 @@ export const accountStyles = StyleSheet.create({
     borderColor: LANDLORD_THEME.primary,
   },
   fieldError: {
-    borderColor: '#B0433A',
+    borderColor: colors.error,
   },
   fieldIcon: {
     marginRight: 8,
   },
-  input: {
+  input: { fontFamily: fonts.regular,
     flex: 1,
     minHeight: 24,
     fontSize: 14.5,
@@ -283,17 +284,17 @@ export const accountStyles = StyleSheet.create({
   eyeButton: {
     paddingLeft: 8,
   },
-  errorText: {
+  errorText: { fontFamily: fonts.regular,
     fontSize: 12,
-    color: '#B0433A',
+    color: colors.error,
     marginTop: 6,
   },
-  helperText: {
+  helperText: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
   },
-  helperTextStrong: {
+  helperTextStrong: { fontFamily: fonts.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: LANDLORD_THEME.primaryDark,
@@ -317,7 +318,7 @@ export const accountStyles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
   secondaryButton: {
@@ -337,7 +338,7 @@ export const accountStyles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   dangerTextButton: {
@@ -345,7 +346,7 @@ export const accountStyles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: LANDLORD_THEME.surface,
     borderWidth: 1.5,
-    borderColor: '#E5B7A6',
+    borderColor: 'rgba(169, 68, 56, 0.30)',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -353,12 +354,12 @@ export const accountStyles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   dangerTextButtonPressed: {
-    backgroundColor: '#FBEEEA',
+    backgroundColor: colors.errorBg,
   },
   dangerTextButtonText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#B0433A',
+    fontWeight: '700', fontFamily: fonts.bold,
+    color: colors.error,
   },
 
   /* Photo editor */
@@ -384,7 +385,7 @@ export const accountStyles = StyleSheet.create({
   },
   photoAvatarText: {
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primary,
   },
   photoActions: {
@@ -408,11 +409,11 @@ export const accountStyles = StyleSheet.create({
   },
   infoCardTitle: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginBottom: 6,
   },
-  infoCardBody: {
+  infoCardBody: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 20,
     color: LANDLORD_THEME.textSecondary,
@@ -427,7 +428,7 @@ export const accountStyles = StyleSheet.create({
     padding: 14,
     marginTop: 4,
   },
-  infoFooterText: {
+  infoFooterText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12,
     lineHeight: 17,

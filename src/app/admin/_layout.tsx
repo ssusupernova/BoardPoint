@@ -13,7 +13,7 @@ export default function AdminLayout() {
       <AdminNavProvider>
         <Stack
           screenOptions={{
-            header: (props) => <AdminHeader navigation={props.navigation} />,
+            header: () => <AdminHeader />,
             contentStyle: { backgroundColor: adminColors.background },
             headerShadowVisible: false,
           }}

@@ -34,6 +34,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { billStyles } from '../../styles/landlord/bills.styles';
 import { expenseStyles as exp } from '../../styles/landlord/expenses.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
+import { fonts } from '@/theme';
 
 function StatementPill({ status }: { status: StatementView['status'] }) {
   const finalized = status === 'finalized';
@@ -312,7 +313,7 @@ export default function BillingStatementsScreen() {
               </View>
 
               {formError ? (
-                <Text style={[form.sectionHint, { color: LANDLORD_THEME.badgeUrgentText }]}>
+                <Text style={[form.sectionHint, { fontFamily: fonts.regular, color: LANDLORD_THEME.badgeUrgentText }]}>
                   {formError}
                 </Text>
               ) : null}

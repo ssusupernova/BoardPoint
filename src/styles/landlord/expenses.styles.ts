@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { fonts } from '@/theme';
 
 /** Shared styles for the Shared Expenses & Automated Billing module. */
 export const expenseStyles = StyleSheet.create({
@@ -10,10 +11,10 @@ export const expenseStyles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  pageSub: {
+  pageSub: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 3,
@@ -23,7 +24,7 @@ export const expenseStyles = StyleSheet.create({
   /* Selector chips (property / period / category / method) */
   selectorLabel: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 1,
     textTransform: 'uppercase',
@@ -49,10 +50,10 @@ export const expenseStyles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
-  chipTextActive: {
+  chipTextActive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
 
@@ -82,36 +83,36 @@ export const expenseStyles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   totalCardLabel: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   summaryValue: {
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 6,
   },
   totalCardValue: {
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 6,
   },
-  summaryCaption: {
+  summaryCaption: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 3,
   },
-  totalCardCaption: {
+  totalCardCaption: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.badgePeachText,
     marginTop: 4,
@@ -127,34 +128,34 @@ export const expenseStyles = StyleSheet.create({
   },
   statusBannerText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
   statusNone: {
     backgroundColor: LANDLORD_THEME.surface,
     borderColor: LANDLORD_THEME.border,
   },
-  statusNoneText: {
+  statusNoneText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
   statusDraft: {
     backgroundColor: LANDLORD_THEME.badgePeachBg,
     borderColor: LANDLORD_THEME.badgePeachBg,
   },
-  statusDraftText: {
+  statusDraftText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
   statusFinalized: {
     backgroundColor: LANDLORD_THEME.badgeBlueBg,
     borderColor: LANDLORD_THEME.badgeBlueBg,
   },
-  statusFinalizedText: {
+  statusFinalizedText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
   statusMixed: {
     backgroundColor: LANDLORD_THEME.surface,
     borderColor: LANDLORD_THEME.primaryLight,
   },
-  statusMixedText: {
+  statusMixedText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -168,10 +169,10 @@ export const expenseStyles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  sectionCount: {
+  sectionCount: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
   },
@@ -196,13 +197,13 @@ export const expenseStyles = StyleSheet.create({
   },
   expenseTitle: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
   },
   expenseAmount: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   categoryPill: {
@@ -215,10 +216,10 @@ export const expenseStyles = StyleSheet.create({
   },
   categoryPillText: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  expenseMeta: {
+  expenseMeta: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 8,
@@ -234,14 +235,14 @@ export const expenseStyles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: LANDLORD_THEME.borderSubtle,
   },
-  expenseMethod: {
+  expenseMethod: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     flexShrink: 1,
   },
   expenseLink: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primary,
   },
 
@@ -256,10 +257,10 @@ export const expenseStyles = StyleSheet.create({
   },
   allocHead: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  allocHint: {
+  allocHint: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 3,
@@ -275,7 +276,7 @@ export const expenseStyles = StyleSheet.create({
   },
   allocTableHeadText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -291,18 +292,18 @@ export const expenseStyles = StyleSheet.create({
   },
   allocTenant: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
   },
-  allocRoom: {
+  allocRoom: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
   },
   allocAmount: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
   allocTotalRow: {
@@ -315,18 +316,18 @@ export const expenseStyles = StyleSheet.create({
   },
   allocTotalLabel: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textSecondary,
   },
   allocTotalValue: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
-  allocTotalValueBad: {
+  allocTotalValueBad: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  roundingNote: {
+  roundingNote: { fontFamily: fonts.regular,
     fontSize: 11,
     lineHeight: 16,
     color: LANDLORD_THEME.textMuted,
@@ -336,13 +337,13 @@ export const expenseStyles = StyleSheet.create({
   roundingNoteBad: {
     color: LANDLORD_THEME.badgeUrgentText,
     fontStyle: 'normal',
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 
   /* Add / edit expense form extras (fields/buttons come from propertyFormStyles) */
   pesoPrefix: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
     marginRight: 6,
   },
@@ -379,7 +380,7 @@ export const expenseStyles = StyleSheet.create({
   tenantBoxMark: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     lineHeight: 13,
   },
   tenantInfo: {
@@ -388,10 +389,10 @@ export const expenseStyles = StyleSheet.create({
   },
   tenantName: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  tenantMeta: {
+  tenantMeta: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 1,
@@ -399,7 +400,7 @@ export const expenseStyles = StyleSheet.create({
   customAmountInput: {
     width: 96,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     textAlign: 'right',
     paddingVertical: 4,
@@ -432,7 +433,7 @@ export const expenseStyles = StyleSheet.create({
   },
   attachButtonText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   attachThumb: {
@@ -461,7 +462,7 @@ export const expenseStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  attachThumbName: {
+  attachThumbName: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12,
     color: LANDLORD_THEME.textPrimary,
@@ -475,7 +476,7 @@ export const expenseStyles = StyleSheet.create({
   },
   attachRemoveText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
 
@@ -488,10 +489,10 @@ export const expenseStyles = StyleSheet.create({
   },
   genTitle: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  genHint: {
+  genHint: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.badgePeachText,
     marginTop: 3,
@@ -527,16 +528,16 @@ export const expenseStyles = StyleSheet.create({
   },
   statementName: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
   },
-  statementMeta: {
+  statementMeta: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
-  statementPeriod: {
+  statementPeriod: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     marginTop: 2,
@@ -554,18 +555,18 @@ export const expenseStyles = StyleSheet.create({
   },
   statementTotalLabel: {
     fontSize: 9.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   statementTotalValue: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 2,
   },
-  statementTotalValueDue: {
+  statementTotalValueDue: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -579,19 +580,19 @@ export const expenseStyles = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     letterSpacing: 0.2,
   },
   pillDraft: {
     backgroundColor: LANDLORD_THEME.badgePeachBg,
   },
-  pillDraftText: {
+  pillDraftText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
   pillFinalized: {
     backgroundColor: LANDLORD_THEME.badgeBlueBg,
   },
-  pillFinalizedText: {
+  pillFinalizedText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
 
@@ -604,11 +605,11 @@ export const expenseStyles = StyleSheet.create({
   },
   detailTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
   },
-  detailSub: {
+  detailSub: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 3,
@@ -620,7 +621,7 @@ export const expenseStyles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 12,
   },
-  estimateBannerText: {
+  estimateBannerText: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.badgePeachText,
@@ -632,7 +633,7 @@ export const expenseStyles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 12,
   },
-  lockedBannerText: {
+  lockedBannerText: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.badgeBlueText,
@@ -646,22 +647,22 @@ export const expenseStyles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: LANDLORD_THEME.borderSubtle,
   },
-  lineLabel: {
+  lineLabel: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
   },
-  lineNote: {
+  lineNote: { fontFamily: fonts.regular,
     fontSize: 10.5,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
   },
   lineAmount: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  lineAmountCredit: {
+  lineAmountCredit: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
   totalRow: {
@@ -674,12 +675,12 @@ export const expenseStyles = StyleSheet.create({
   },
   totalRowLabel: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textSecondary,
   },
   totalRowValue: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   metaRow: {
@@ -689,19 +690,19 @@ export const expenseStyles = StyleSheet.create({
     gap: 10,
     paddingVertical: 7,
   },
-  metaLabel: {
+  metaLabel: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
   },
   metaValue: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  metaValueAlert: {
+  metaValueAlert: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  metaValueGood: {
+  metaValueGood: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
 
@@ -722,25 +723,25 @@ export const expenseStyles = StyleSheet.create({
   },
   correctionLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     flexShrink: 1,
   },
   correctionAmount: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  correctionAmountCredit: {
+  correctionAmountCredit: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
-  correctionReason: {
+  correctionReason: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 4,
     lineHeight: 16,
   },
-  correctionAt: {
+  correctionAt: { fontFamily: fonts.regular,
     fontSize: 10.5,
     color: LANDLORD_THEME.textMuted,
     marginTop: 4,
@@ -761,7 +762,7 @@ export const expenseStyles = StyleSheet.create({
   },
   secondaryActionText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
   dangerAction: {
@@ -772,10 +773,10 @@ export const expenseStyles = StyleSheet.create({
   },
   dangerActionText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  disclaimer: {
+  disclaimer: { fontFamily: fonts.regular,
     fontSize: 11,
     lineHeight: 16,
     color: LANDLORD_THEME.textMuted,
@@ -793,18 +794,18 @@ export const expenseStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 8,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 18,
   },
-  missing: {
+  missing: { fontFamily: fonts.regular,
     fontSize: 14,
     color: LANDLORD_THEME.textSecondary,
     textAlign: 'center',
@@ -818,7 +819,7 @@ export const expenseStyles = StyleSheet.create({
     gap: 10,
     paddingVertical: 64,
   },
-  loadingText: {
+  loadingText: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
   },

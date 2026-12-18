@@ -18,11 +18,12 @@ import { colors } from '@/theme';
 import { formatPeso } from '@/utils/currency';
 import { formatDisplayDate, manilaDate } from '@/utils/date';
 import { styles as s } from './LandlordDashboardScreen.styles';
+import { fonts } from '@/theme';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 type Event = { id:string; title:string; detail:string; at:string; icon:Icon; route:Href };
-const sky = '#98C5E2';
-const hold = '#B29A88';
+const sky = colors.skyBlue;
+const hold = colors.textDisabled;
 const percent = (spaces: Capacity | null) => spaces?.total ? `${Math.round(spaces.occupied * 100 / spaces.total)}%` : '—';
 const money = (value: number | null) => value === null ? 'Unavailable' : formatPeso(value);
 
@@ -111,11 +112,11 @@ function Performance({stats, ready, setMonths}: {stats:ReturnType<typeof dashboa
   const description = (m: typeof series[number]) => `${m.title} · Collected ${money(m.collected)} · Outstanding ${money(m.outstanding)}`;
   return <View style={s.panel}>
     <View style={[s.between,{flexWrap:'wrap'}]}>
-      <Text style={[s.heading,{fontSize:15}]}>Monthly Performance</Text>
+      <Text style={[s.heading,{ fontFamily: fonts.regular,fontSize:15}]}>Monthly Performance</Text>
       <Selector label="Performance period" value={`Last ${series.length} months`} options={[3,6].map(n => ({id:String(n),name:`Last ${n} months`}))}
         onChange={id => {setMonths(Number(id));setFocus('');}} />
     </View>
-    {!ready || !stats.hasRent ? <Text style={[s.label,{textAlign:'center',paddingVertical:20}]}>
+    {!ready || !stats.hasRent ? <Text style={[s.label,{ fontFamily: fonts.regular,textAlign:'center',paddingVertical:20}]}>
       {ready ? 'No rent bills or receipts recorded yet.' : 'Rent history unavailable.'}
     </Text> : <>
       <View style={s.plot}>
@@ -126,7 +127,7 @@ function Performance({stats, ready, setMonths}: {stats:ReturnType<typeof dashboa
           {series.map(m => <Pressable key={m.start} style={s.bars} accessibilityRole="button" accessibilityLabel={description(m)}
             onPress={() => setFocus(m.start)} onHoverIn={() => setFocus(m.start)} onFocus={() => setFocus(m.start)}>
             <View style={[s.bar,{backgroundColor:colors.primary,height:`${m.collected*25/step}%`}]} />
-            {m.outstanding == null ? <Text style={[s.small,{width:'32%',textAlign:'center'}]}>–</Text> :
+            {m.outstanding == null ? <Text style={[s.small,{ fontFamily: fonts.regular,width:'32%',textAlign:'center'}]}>–</Text> :
               <View style={[s.bar,{backgroundColor:sky,height:`${m.outstanding*25/step}%`}]} />}
             <Text style={s.month}>{m.label}</Text>
           </Pressable>)}

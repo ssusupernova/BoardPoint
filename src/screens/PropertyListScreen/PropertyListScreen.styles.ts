@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { fonts } from '@/theme';
 
 export const propertyListStyles = StyleSheet.create({
   headerTextCol: {
@@ -21,7 +22,7 @@ export const propertyListStyles = StyleSheet.create({
   },
   headerActionText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
   headerMapButton: {
@@ -54,7 +55,7 @@ export const propertyListStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: webFieldBorderColor(LANDLORD_THEME.border),
   },
-  searchInput: {
+  searchInput: { fontFamily: fonts.regular,
     flex: 1,
     height: '100%',
     fontSize: 14,
@@ -85,10 +86,10 @@ export const propertyListStyles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  chipTextInactive: {
+  chipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
 
@@ -134,7 +135,7 @@ export const propertyListStyles = StyleSheet.create({
   },
   cardName: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.2,
   },
@@ -144,7 +145,7 @@ export const propertyListStyles = StyleSheet.create({
     gap: 4,
     marginTop: 4,
   },
-  addressText: {
+  addressText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -173,13 +174,13 @@ export const propertyListStyles = StyleSheet.create({
   },
   countPillText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
   },
-  countPillTextPeach: {
+  countPillTextPeach: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
-  countPillTextBlue: {
+  countPillTextBlue: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
 
@@ -213,10 +214,10 @@ export const propertyListStyles = StyleSheet.create({
   },
   actionButtonText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
-  actionButtonTextPrimary: {
+  actionButtonTextPrimary: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.onPrimary,
   },
 
@@ -233,11 +234,11 @@ export const propertyListStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -258,7 +259,7 @@ export const propertyListStyles = StyleSheet.create({
   },
   emptyButtonText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
 });

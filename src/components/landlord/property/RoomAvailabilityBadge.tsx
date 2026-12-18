@@ -1,15 +1,16 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { RoomAvailability } from '@/services/landlordData';
+import { colors, fonts } from '@/theme';
 
 type Props = {
   availability: RoomAvailability;
 };
 
 const META: Record<RoomAvailability, { bg: string; text: string }> = {
-  Available: { bg: '#E8F0E4', text: '#647C59' },
-  Occupied: { bg: '#FDECD8', text: '#8E5526' },
-  Reserved: { bg: '#93C5E2', text: '#164A66' },
-  Maintenance: { bg: '#F0EBE4', text: '#8A7D73' },
+  Available: { bg: colors.successBg, text: colors.successText },
+  Occupied: { bg: colors.badgeBg, text: colors.badgeText },
+  Reserved: { bg: colors.infoBg, text: colors.infoText },
+  Maintenance: { bg: colors.beige, text: colors.textSecondary },
 };
 
 /** Pill showing a room's availability (Available, Occupied, Reserved, Maintenance). */
@@ -17,7 +18,7 @@ export function RoomAvailabilityBadge({ availability }: Props) {
   const meta = META[availability] ?? META.Available;
   return (
     <View style={[styles.badge, { backgroundColor: meta.bg }]} accessibilityRole="text">
-      <Text style={[styles.text, { color: meta.text }]}>{availability}</Text>
+      <Text style={[styles.text, { fontFamily: fonts.regular, color: meta.text }]}>{availability}</Text>
     </View>
   );
 }
@@ -30,6 +31,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 });

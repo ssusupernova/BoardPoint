@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, fonts } from '@/theme';
 
 export default function VerificationPendingScreen() {
   const insets = useSafeAreaInsets();
@@ -54,7 +55,7 @@ export default function VerificationPendingScreen() {
                 width: 88,
                 height: 88,
                 borderRadius: 44,
-                backgroundColor: approved ? '#E6F0FA' : LANDLORD_THEME.badgePeachBg,
+                backgroundColor: approved ? colors.infoBg : LANDLORD_THEME.badgePeachBg,
                 borderWidth: 2,
                 borderColor: LANDLORD_THEME.primary,
                 alignItems: 'center',
@@ -72,7 +73,7 @@ export default function VerificationPendingScreen() {
           <Text
             style={{
               fontSize: 22,
-              fontWeight: '800',
+              fontWeight: '800', fontFamily: fonts.extrabold,
               color: LANDLORD_THEME.textPrimary,
               textAlign: 'center',
               marginTop: 20,
@@ -95,7 +96,7 @@ export default function VerificationPendingScreen() {
               }}
             >
               <Ionicons name="ellipse-outline" size={12} color={LANDLORD_THEME.badgePeachText} />
-              <Text style={{ fontSize: 12, fontWeight: '800', color: LANDLORD_THEME.badgePeachText }}>
+              <Text style={{ fontSize: 12, fontWeight: '800', fontFamily: fonts.extrabold, color: LANDLORD_THEME.badgePeachText }}>
                 {verification.loading ? 'Checking status…' : statusLabel}
               </Text>
             </View>

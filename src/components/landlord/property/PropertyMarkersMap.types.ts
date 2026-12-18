@@ -1,4 +1,6 @@
 /** Shared shape of one property pin on the landlord property map. */
+import { colors } from '@/theme';
+
 export type PropertyMarkerPoint = {
   id: string;
   name: string;
@@ -17,5 +19,5 @@ export type PropertyMarkersMapProps = {
   height?: number;
 };
 
-export const MARKER_SELECTED_COLOR = '#BF7E4A';
-export const MARKER_COLOR = '#93C5E2';
+export const MARKER_SELECTED_COLOR = colors.caramel;
+export const MARKER_COLOR = colors.skyBlue;

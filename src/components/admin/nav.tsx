@@ -7,15 +7,16 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Animated, BackHandler, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, BackHandler, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BackButton } from '@/components/common/BackButton/BackButton';
 import { router, usePathname, type Href } from 'expo-router';
 import { authService } from '@/services/auth';
 import { routes } from '@/routes';
 import {
   openApplications,
+  refreshAdminLiveData,
+  subscribeToLiveVerificationUpdates,
   unreadNotificationCount,
   useAdminActor,
   useAdminStore,
@@ -74,34 +75,20 @@ export function useAdminNav(): AdminNavContextValue {
   return useContext(AdminNavContext);
 }
 
-interface HeaderNavigation {
-  goBack: () => void;
-  canGoBack: () => boolean;
-}
-
 /**
- * Custom stack header: menu (drawer) on the left, back arrow when the screen
- * is a detail view, module title in the middle and the notification bell —
- * with its unread badge — on the right.
+ * Custom stack header: menu (drawer) on the left, module title in the middle
+ * and the notification bell — with its unread badge — on the right.
  */
-export function AdminHeader({ navigation }: { navigation: HeaderNavigation }) {
+export function AdminHeader() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { openDrawer } = useAdminNav();
   const { db } = useAdminStore();
   const unread = db ? unreadNotificationCount(db) : 0;
-  const canGoBack = navigation.canGoBack();
-
-  const goBack = () => {
-    if (canGoBack) navigation.goBack();
-  };
 
   return (
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.headerSide}>
-        {canGoBack ? (
-          <BackButton onPress={goBack} />
-        ) : null}
         <Pressable
           onPress={openDrawer}
           accessibilityRole="button"
@@ -197,6 +184,21 @@ export function AdminNavProvider({ children }: { children: ReactNode }) {
     });
     return () => subscription.remove();
   }, [closeDrawer, rendered]);
+
+  // Keep the panel in step with landlord activity: refetch live rows when the
+  // app returns to the foreground and after every verification decision.
+  useEffect(() => {
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshAdminLiveData();
+    });
+    const unsubscribeLive = subscribeToLiveVerificationUpdates(() => {
+      void refreshAdminLiveData();
+    });
+    return () => {
+      appState.remove();
+      unsubscribeLive();
+    };
+  }, []);
 
   const navigate = useCallback(
     (href: string) => {

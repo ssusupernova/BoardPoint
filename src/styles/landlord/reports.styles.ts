@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { fonts } from '@/theme';
 
 /** Shared styles for the landlord Reports screen. */
 export const reportStyles = StyleSheet.create({
@@ -38,7 +39,7 @@ export const reportStyles = StyleSheet.create({
   },
   selectorLabel: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 1,
     textTransform: 'uppercase',
@@ -53,7 +54,7 @@ export const reportStyles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
-  activeFilters: {
+  activeFilters: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textSecondary,
@@ -62,7 +63,7 @@ export const reportStyles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: LANDLORD_THEME.borderSubtle,
   },
-  categoriesNote: {
+  categoriesNote: { fontFamily: fonts.regular,
     fontSize: 11.5,
     lineHeight: 16,
     color: LANDLORD_THEME.textMuted,
@@ -90,10 +91,10 @@ export const reportStyles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  sectionCaption: {
+  sectionCaption: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
@@ -118,26 +119,26 @@ export const reportStyles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     letterSpacing: 0.8,
     color: LANDLORD_THEME.textMuted,
   },
   summaryValue: {
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  summaryValuePrimary: {
+  summaryValuePrimary: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
-  summaryValueUrgent: {
+  summaryValueUrgent: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  summaryValueBlue: {
+  summaryValueBlue: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
-  summaryCaption: {
+  summaryCaption: { fontFamily: fonts.regular,
     fontSize: 10.5,
     color: LANDLORD_THEME.textMuted,
     marginTop: 2,
@@ -162,10 +163,10 @@ export const reportStyles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  rowSub: {
+  rowSub: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -176,16 +177,16 @@ export const reportStyles = StyleSheet.create({
   },
   rowAmount: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  rowAmountUrgent: {
+  rowAmountUrgent: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  rowAmountBlue: {
+  rowAmountBlue: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
-  rowAmountMuted: {
+  rowAmountMuted: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
 
@@ -203,7 +204,7 @@ export const reportStyles = StyleSheet.create({
   },
   pillPaidText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeBlueText,
   },
   pillUrgent: {
@@ -211,7 +212,7 @@ export const reportStyles = StyleSheet.create({
   },
   pillUrgentText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   pillPending: {
@@ -219,7 +220,7 @@ export const reportStyles = StyleSheet.create({
   },
   pillPendingText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
   },
   pillNeutral: {
@@ -229,7 +230,7 @@ export const reportStyles = StyleSheet.create({
   },
   pillNeutralText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textSecondary,
   },
 
@@ -245,12 +246,12 @@ export const reportStyles = StyleSheet.create({
   },
   barLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
   barValue: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
   barTrack: {
@@ -270,7 +271,7 @@ export const reportStyles = StyleSheet.create({
   barFillPrimary: {
     backgroundColor: LANDLORD_THEME.primary,
   },
-  barCaption: {
+  barCaption: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     marginTop: 4,
@@ -287,10 +288,10 @@ export const reportStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
@@ -304,7 +305,7 @@ export const reportStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  loadingText: {
+  loadingText: { fontFamily: fonts.regular,
     fontSize: 13.5,
     color: LANDLORD_THEME.textSecondary,
   },

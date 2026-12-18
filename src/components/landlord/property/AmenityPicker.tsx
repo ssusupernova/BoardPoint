@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PROPERTY_AMENITIES } from '@/services/landlordData';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { fonts } from '@/theme';
 
 type Props = {
   selected: string[];
@@ -54,10 +55,10 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
   },
-  chipTextSelected: {
+  chipTextSelected: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
 });

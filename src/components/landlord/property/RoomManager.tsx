@@ -7,6 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPeso } from '@/utils/currency';
 import { toErrorMessage } from '@/utils/errors';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { colors } from '@/theme';
 import { propertyFormStyles as form } from './propertyFormStyles';
 import { roomManagerStyles as st } from './RoomManager.styles';
 
@@ -329,7 +330,7 @@ export function RoomManager({
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${room.label}`}
                     >
-                      <Ionicons name="trash-outline" size={15} color="#B0433A" />
+                      <Ionicons name="trash-outline" size={15} color={colors.error} />
                     </Pressable>
                   </View>
                 </View>

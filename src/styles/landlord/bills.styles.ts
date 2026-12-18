@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { colors, fonts } from '@/theme';
 
 export const billStyles = StyleSheet.create({
   headerRow: {
@@ -48,16 +49,16 @@ export const billStyles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  filterChipTextInactive: {
+  filterChipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
   listContainer: {
     marginTop: 10,
   },
-  emptyList: {
+  emptyList: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -74,13 +75,13 @@ export const billStyles = StyleSheet.create({
   },
   billAmount: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primary,
   },
-  billAmountPaid: {
+  billAmountPaid: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textPrimary,
   },
-  tenantName: {
+  tenantName: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -93,13 +94,13 @@ export const billStyles = StyleSheet.create({
   },
   dueDateText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  dueDateUrgent: {
-    color: '#D15828',
+  dueDateUrgent: { fontFamily: fonts.regular,
+    color: colors.error,
   },
-  periodText: {
+  periodText: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
   },
@@ -130,10 +131,10 @@ export const billStyles = StyleSheet.create({
   },
   actionBtnText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  actionBtnTextBlue: {
+  actionBtnTextBlue: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
 });

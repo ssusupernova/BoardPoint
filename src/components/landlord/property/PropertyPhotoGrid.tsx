@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { fonts } from '@/theme';
 
 type Props = {
   photos: string[];
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   },
   addText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 });

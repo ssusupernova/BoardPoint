@@ -8,13 +8,9 @@ import {
   Screen,
   SectionCard,
 } from '@/components/admin/containers';
-import { AdminButton, FilterChips, InlineNote, StatusPill } from '@/components/admin/primitives';
-import { ConfirmActionModal } from '@/components/admin/modals';
+import { FilterChips, InlineNote, StatusPill } from '@/components/admin/primitives';
 import { useAdminToast } from '@/components/admin/toast';
-import { formatDateTime } from '@/services/admin/format';
 import {
-  ADMIN_SEED_ACCOUNTS,
-  resetDemoData,
   retryAdminStore,
   updatePreferences,
   useAdminStore,
@@ -98,7 +94,6 @@ export default function AdminSettingsScreen() {
 
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [resetOpen, setResetOpen] = useState(false);
 
   if (status === 'loading' || (status === 'idle' && !db)) {
     return (
@@ -145,27 +140,13 @@ export default function AdminSettingsScreen() {
     }
   };
 
-  const confirmReset = async () => {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await resetDemoData(actor);
-      setResetOpen(false);
-      toast.success('Demo database restored to its seeded state.');
-    } catch (err) {
-      setActionError(toMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <Screen>
       <View style={styles.intro}>
         <Text style={styles.introTitle}>Admin settings</Text>
         <Text style={styles.introText}>
-          Preferences, demo credentials and data controls for this panel. Restricted actions
-          are logged in the audit trail.
+          Preferences and data controls for this panel. Restricted actions are logged in the
+          audit trail.
         </Text>
       </View>
 
@@ -245,89 +226,6 @@ export default function AdminSettingsScreen() {
           </>
         )}
       </SectionCard>
-
-      {/* demo credentials */}
-      <SectionCard
-        title="Demo sign-in credentials"
-        subtitle="Local accounts seeded on this device. Replace them when a real backend lands."
-        tone="blue"
-      >
-        {ADMIN_SEED_ACCOUNTS.map((account) => (
-          <View key={account.id} style={styles.credentialRow}>
-            <View style={styles.flex}>
-              <Text style={styles.credentialEmail}>{account.email}</Text>
-              <Text style={styles.credentialPassword}>{account.password}</Text>
-            </View>
-            <StatusPill label="Super admin" tone="primary" />
-          </View>
-        ))}
-        <InlineNote tone="warning" icon="warning-outline">
-          These passwords are for local development only. Remove them before any production build.
-        </InlineNote>
-      </SectionCard>
-
-      {/* data */}
-      <SectionCard
-        title="Data & storage"
-        subtitle="Everything in this panel is stored locally on the device."
-      >
-        <View style={styles.storageRow}>
-          <View style={styles.storageIcon}>
-            <Ionicons name="server-outline" size={17} color={adminColors.infoText} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.storageTitle}>Local database (seeded)</Text>
-            <Text style={styles.storageText}>
-              {db.landlords.length} landlords · {db.applications.length} applications ·{' '}
-              {db.listings.length} listings · {db.reports.length} reports · {db.auditLogs.length}{' '}
-              audit entries
-            </Text>
-            <Text style={styles.storageText}>Seeded {formatDateTime(db.seededAt)}</Text>
-          </View>
-        </View>
-
-        <InlineNote tone="info" icon="cloud-offline-outline">
-          No backend is connected yet. The services layer is written so the same screens can later
-          point at Supabase without changing the UI.
-        </InlineNote>
-
-        <AdminButton
-          label="Reset demo data"
-          icon="refresh-outline"
-          variant="danger"
-          onPress={() => {
-            setActionError(null);
-            setResetOpen(true);
-          }}
-          disabled={!canEditSettings}
-        />
-        {!canEditSettings ? (
-          <Text style={styles.hint}>
-            Resetting the database requires the settings permission.
-          </Text>
-        ) : null}
-      </SectionCard>
-
-      <ConfirmActionModal
-        visible={resetOpen}
-        title="Reset demo data"
-        description="Restore the seeded dataset for this panel."
-        impact={[
-          'All decisions, flags, reports and preferences made in this session are discarded.',
-          'The seeded landlords, applications, listings and reports come back exactly as shipped.',
-          'The reset is recorded in the audit log with your name.',
-        ]}
-        confirmLabel="Reset database"
-        tone="danger"
-        icon="refresh-outline"
-        busy={busy}
-        errorMessage={actionError}
-        onCancel={() => {
-          setResetOpen(false);
-          setActionError(null);
-        }}
-        onConfirm={() => void confirmReset()}
-      />
     </Screen>
   );
 }
@@ -407,66 +305,5 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: adminColors.border,
-  },
-  credentialRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    backgroundColor: adminColors.surface,
-    borderWidth: 1,
-    borderColor: adminColors.border,
-    borderRadius: adminRadii.md,
-    padding: 12,
-  },
-  credentialEmail: {
-    fontSize: adminType.body,
-    fontWeight: '800',
-    color: adminColors.textPrimary,
-  },
-  credentialPassword: {
-    marginTop: 3,
-    fontSize: adminType.small,
-    color: adminColors.infoText,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  storageRow: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
-    backgroundColor: adminColors.lightBlueSoft,
-    borderWidth: 1,
-    borderColor: '#C4E0EF',
-    borderRadius: adminRadii.md,
-    padding: 14,
-  },
-  storageIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: adminRadii.full,
-    backgroundColor: adminColors.surface,
-    borderWidth: 1,
-    borderColor: '#C4E0EF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  storageTitle: {
-    fontSize: adminType.body,
-    fontWeight: '800',
-    color: adminColors.darkBrown,
-  },
-  storageText: {
-    marginTop: 3,
-    fontSize: adminType.tiny,
-    color: adminColors.infoText,
-    fontWeight: '600',
-    lineHeight: 16,
-  },
-  hint: {
-    fontSize: adminType.tiny,
-    color: adminColors.textSecondary,
-    fontWeight: '600',
-    textAlign: 'center',
   },
 });

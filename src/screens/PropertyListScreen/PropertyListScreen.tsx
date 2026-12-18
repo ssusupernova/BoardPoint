@@ -33,6 +33,7 @@ import { listingPhotoPublicUrl } from '@/services/propertyMedia';
 import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { propertyListStyles as st } from './PropertyListScreen.styles';
+import { fonts } from '@/theme';
 
 type StatusFilter = 'all' | ListingStatus;
 type AvailabilityFilter = 'all' | 'vacant' | 'occupied';
@@ -203,7 +204,7 @@ export default function PropertyListScreen() {
       <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
         <StatusBar style="dark" />
         <ActivityIndicator color={LANDLORD_THEME.primaryDark} />
-        <Text style={{ marginTop: 12, color: LANDLORD_THEME.textSecondary }}>
+        <Text style={{ fontFamily: fonts.regular, marginTop: 12, color: LANDLORD_THEME.textSecondary }}>
           Loading properties…
         </Text>
       </View>

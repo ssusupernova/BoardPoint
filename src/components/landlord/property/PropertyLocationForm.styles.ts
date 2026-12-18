@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { colors, fonts } from '@/theme';
 
-/** Light blue (#93C5E2) — map/property accents. */
+/** Light blue (#98C5E2) — map/property accents. */
 const MAP_BLUE = LANDLORD_THEME.badgeBlueBg;
 
 export const propertyLocationFormStyles = StyleSheet.create({
@@ -11,16 +12,16 @@ export const propertyLocationFormStyles = StyleSheet.create({
   mapWrap: {
     marginTop: 2,
   },
-  hint: {
+  hint: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
   },
   previewCard: {
-    backgroundColor: '#F7FBFE',
+    backgroundColor: colors.glassSky,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#C9E1F0',
+    borderColor: colors.successBorder,
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 6,
@@ -32,19 +33,19 @@ export const propertyLocationFormStyles = StyleSheet.create({
   },
   previewHeaderText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: LANDLORD_THEME.primaryDark,
   },
-  previewUpdating: {
+  previewUpdating: { fontFamily: fonts.regular,
     fontSize: 11,
     fontStyle: 'italic',
     color: LANDLORD_THEME.textMuted,
   },
   previewText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     lineHeight: 20,
     color: LANDLORD_THEME.textPrimary,
   },
@@ -56,7 +57,7 @@ export const propertyLocationFormStyles = StyleSheet.create({
   },
   coordsText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
     fontVariant: ['tabular-nums'],
   },
@@ -76,15 +77,15 @@ export const propertyLocationFormStyles = StyleSheet.create({
   },
   statusChipText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
-  statusChipTextConfirmed: {
+  statusChipTextConfirmed: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
-  statusChipTextPending: {
+  statusChipTextPending: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
-  previewNote: {
+  previewNote: { fontFamily: fonts.regular,
     fontSize: 11.5,
     lineHeight: 16,
     color: LANDLORD_THEME.textMuted,
@@ -106,14 +107,14 @@ export const propertyLocationFormStyles = StyleSheet.create({
   },
   confirmButtonText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
   errorText: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: '600',
-    color: '#B0433A',
+    fontWeight: '600', fontFamily: fonts.semibold,
+    color: colors.error,
   },
   privacyNote: {
     flexDirection: 'row',
@@ -124,7 +125,7 @@ export const propertyLocationFormStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  privacyNoteText: {
+  privacyNoteText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 11.5,
     lineHeight: 16.5,

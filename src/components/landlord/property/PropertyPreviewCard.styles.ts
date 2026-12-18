@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { fonts } from '@/theme';
 
 export const propertyPreviewCardStyles = StyleSheet.create({
   card: {
@@ -17,7 +18,7 @@ export const propertyPreviewCardStyles = StyleSheet.create({
   },
   name: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.2,
   },
@@ -26,7 +27,7 @@ export const propertyPreviewCardStyles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 5,
   },
-  addressText: {
+  addressText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -54,10 +55,10 @@ export const propertyPreviewCardStyles = StyleSheet.create({
   },
   pillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeBlueText,
   },
-  pillTextPeach: {
+  pillTextPeach: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
   rentRow: {
@@ -67,10 +68,10 @@ export const propertyPreviewCardStyles = StyleSheet.create({
   },
   rentText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
-  rentCaption: {
+  rentCaption: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textMuted,
   },
@@ -89,7 +90,7 @@ export const propertyPreviewCardStyles = StyleSheet.create({
   },
   viewButtonText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
 });

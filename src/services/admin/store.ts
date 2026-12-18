@@ -9,6 +9,7 @@ import * as Crypto from 'expo-crypto';
 import { getAuthState, useAuthSession } from '@/services/auth';
 import { supabase } from '@/backend/config/supabase';
 import { createSeedDatabase } from './seed';
+import { fetchLiveAdminSections } from './liveHydration';
 import { PRIVATE_STORAGE_KEYS, deletePrivateValue, readPrivateValue, writePrivateValue } from './storage';
 import type { AdminDatabase, AdminPreferences } from './types';
 
@@ -230,6 +231,19 @@ export function ensureAdminStore(adminId?: string | null): Promise<void> {
 
       if (activeAdminId !== resolvedAdminId) return;
       if (getAuthState().session?.user.id !== resolvedAdminId) return;
+
+      // Mirror the live landlord-backed rows (accounts, verifications,
+      // listings, reports, audit trail) so the panel reflects real Supabase
+      // data instead of the saved workspace copy.
+      try {
+        const live = await fetchLiveAdminSections();
+        db = { ...db, ...live };
+      } catch (error) {
+        console.warn('Live admin data unavailable; using the saved workspace.', error);
+      }
+      if (activeAdminId !== resolvedAdminId) return;
+      if (getAuthState().session?.user.id !== resolvedAdminId) return;
+
       remoteRevision = loadedRevision;
       await writePrivateValue(accountDbKey(resolvedAdminId), JSON.stringify(db));
       setSnapshot({ status: 'ready', db, error: null, storageWarning: null });
@@ -251,6 +265,25 @@ export function ensureAdminStore(adminId?: string | null): Promise<void> {
 export function retryAdminStore(): Promise<void> {
   initPromise = null;
   return ensureAdminStore(activeAdminId);
+}
+
+/**
+ * Re-fetches the live landlord-backed sections and republishes them in place,
+ * without touching the saved workspace. Used when the panel regains focus,
+ * the app returns to the foreground, or a verification decision lands.
+ */
+export async function refreshAdminLiveData(): Promise<void> {
+  if (!activeAdminId || snapshot.status !== 'ready' || !snapshot.db) return;
+  if (getAuthState().session?.user.id !== activeAdminId) return;
+  try {
+    const live = await fetchLiveAdminSections();
+    if (activeAdminId !== getAuthState().session?.user.id) return;
+    if (snapshot.status !== 'ready' || !snapshot.db) return;
+    if (Object.keys(live).length === 0) return;
+    setSnapshot({ ...snapshot, db: { ...snapshot.db, ...live } });
+  } catch (error) {
+    console.warn('Could not refresh live admin data:', error);
+  }
 }
 
 /** Current database snapshot; throws when it has not finished loading. */

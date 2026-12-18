@@ -24,6 +24,7 @@ import { recordPayment, type PaymentEntry } from '@/services/landlordData';
 import { billStyles } from '../../styles/landlord/bills.styles';
 import { paymentStyles as pay } from '../../styles/landlord/payments.styles';
 import { LANDLORD_THEME, styles } from '../../styles/landlord/styles';
+import { fonts } from '@/theme';
 
 type FinanceTab = 'bills' | 'transactions' | 'expenses';
 type BillStatusFilter = 'all' | 'Paid' | 'Due' | 'Overdue' | 'Upcoming';
@@ -201,7 +202,7 @@ export default function BillingOverviewScreen() {
                   <Text
                     style={{
                       fontSize: 13,
-                      fontWeight: '600',
+                      fontWeight: '600', fontFamily: fonts.semibold,
                       color: active ? LANDLORD_THEME.onPrimary : LANDLORD_THEME.textSecondary,
                     }}
                   >

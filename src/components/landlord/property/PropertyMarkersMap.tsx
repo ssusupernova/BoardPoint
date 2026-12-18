@@ -40,8 +40,8 @@ function regionFor(properties: PropertyMarkerPoint[]): Region {
 
 /**
  * Map showing one marker per landlord property. The selected property renders
- * in the brown-orange primary (#BF7E4A) with a halo; the rest use the
- * BoardPoint light blue (#93C5E2). Device location is never requested or
+ * in the brown-orange primary (#BF7E46) with a halo; the rest use the
+ * BoardPoint light blue (#98C5E2). Device location is never requested or
  * displayed here — renters' and tenants' positions are not part of this view.
  */
 export function PropertyMarkersMap({

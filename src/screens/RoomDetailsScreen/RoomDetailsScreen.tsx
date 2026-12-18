@@ -31,6 +31,7 @@ import { RoomAvailabilityBadge } from '@/components/landlord/property/RoomAvaila
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { roomDetailsStyles as st } from './RoomDetailsScreen.styles';
+import { colors, fonts } from '@/theme';
 
 type Tab = 'Overview' | 'Tenancy' | 'History';
 
@@ -41,10 +42,10 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const BILL_BADGE: Record<string, { bg: string; text: string }> = {
-  Paid: { bg: '#E8F0E4', text: '#647C59' },
-  Due: { bg: '#FDECD8', text: '#8E5526' },
-  Overdue: { bg: '#FDEEE6', text: '#CE5726' },
-  Upcoming: { bg: '#93C5E2', text: '#164A66' },
+  Paid: { bg: colors.successBg, text: colors.successText },
+  Due: { bg: colors.badgeBg, text: colors.badgeText },
+  Overdue: { bg: colors.errorBg, text: colors.error },
+  Upcoming: { bg: colors.infoBg, text: colors.infoText },
 };
 
 export default function RoomDetailsScreen() {
@@ -349,7 +350,7 @@ export default function RoomDetailsScreen() {
                         <Text
                           style={[
                             st.statusPillText,
-                            {
+                            { fontFamily: fonts.regular,
                               color:
                                 tenant.status === 'Active'
                                   ? LANDLORD_THEME.badgeBlueText
@@ -392,7 +393,7 @@ export default function RoomDetailsScreen() {
                       <View style={st.billRight}>
                         <Text style={st.billAmount}>{formatPeso(bill.amount)}</Text>
                         <View style={[st.statusPill, { backgroundColor: badge.bg }]}>
-                          <Text style={[st.statusPillText, { color: badge.text }]}>{status}</Text>
+                          <Text style={[st.statusPillText, { fontFamily: fonts.regular, color: badge.text }]}>{status}</Text>
                         </View>
                       </View>
                     </View>

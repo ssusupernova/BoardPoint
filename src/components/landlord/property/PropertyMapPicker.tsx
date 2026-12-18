@@ -5,13 +5,14 @@ import { FieldError } from '@/components/renter/FieldError/FieldError';
 import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 import type { GeoPoint } from '@/services/geocode';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { fonts } from '@/theme';
 
 type Props = {
   point: GeoPoint;
   /** Called when the pin is dragged or "Use current location" resolves. */
   onChange: (point: GeoPoint) => void;
   error?: string;
-  /** Pin tint — defaults to the landlord primary (#BF7E4A). */
+  /** Pin tint — defaults to the landlord primary (#BF7E46). */
   accentColor?: string;
 };
 
@@ -84,7 +85,7 @@ const styles = StyleSheet.create({
   },
   coordsText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
   },
   locateButton: {
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   },
   locateButtonText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 });

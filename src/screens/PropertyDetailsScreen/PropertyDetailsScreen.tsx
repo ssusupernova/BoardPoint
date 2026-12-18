@@ -35,6 +35,7 @@ import { ListingStatusBadge } from '@/components/landlord/ListingStatusBadge';
 import { propertyFormStyles as form } from '@/components/landlord/property/propertyFormStyles';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { propertyDetailsStyles as st } from './PropertyDetailsScreen.styles';
+import { colors, fonts } from '@/theme';
 
 const TABS = ['Overview', 'Rooms', 'Photos', 'Location', 'Rules', 'Settings'] as const;
 type Tab = (typeof TABS)[number];
@@ -586,7 +587,7 @@ export default function PropertyDetailsScreen() {
                       <Ionicons
                         name={done ? 'checkmark-circle' : 'ellipse-outline'}
                         size={17}
-                        color={done ? '#647C59' : LANDLORD_THEME.textMuted}
+                        color={done ? colors.successText : LANDLORD_THEME.textMuted}
                       />
                       <Text style={[st.checkText, !done && st.checkTextMissing]}>
                         {item.label}
@@ -605,7 +606,7 @@ export default function PropertyDetailsScreen() {
                 <Text
                   style={[
                     form.sectionHint,
-                    publishFeedback.tone === 'error' && { color: '#A94438' },
+                    publishFeedback.tone === 'error' && { fontFamily: fonts.regular, color: colors.error },
                   ]}
                 >
                   {publishFeedback.text}
@@ -656,7 +657,7 @@ export default function PropertyDetailsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Archive property"
                   >
-                    <Ionicons name="archive-outline" size={17} color="#B0433A" />
+                    <Ionicons name="archive-outline" size={17} color={colors.error} />
                     <Text style={form.dangerButtonText}>Archive Property</Text>
                   </Pressable>
                 ) : (

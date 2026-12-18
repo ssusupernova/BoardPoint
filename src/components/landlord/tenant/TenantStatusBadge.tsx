@@ -1,17 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { TenantStatus } from '@/services/landlordData';
+import { colors, fonts } from '@/theme';
 
 type Props = {
   status: TenantStatus;
 };
 
 const META: Record<TenantStatus, { bg: string; text: string }> = {
-  Inquiry: { bg: '#F0EBE4', text: '#6B5E55' },
-  Requested: { bg: '#FDECD8', text: '#8E5526' },
-  Reserved: { bg: '#93C5E2', text: '#164A66' },
-  Active: { bg: '#E8F0E4', text: '#647C59' },
-  Declined: { bg: '#F0EBE4', text: '#8A7D73' },
-  Former: { bg: '#F4EFEA', text: '#8A7D73' },
+  Inquiry: { bg: colors.beige, text: colors.textSecondary },
+  Requested: { bg: colors.badgeBg, text: colors.badgeText },
+  Reserved: { bg: colors.infoBg, text: colors.infoText },
+  Active: { bg: colors.successBg, text: colors.successText },
+  Declined: { bg: colors.errorBg, text: colors.error },
+  Former: { bg: colors.beige, text: colors.textSecondary },
 };
 
 /** Pill showing where a person sits in the tenancy lifecycle. */
@@ -19,7 +20,7 @@ export function TenantStatusBadge({ status }: Props) {
   const meta = META[status] ?? META.Inquiry;
   return (
     <View style={[styles.badge, { backgroundColor: meta.bg }]} accessibilityRole="text">
-      <Text style={[styles.text, { color: meta.text }]}>{status}</Text>
+      <Text style={[styles.text, { fontFamily: fonts.regular, color: meta.text }]}>{status}</Text>
     </View>
   );
 }
@@ -32,6 +33,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 });

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { colors, fonts } from '@/theme';
 
 export const maintenanceStyles = StyleSheet.create({
   statsRow: {
@@ -8,15 +9,15 @@ export const maintenanceStyles = StyleSheet.create({
     marginTop: 12,
   },
   pillNeutral: {
-    backgroundColor: '#EFEFEF',
+    backgroundColor: colors.beige,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 999,
   },
   pillNeutralText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#555555',
+    fontWeight: '700', fontFamily: fonts.bold,
+    color: colors.textSecondary,
   },
   filtersRow: {
     flexDirection: 'row',
@@ -37,10 +38,10 @@ export const maintenanceStyles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  filterChipTextInactive: {
+  filterChipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
   listContainer: {
@@ -48,7 +49,7 @@ export const maintenanceStyles = StyleSheet.create({
   },
   issueDescription: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
@@ -72,7 +73,7 @@ export const maintenanceStyles = StyleSheet.create({
   },
   actionButtonText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
 });

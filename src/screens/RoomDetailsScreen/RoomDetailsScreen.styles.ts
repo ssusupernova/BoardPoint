@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { fonts } from '@/theme';
 
 export const roomDetailsStyles = StyleSheet.create({
   centerFill: {
@@ -12,15 +13,15 @@ export const roomDetailsStyles = StyleSheet.create({
   loadingText: {
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
   },
   notFoundTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  notFoundBody: {
+  notFoundBody: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
     textAlign: 'center',
@@ -46,10 +47,10 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  headerSubtitle: {
+  headerSubtitle: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -69,7 +70,7 @@ export const roomDetailsStyles = StyleSheet.create({
   editButtonText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 
   // Hero
@@ -116,17 +117,17 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   typeBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   heroRent: {
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   heroRentUnit: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textMuted,
   },
   heroOccupancy: {
@@ -141,7 +142,7 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   heroOccupancyText: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeBlueText,
   },
 
@@ -166,19 +167,19 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   tabText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textMuted,
   },
-  tabTextActive: {
+  tabTextActive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.onPrimary,
   },
 
-  bodyText: {
+  bodyText: { fontFamily: fonts.regular,
     fontSize: 13.5,
     lineHeight: 20,
     color: LANDLORD_THEME.textSecondary,
   },
-  mutedText: {
+  mutedText: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
   },
@@ -196,7 +197,7 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.badgePeachText,
   },
 
@@ -213,10 +214,10 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   capacityValue: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  capacityLabel: {
+  capacityLabel: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     textAlign: 'center',
@@ -249,10 +250,10 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  chipTextInactive: {
+  chipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textMuted,
   },
 
@@ -275,10 +276,10 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   propertyName: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  propertyAddress: {
+  propertyAddress: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -292,11 +293,11 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 2,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textMuted,
     textAlign: 'center',
@@ -322,7 +323,7 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   tenantInitials: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   tenantCopy: {
@@ -330,10 +331,10 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   tenantName: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  tenantMeta: {
+  tenantMeta: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -345,7 +346,7 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 
   // Bills
@@ -362,10 +363,10 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   billPeriod: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  billMeta: {
+  billMeta: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -376,7 +377,7 @@ export const roomDetailsStyles = StyleSheet.create({
   },
   billAmount: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   photoRow: {

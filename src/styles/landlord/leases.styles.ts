@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { fonts } from '@/theme';
 
 export const leaseStyles = StyleSheet.create({
   statsRow: {
@@ -26,16 +27,16 @@ export const leaseStyles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  filterChipTextInactive: {
+  filterChipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
   listContainer: {
     marginTop: 10,
   },
-  emptyList: {
+  emptyList: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -47,7 +48,7 @@ export const leaseStyles = StyleSheet.create({
   },
   propertyRoomTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
@@ -71,7 +72,7 @@ export const leaseStyles = StyleSheet.create({
   },
   actionButtonText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   addCard: {
@@ -99,10 +100,10 @@ export const leaseStyles = StyleSheet.create({
   },
   addCardTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  addCardText: {
+  addCardText: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textSecondary,
@@ -123,7 +124,7 @@ export const leaseStyles = StyleSheet.create({
   addButtonText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 });
 

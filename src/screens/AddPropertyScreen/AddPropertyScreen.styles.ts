@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { colors, fonts } from '@/theme';
 
 export const addPropertyStyles = StyleSheet.create({
   headerRow: {
@@ -30,15 +31,15 @@ export const addPropertyStyles = StyleSheet.create({
   },
   fieldErrorText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#B0433A',
+    fontWeight: '600', fontFamily: fonts.semibold,
+    color: colors.error,
   },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
   },
-  statusText: {
+  statusText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -57,11 +58,11 @@ export const addPropertyStyles = StyleSheet.create({
   },
   centeredTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  centeredBody: {
+  centeredBody: { fontFamily: fonts.regular,
     fontSize: 13.5,
     lineHeight: 20,
     color: LANDLORD_THEME.textSecondary,

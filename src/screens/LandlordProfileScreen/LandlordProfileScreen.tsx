@@ -25,6 +25,8 @@ import {
 } from '@/services/accountProfile';
 import { useAuthSession } from '@/services/auth';
 
+import { colors } from '@/theme';
+
 import type { LandlordVerificationState } from '@/services/admin/types';
 
 import { styles } from './LandlordProfileScreen.styles';
@@ -76,22 +78,22 @@ const VERIFICATION_TONES: Record<
   verified: {
     badge: styles.verificationVerified,
     text: styles.verificationVerifiedText,
-    color: '#547E99',
+    color: colors.infoText,
   },
   pending: {
     badge: styles.verificationPending,
     text: styles.verificationPendingText,
-    color: '#8A6338',
+    color: colors.badgeText,
   },
   urgent: {
     badge: styles.verificationUrgent,
     text: styles.verificationUrgentText,
-    color: '#B34F47',
+    color: colors.error,
   },
   neutral: {
     badge: styles.verificationNeutral,
     text: styles.verificationNeutralText,
-    color: '#7C6B5E',
+    color: colors.textSecondary,
   },
 };
 
@@ -172,7 +174,7 @@ function SettingsGroup({
               <Ionicons
                 name={item.icon}
                 size={20}
-                color="#BF7E46"
+                color={colors.caramel}
               />
             </View>
 
@@ -183,7 +185,7 @@ function SettingsGroup({
             <Ionicons
               name="chevron-forward"
               size={17}
-              color="#9C897B"
+              color={colors.textDisabled}
             />
           </Pressable>
         ))}
@@ -266,7 +268,7 @@ export default function LandlordProfileScreen() {
               <Ionicons
                 name="alert-circle-outline"
                 size={21}
-                color="#B34F47"
+                color={colors.error}
               />
 
               <Text style={styles.errorText}>
@@ -283,7 +285,7 @@ export default function LandlordProfileScreen() {
               <Ionicons
                 name="alert-circle"
                 size={19}
-                color="#B34F47"
+                color={colors.error}
               />
 
               <Text style={styles.suspendedText}>
@@ -302,7 +304,7 @@ export default function LandlordProfileScreen() {
               <Ionicons
                 name="create-outline"
                 size={18}
-                color="#8A6338"
+                color={colors.badgeText}
               />
 
               <Text style={styles.unsavedText}>

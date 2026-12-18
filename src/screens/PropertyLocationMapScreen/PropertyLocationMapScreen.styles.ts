@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { colors, fonts } from '@/theme';
 
 export const propertyLocationMapStyles = StyleSheet.create({
   headerRow: {
@@ -30,15 +31,15 @@ export const propertyLocationMapStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    backgroundColor: '#F2F8FC',
+    backgroundColor: colors.glassSky,
     borderWidth: 1,
-    borderColor: '#C9E1F0',
+    borderColor: colors.successBorder,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 12,
   },
-  privacyNoteText: {
+  privacyNoteText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 11.5,
     lineHeight: 16.5,
@@ -59,7 +60,7 @@ export const propertyLocationMapStyles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
   },
 
@@ -75,17 +76,17 @@ export const propertyLocationMapStyles = StyleSheet.create({
   },
   hintTitle: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     textAlign: 'center',
   },
-  hintBody: {
+  hintBody: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textSecondary,
     textAlign: 'center',
   },
-  helperText: {
+  helperText: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
@@ -104,11 +105,11 @@ export const propertyLocationMapStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -129,7 +130,7 @@ export const propertyLocationMapStyles = StyleSheet.create({
   },
   emptyButtonText: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
 });

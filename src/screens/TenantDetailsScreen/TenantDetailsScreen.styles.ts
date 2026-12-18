@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { fonts } from '@/theme';
 
 export const tenantDetailsStyles = StyleSheet.create({
   centerFill: {
@@ -13,15 +14,15 @@ export const tenantDetailsStyles = StyleSheet.create({
   loadingText: {
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
   },
   notFoundTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  notFoundBody: {
+  notFoundBody: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
     textAlign: 'center',
@@ -47,10 +48,10 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  headerSubtitle: {
+  headerSubtitle: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -70,7 +71,7 @@ export const tenantDetailsStyles = StyleSheet.create({
   editButtonText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 
   identity: {
@@ -96,7 +97,7 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   identityInitials: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   identityCopy: {
@@ -117,17 +118,17 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   renewalBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   identityBalance: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   identityBalanceSettled: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textMuted,
   },
 
@@ -161,16 +162,16 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   actionButtonText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  actionButtonTextGhost: {
+  actionButtonTextGhost: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  actionButtonTextGhostSecondary: {
+  actionButtonTextGhostSecondary: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
-  actionButtonTextDanger: {
+  actionButtonTextDanger: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   historyNote: {
@@ -179,7 +180,7 @@ export const tenantDetailsStyles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 4,
   },
-  historyNoteText: {
+  historyNoteText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
@@ -205,10 +206,10 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   tabText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textMuted,
   },
-  tabTextActive: {
+  tabTextActive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.onPrimary,
   },
 
@@ -231,10 +232,10 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  chipTextInactive: {
+  chipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textMuted,
   },
   formRow: {
@@ -253,17 +254,17 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   revealText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   bodyLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textMuted,
   },
   bodyValue: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 2,
   },
@@ -281,7 +282,7 @@ export const tenantDetailsStyles = StyleSheet.create({
   assignmentLabel: {
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
   },
   assignmentValueRow: {
     flexDirection: 'row',
@@ -290,27 +291,27 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   assignmentValue: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
   assignmentValueMuted: {
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textMuted,
   },
-  assignmentLink: {
+  assignmentLink: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
 
   balanceValue: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  balanceValueOwed: {
+  balanceValueOwed: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  mutedText: {
+  mutedText: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
   },
@@ -328,10 +329,10 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   billPeriod: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  billMeta: {
+  billMeta: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
   },
@@ -344,7 +345,7 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   billBadgeText: {
     fontSize: 10.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
   billRight: {
     alignItems: 'flex-end',
@@ -352,12 +353,12 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   billAmount: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primaryDark,
   },
   billAmountPaid: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textMuted,
   },
   markPaid: {
@@ -368,7 +369,7 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   markPaidText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   secondaryAction: {
@@ -379,7 +380,7 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   secondaryActionText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -399,11 +400,11 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   messageMeta: {
     fontSize: 10.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
     marginBottom: 2,
   },
-  messageBody: {
+  messageBody: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textPrimary,
     lineHeight: 18,
@@ -414,7 +415,7 @@ export const tenantDetailsStyles = StyleSheet.create({
     gap: 8,
     marginTop: 12,
   },
-  composerInput: {
+  composerInput: { fontFamily: fonts.regular,
     flex: 1,
     minHeight: 44,
     maxHeight: 110,
@@ -457,14 +458,14 @@ export const tenantDetailsStyles = StyleSheet.create({
   },
   timelineTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  timelineDetail: {
+  timelineDetail: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
   },
-  timelineAt: {
+  timelineAt: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,

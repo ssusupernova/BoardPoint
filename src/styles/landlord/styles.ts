@@ -1,28 +1,33 @@
 import { StyleSheet } from 'react-native';
+import { colors, fonts } from '@/theme';
 
+/**
+ * Landlord palette — mirrors the official BoardPoint renter palette
+ * (`src/theme/colors.ts`) so landlord and renter flows share one look.
+ */
 export const LANDLORD_THEME = {
-  background: '#F8F3EB',
-  surface: '#FFFFFF',
-  surfacePressed: '#F5E6D5',
-  border: '#EDE0D2',
-  borderSubtle: '#F4EFEA',
-  primary: '#BF7E46',
-  primaryLight: '#D9A877',
-  primaryPressed: '#8F4E30',
-  primaryDark: '#A85F3C',
-  onPrimary: '#FFFFFF',
-  textPrimary: '#4A3425',
-  textSecondary: '#796353',
-  textMuted: '#9A8779',
-  badgePeachBg: '#FCEBD8',
-  badgePeachText: '#A85F3C',
-  badgeBlueBg: '#E6F0FA',
-  badgeBlueText: '#4A6F94',
-  badgeUrgentBg: '#FBEEEA',
-  badgeUrgentText: '#B0433A',
-  tabBarBg: '#FFFDFA',
-  tabBarBorder: '#EDE0D2',
-  tabInactive: '#9A8779',
+  background: colors.background,
+  surface: colors.ivory,
+  surfacePressed: colors.surfacePressed,
+  border: colors.border,
+  borderSubtle: 'rgba(74, 52, 37, 0.06)',
+  primary: colors.primary,
+  primaryLight: colors.focusRing,
+  primaryPressed: colors.primaryPressed,
+  primaryDark: colors.primaryPressed,
+  onPrimary: colors.onPrimary,
+  textPrimary: colors.textPrimary,
+  textSecondary: colors.textSecondary,
+  textMuted: colors.textDisabled,
+  badgePeachBg: colors.badgeBg,
+  badgePeachText: colors.badgeText,
+  badgeBlueBg: colors.infoBg,
+  badgeBlueText: colors.infoText,
+  badgeUrgentBg: colors.errorBg,
+  badgeUrgentText: colors.error,
+  tabBarBg: colors.ivory,
+  tabBarBorder: colors.border,
+  tabInactive: colors.textDisabled,
 };
 
 export const styles = StyleSheet.create({
@@ -63,13 +68,13 @@ export const styles = StyleSheet.create({
   },
   brandTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.4,
   },
   brandSubtitle: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 1.5,
     marginTop: 2,
@@ -92,11 +97,11 @@ export const styles = StyleSheet.create({
   },
   greetingTitle: {
     fontSize: 23,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.3,
   },
-  greetingSubtitle: {
+  greetingSubtitle: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -125,20 +130,20 @@ export const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '500', fontFamily: fonts.medium,
     color: LANDLORD_THEME.textSecondary,
   },
   metricValue: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
     letterSpacing: -0.3,
   },
-  metricValuePrimary: {
+  metricValuePrimary: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primary,
   },
-  metricSub: {
+  metricSub: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 3,
@@ -153,7 +158,7 @@ export const styles = StyleSheet.create({
   },
   pillPeachText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   pillBlue: {
@@ -164,7 +169,7 @@ export const styles = StyleSheet.create({
   },
   pillBlueText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeBlueText,
   },
 
@@ -178,12 +183,12 @@ export const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
   sectionCount: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -203,7 +208,7 @@ export const styles = StyleSheet.create({
     elevation: 1,
   },
   cardItemPressed: {
-    backgroundColor: '#FBF8F5',
+    backgroundColor: colors.surfacePressed,
   },
   cardItemHighlighted: {
     borderColor: LANDLORD_THEME.primary,
@@ -216,7 +221,7 @@ export const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     flex: 1,
     paddingRight: 8,
@@ -229,7 +234,7 @@ export const styles = StyleSheet.create({
   },
   itemBadgePeachText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   itemBadgeBlue: {
@@ -240,7 +245,7 @@ export const styles = StyleSheet.create({
   },
   itemBadgeBlueText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeBlueText,
   },
   itemBadgeUrgent: {
@@ -251,10 +256,10 @@ export const styles = StyleSheet.create({
   },
   itemBadgeUrgentText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  itemSubtext: {
+  itemSubtext: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 4,
@@ -265,16 +270,16 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
   },
-  dueLabel: {
+  dueLabel: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
   },
   dueDateValue: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  itemTimestamp: {
+  itemTimestamp: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 6,
@@ -326,13 +331,13 @@ export const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 10,
-    fontWeight: '500',
+    fontWeight: '500', fontFamily: fonts.medium,
     color: LANDLORD_THEME.tabInactive,
     marginTop: 4,
   },
   tabLabelActive: {
     color: LANDLORD_THEME.primaryDark,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 });
 

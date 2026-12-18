@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   EmptyState,
@@ -31,6 +31,7 @@ import {
   overdueReports,
   recentApplications,
   recentReports,
+  refreshAdminLiveData,
   retryAdminStore,
   searchAll,
   summaryStats,
@@ -103,6 +104,14 @@ export default function AdminDashboardScreen() {
   const [range, setRange] = useState<DateRange>('30d');
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
+
+  // Every time the dashboard comes back into view, re-pull the live landlord
+  // rows so the summary and queues never go stale.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshAdminLiveData();
+    }, [])
+  );
 
   const model = useMemo(() => (db ? buildModel(db, range, filter, query) : null), [db, range, filter, query]);
 
@@ -204,22 +213,6 @@ export default function AdminDashboardScreen() {
         ) : null}
       </View>
 
-      {/* filters */}
-      <SectionCard title="Filters" subtitle={`Showing records from ${rangeLabel(range)}`}>
-        <FilterChips
-          label="Date range"
-          options={RANGE_OPTIONS.map((option) => ({ ...option }))}
-          value={range}
-          onChange={setRange}
-        />
-        <FilterChips
-          label="Status"
-          options={STATUS_OPTIONS}
-          value={filter}
-          onChange={setFilter}
-        />
-      </SectionCard>
-
       {/* summary */}
       <View style={styles.block}>
         <SectionTitle>Summary</SectionTitle>
@@ -274,6 +267,22 @@ export default function AdminDashboardScreen() {
           />
         </StatGrid>
       </View>
+
+      {/* filters */}
+      <SectionCard title="Filters" subtitle={`Showing records from ${rangeLabel(range)}`}>
+        <FilterChips
+          label="Date range"
+          options={RANGE_OPTIONS.map((option) => ({ ...option }))}
+          value={range}
+          onChange={setRange}
+        />
+        <FilterChips
+          label="Status"
+          options={STATUS_OPTIONS}
+          value={filter}
+          onChange={setFilter}
+        />
+      </SectionCard>
 
       {/* shortcuts */}
       <View style={styles.block}>

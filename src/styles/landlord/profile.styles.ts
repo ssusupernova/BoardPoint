@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { colors, fonts } from '@/theme';
 
 export const profileStyles = StyleSheet.create({
   heroRow: {
@@ -19,13 +20,13 @@ export const profileStyles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.primary,
   },
   heroCopy: {
     flex: 1,
   },
-  heroEmail: {
+  heroEmail: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -53,20 +54,20 @@ export const profileStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   menuIconBlue: {
-    backgroundColor: '#4A6FA5',
+    backgroundColor: colors.infoText,
   },
   menuIconBrown: {
-    backgroundColor: '#8B6A56',
+    backgroundColor: colors.textSecondary,
   },
   menuTextContainer: {
     flex: 1,
   },
   menuTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  menuSubtitle: {
+  menuSubtitle: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -83,7 +84,7 @@ export const profileStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.surface,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E8D5C8',
+    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -91,14 +92,14 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: 14,
   },
   signOutButtonPressed: {
-    backgroundColor: '#FCEFE9',
+    backgroundColor: colors.errorBg,
   },
   signOutDisabled: {
     opacity: 0.5,
   },
   signOutText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primary,
   },
 });

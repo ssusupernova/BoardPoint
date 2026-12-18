@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { colors, fonts } from '@/theme';
 
 export const propertyStyles = StyleSheet.create({
   headerAction: {
@@ -16,7 +17,7 @@ export const propertyStyles = StyleSheet.create({
   },
   headerActionText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   headerTextColFlex: {
@@ -47,16 +48,16 @@ export const propertyStyles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
-  filterChipTextInactive: {
+  filterChipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
   listContainer: {
     marginTop: 10,
   },
-  emptyList: {
+  emptyList: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -80,7 +81,7 @@ export const propertyStyles = StyleSheet.create({
   },
   roomsSectionTitle: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
     marginBottom: 4,
   },
@@ -91,18 +92,18 @@ export const propertyStyles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 10,
-    backgroundColor: '#FAF7F3',
+    backgroundColor: colors.ivory,
   },
   roomNumber: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  roomTenant: {
+  roomTenant: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textSecondary,
   },
-  roomAvailableText: {
+  roomAvailableText: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.primary,
   },

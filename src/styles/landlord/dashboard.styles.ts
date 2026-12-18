@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { colors, fonts } from '@/theme';
 
 export const dashboardStyles = StyleSheet.create({
   // Header
@@ -61,7 +62,7 @@ export const dashboardStyles = StyleSheet.create({
   },
   bellBadgeText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.onPrimary,
   },
 
@@ -72,7 +73,7 @@ export const dashboardStyles = StyleSheet.create({
   eyebrow: {
     marginTop: 18,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
@@ -80,18 +81,18 @@ export const dashboardStyles = StyleSheet.create({
   date: {
     marginTop: 4,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
     letterSpacing: 0.6,
   },
   greetingTitle: {
     marginTop: 6,
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.4,
   },
-  greetingSubtitle: {
+  greetingSubtitle: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 20,
     color: LANDLORD_THEME.textSecondary,
@@ -132,17 +133,17 @@ export const dashboardStyles = StyleSheet.create({
     marginBottom: 10,
   },
   summaryIconInfo: {
-    backgroundColor: '#E4F1F8',
+    backgroundColor: colors.infoBg,
   },
   summaryValue: {
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.5,
   },
   summaryLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
@@ -163,7 +164,7 @@ export const dashboardStyles = StyleSheet.create({
     elevation: 1,
   },
   billingCardPressed: {
-    backgroundColor: '#FBF8F5',
+    backgroundColor: colors.ivory,
   },
   billingHeaderRow: {
     flexDirection: 'row',
@@ -173,12 +174,12 @@ export const dashboardStyles = StyleSheet.create({
   },
   billingTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
   billingLink: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   billingRows: {
@@ -191,23 +192,23 @@ export const dashboardStyles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  billingRowLabel: {
+  billingRowLabel: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
   },
   billingRowValue: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  billingRowValuePrimary: {
+  billingRowValuePrimary: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
-  billingRowValueAlert: {
+  billingRowValueAlert: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
-  billingNote: {
+  billingNote: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -217,7 +218,7 @@ export const dashboardStyles = StyleSheet.create({
   // Section headers
   sectionAction: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -245,21 +246,21 @@ export const dashboardStyles = StyleSheet.create({
   },
   propertyName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  propertyLocation: {
+  propertyLocation: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
   propertyCounts: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 4,
   },
-  propertyCountsAccent: {
+  propertyCountsAccent: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -278,23 +279,23 @@ export const dashboardStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   activityIconInfo: {
-    backgroundColor: '#E4F1F8',
+    backgroundColor: colors.infoBg,
   },
   activityBody: {
     flex: 1,
   },
   activityTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  activityDetail: {
+  activityDetail: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
-  activityTime: {
+  activityTime: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
     marginTop: 3,
@@ -312,10 +313,10 @@ export const dashboardStyles = StyleSheet.create({
   },
   paymentName: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  paymentMeta: {
+  paymentMeta: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -326,7 +327,7 @@ export const dashboardStyles = StyleSheet.create({
   },
   paymentAmount: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
   dueChip: {
@@ -337,13 +338,13 @@ export const dashboardStyles = StyleSheet.create({
   },
   dueChipText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.badgePeachText,
   },
   overdueChip: {
-    backgroundColor: '#FDEEE6',
+    backgroundColor: colors.errorBg,
   },
-  overdueChipText: {
+  overdueChipText: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   balanceHeader: {
@@ -354,11 +355,11 @@ export const dashboardStyles = StyleSheet.create({
   },
   balanceAmount: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.4,
   },
-  balanceMeta: {
+  balanceMeta: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -387,7 +388,7 @@ export const dashboardStyles = StyleSheet.create({
   },
   viewDetailsButtonText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -423,7 +424,7 @@ export const dashboardStyles = StyleSheet.create({
   },
   quickActionLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     textAlign: 'center',
   },
@@ -454,11 +455,11 @@ export const dashboardStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     textAlign: 'center',
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -481,10 +482,10 @@ export const dashboardStyles = StyleSheet.create({
   },
   emptyButtonText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  inlineEmpty: {
+  inlineEmpty: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,
@@ -510,17 +511,17 @@ export const dashboardStyles = StyleSheet.create({
   },
   requestName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  requestMeta: {
+  requestMeta: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
   requestRent: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   requestActions: {
@@ -552,13 +553,13 @@ export const dashboardStyles = StyleSheet.create({
   },
   requestActionText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  requestActionTextDecline: {
+  requestActionTextDecline: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
-  requestEmpty: {
+  requestEmpty: { fontFamily: fonts.regular,
     fontSize: 13,
     lineHeight: 19,
     color: LANDLORD_THEME.textSecondary,

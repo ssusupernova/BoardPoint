@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { colors, fonts } from '@/theme';
 
 export const roomManagerStyles = StyleSheet.create({
   roomsHeader: {
@@ -22,7 +23,7 @@ export const roomManagerStyles = StyleSheet.create({
   },
   addButtonText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
 
@@ -30,14 +31,14 @@ export const roomManagerStyles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: '#FAF7F3',
+    backgroundColor: colors.ivory,
     borderWidth: 1,
     borderColor: LANDLORD_THEME.borderSubtle,
     marginBottom: 12,
   },
   pesoPrefix: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     marginRight: 6,
   },
@@ -66,21 +67,21 @@ export const roomManagerStyles = StyleSheet.create({
   },
   occupancyChipText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
-  occupancyChipTextSelected: {
+  occupancyChipTextSelected: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
-  occupancyLockedHint: {
+  occupancyLockedHint: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
   },
   roomFormError: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#B0433A',
+    fontWeight: '600', fontFamily: fonts.semibold,
+    color: colors.error,
   },
   roomFormButtons: {
     flexDirection: 'row',
@@ -104,7 +105,7 @@ export const roomManagerStyles = StyleSheet.create({
   },
   formButtonText: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
   formButtonSecondary: {
@@ -117,16 +118,16 @@ export const roomManagerStyles = StyleSheet.create({
   },
   formButtonSecondaryText: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
 
-  emptyText: {
+  emptyText: { fontFamily: fonts.regular,
     fontSize: 13.5,
     lineHeight: 21,
     color: LANDLORD_THEME.textSecondary,
   },
-  hint: {
+  hint: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
@@ -137,7 +138,7 @@ export const roomManagerStyles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: '#FAF7F3',
+    backgroundColor: colors.ivory,
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: 8,
@@ -156,10 +157,10 @@ export const roomManagerStyles = StyleSheet.create({
   },
   roomLabel: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  roomMeta: {
+  roomMeta: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -196,12 +197,12 @@ export const roomManagerStyles = StyleSheet.create({
   },
   roomBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
-  roomBadgeTextAvailable: {
+  roomBadgeTextAvailable: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgeBlueText,
   },
-  roomBadgeTextOccupied: {
+  roomBadgeTextOccupied: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
 });

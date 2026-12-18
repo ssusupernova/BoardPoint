@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
+import { fonts } from '@/theme';
 
 export const tenantFormStyles = StyleSheet.create({
   header: {
@@ -23,12 +24,12 @@ export const tenantFormStyles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
   headerSubtitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     letterSpacing: 0.6,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -41,7 +42,7 @@ export const tenantFormStyles = StyleSheet.create({
   loadingText: {
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
   },
   modeRow: {
     flexDirection: 'row',
@@ -62,10 +63,10 @@ export const tenantFormStyles = StyleSheet.create({
   },
   modeChipText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  modeChipTextInactive: {
+  modeChipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textMuted,
   },
   row: {

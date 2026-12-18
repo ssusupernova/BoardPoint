@@ -2,8 +2,8 @@ import { StyleSheet } from 'react-native';
 import { colors, fonts, shadows } from '@/theme';
 
 const ink = colors.darkBrown;
-const muted = '#796353';
-const surface = { backgroundColor:'#FFFFFF', borderWidth:1, borderColor:'#EFE4D9', ...shadows.subtle };
+const muted = colors.textSecondary;
+const surface = { backgroundColor:colors.ivory, borderWidth:1, borderColor:colors.border, ...shadows.subtle };
 export const styles = StyleSheet.create({
   root:{ flex:1, backgroundColor:colors.ivory },
   page:{ width:'100%', maxWidth:560, alignSelf:'center', paddingHorizontal:16, gap:12 },
@@ -15,7 +15,7 @@ export const styles = StyleSheet.create({
   title:{ color:ink, fontFamily:fonts.semibold, fontSize:13 },
   small:{ color:muted, fontFamily:fonts.regular, fontSize:11, lineHeight:16 },
   label:{ color:muted, fontFamily:fonts.medium, fontSize:12 },
-  link:{ color:'#91521F', fontFamily:fonts.semibold, fontSize:12 },
+  link:{ color:colors.badgeText, fontFamily:fonts.semibold, fontSize:12 },
   bell:{ ...surface, width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center' },
   dot:{ position:'absolute', right:9, top:8, width:10, height:10, borderRadius:5, backgroundColor:colors.primary, borderColor:'white', borderWidth:1 },
   picker:{ ...surface, flexDirection:'row', alignItems:'center', borderRadius:12, paddingHorizontal:10, minHeight:38, gap:5 },
@@ -32,11 +32,11 @@ export const styles = StyleSheet.create({
   donut:{ width:118, height:118, borderRadius:59, overflow:'hidden', backgroundColor:colors.cream, alignItems:'center', justifyContent:'center' },
   hole:{ width:84, height:84, borderRadius:42, backgroundColor:'white', alignItems:'center', justifyContent:'center' },
   legend:{ flexGrow:1, flexBasis:142 },
-  legendRow:{ flexDirection:'row', alignItems:'center', gap:6, minHeight:30, borderBottomWidth:StyleSheet.hairlineWidth, borderColor:'#EEDFD2' },
+  legendRow:{ flexDirection:'row', alignItems:'center', gap:6, minHeight:30, borderBottomWidth:StyleSheet.hairlineWidth, borderColor:colors.border },
   key:{ width:9, height:9, borderRadius:3 },
   plot:{ height:174, marginTop:6, marginBottom:22 },
   grid:{ position:'absolute', left:0, right:0, flexDirection:'row', alignItems:'center', gap:6, height:18, marginBottom:-9 },
-  line:{ flex:1, borderTopWidth:1, borderStyle:'dashed', borderColor:'#EEE1D6' },
+  line:{ flex:1, borderTopWidth:1, borderStyle:'dashed', borderColor:colors.border },
   axis:{ width:46, textAlign:'right', color:muted, fontSize:10, fontFamily:fonts.medium },
   groups:{ flexDirection:'row', marginLeft:52, flex:1 },
   bars:{ flex:1, flexDirection:'row', gap:3, alignItems:'flex-end', justifyContent:'center' },
@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
   month:{ position:'absolute', bottom:-20, fontFamily:fonts.medium, fontSize:10, color:muted },
   list:{ ...surface, borderRadius:18, paddingHorizontal:14 },
   item:{ flexDirection:'row', alignItems:'center', gap:10, paddingVertical:12 },
-  divider:{ borderTopWidth:1, borderColor:'#F2E9DF' },
+  divider:{ borderTopWidth:1, borderColor:colors.border },
   tile:{ width:38, height:38, borderRadius:12, backgroundColor:colors.cream, alignItems:'center', justifyContent:'center' },
   track:{ marginTop:6, backgroundColor:colors.cream, height:5, borderRadius:4 },
   backdrop:{ flex:1, justifyContent:'center', alignItems:'center', backgroundColor:'rgba(0,0,0,.38)', padding:24 },

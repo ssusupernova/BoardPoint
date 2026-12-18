@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { fonts } from '@/theme';
 
 export const roomListStyles = StyleSheet.create({
   headerTextCol: {
@@ -22,7 +23,7 @@ export const roomListStyles = StyleSheet.create({
   headerActionText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
   loadingBox: {
     alignItems: 'center',
@@ -32,7 +33,7 @@ export const roomListStyles = StyleSheet.create({
   loadingText: {
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
   },
   searchBar: {
     flexDirection: 'row',
@@ -46,7 +47,7 @@ export const roomListStyles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 12,
   },
-  searchInput: {
+  searchInput: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 14,
     color: LANDLORD_THEME.textPrimary,
@@ -70,10 +71,10 @@ export const roomListStyles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
-  chipTextInactive: {
+  chipTextInactive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textMuted,
   },
   group: {
@@ -90,10 +91,10 @@ export const roomListStyles = StyleSheet.create({
   },
   groupTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  groupSubtitle: {
+  groupSubtitle: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
     marginTop: 1,
@@ -108,7 +109,7 @@ export const roomListStyles = StyleSheet.create({
   },
   groupCountText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   card: {
@@ -149,10 +150,10 @@ export const roomListStyles = StyleSheet.create({
   cardTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  cardSubtitle: {
+  cardSubtitle: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
   },
@@ -165,7 +166,7 @@ export const roomListStyles = StyleSheet.create({
   },
   cardRent: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   occupancyPill: {
@@ -179,7 +180,7 @@ export const roomListStyles = StyleSheet.create({
   },
   occupancyPillText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.badgeBlueText,
   },
   emptyCard: {
@@ -194,11 +195,11 @@ export const roomListStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  emptyBody: {
+  emptyBody: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textMuted,
     textAlign: 'center',
@@ -219,6 +220,6 @@ export const roomListStyles = StyleSheet.create({
   emptyButtonText: {
     color: LANDLORD_THEME.onPrimary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
 });

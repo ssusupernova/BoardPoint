@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { landlordColors } from '@/theme';
+import { fonts } from '@/theme';
 
 type Props = {
   onPress: () => void;
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: landlordColors.onPrimary,
     letterSpacing: 0.3,
   },

@@ -47,6 +47,7 @@ import { formatDisplayDate, formatShortDate, manilaDate, toISODate } from '@/uti
 import { toErrorMessage } from '@/utils/errors';
 import { LANDLORD_THEME, styles } from '@/styles/landlord/styles';
 import { tenantDetailsStyles as st } from './TenantDetailsScreen.styles';
+import { colors, fonts } from '@/theme';
 
 type Tab = 'Profile' | 'Billing' | 'Messages' | 'History';
 
@@ -58,10 +59,10 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const BILL_BADGE: Record<string, { bg: string; text: string }> = {
-  Paid: { bg: '#E8F0E4', text: '#647C59' },
-  Due: { bg: '#FDECD8', text: '#8E5526' },
-  Overdue: { bg: '#FDEEE6', text: '#CE5726' },
-  Upcoming: { bg: '#93C5E2', text: '#164A66' },
+  Paid: { bg: colors.successBg, text: colors.successText },
+  Due: { bg: colors.badgeBg, text: colors.badgeText },
+  Overdue: { bg: colors.errorBg, text: colors.error },
+  Upcoming: { bg: colors.infoBg, text: colors.infoText },
 };
 
 function maskPhone(phone?: string): string | null {
@@ -850,7 +851,7 @@ export default function TenantDetailsScreen() {
                             {formatShortDate(bill.dueDate)}
                           </Text>
                           <View style={[st.billBadge, { backgroundColor: badge.bg }]}>
-                            <Text style={[st.billBadgeText, { color: badge.text }]}>{status}</Text>
+                            <Text style={[st.billBadgeText, { fontFamily: fonts.regular, color: badge.text }]}>{status}</Text>
                           </View>
                         </View>
                         <View style={st.billRight}>

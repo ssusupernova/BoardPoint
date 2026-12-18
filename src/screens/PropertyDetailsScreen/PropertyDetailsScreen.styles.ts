@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { fonts } from '@/theme';
 
 export const propertyDetailsStyles = StyleSheet.create({
   headerRow: {
@@ -42,7 +43,7 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   editButtonText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
 
@@ -86,7 +87,7 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   heroRate: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   addressRow: {
@@ -94,7 +95,7 @@ export const propertyDetailsStyles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 4,
   },
-  addressText: {
+  addressText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -114,15 +115,15 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   statValue: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  statValueAccent: {
+  statValueAccent: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.primaryDark,
   },
   statLabel: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
@@ -146,15 +147,15 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   tabChipText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
-  tabChipTextActive: {
+  tabChipTextActive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.onPrimary,
   },
 
   // Content
-  bodyText: {
+  bodyText: { fontFamily: fonts.regular,
     fontSize: 13.5,
     lineHeight: 21,
     color: LANDLORD_THEME.textSecondary,
@@ -172,7 +173,7 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.badgePeachText,
   },
   contactRow: {
@@ -181,7 +182,7 @@ export const propertyDetailsStyles = StyleSheet.create({
     gap: 8,
     paddingVertical: 5,
   },
-  contactText: {
+  contactText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 13.5,
     color: LANDLORD_THEME.textPrimary,
@@ -208,13 +209,13 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   inlineActionText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   rulesEditor: {
     gap: 12,
   },
-  rulesInput: {
+  rulesInput: { fontFamily: fonts.regular,
     minHeight: 140,
     borderRadius: 14,
     borderWidth: 1,
@@ -238,7 +239,7 @@ export const propertyDetailsStyles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
   },
-  statusText: {
+  statusText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
@@ -252,17 +253,17 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   checkText: {
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
   },
   checkTextMissing: {
     color: LANDLORD_THEME.textSecondary,
-    fontWeight: '500',
+    fontWeight: '500', fontFamily: fonts.medium,
   },
   settingsActions: {
     gap: 10,
   },
-  safetyNote: {
+  safetyNote: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 18,
     color: LANDLORD_THEME.textMuted,
@@ -283,11 +284,11 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   centeredTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginTop: 4,
   },
-  centeredBody: {
+  centeredBody: { fontFamily: fonts.regular,
     fontSize: 13.5,
     lineHeight: 20,
     color: LANDLORD_THEME.textSecondary,
@@ -309,7 +310,7 @@ export const propertyDetailsStyles = StyleSheet.create({
   manageRoomsLinkText: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   roomRow: {
@@ -327,7 +328,7 @@ export const propertyDetailsStyles = StyleSheet.create({
   roomRowTitle: {
     flex: 1,
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
   roomStatus: {
@@ -343,15 +344,15 @@ export const propertyDetailsStyles = StyleSheet.create({
   },
   roomStatusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
   },
-  roomStatusTextOccupied: {
+  roomStatusTextOccupied: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
-  roomStatusTextAvailable: {
+  roomStatusTextAvailable: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.textSecondary,
   },
-  roomMeta: {
+  roomMeta: { fontFamily: fonts.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: LANDLORD_THEME.textSecondary,

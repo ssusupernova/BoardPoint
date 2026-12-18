@@ -9,6 +9,7 @@ import { ErrorBanner } from '@/components/auth/ErrorBanner/ErrorBanner';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { LandlordBottomBar, type LandlordTab } from '@/components/landlord/LandlordBottomBar';
+import { fonts } from '@/theme';
 
 const destinations: Record<string, LandlordTab> = {
   '/landlord': 'home', '/landlord/properties': 'properties', '/landlord/tenants': 'tenants',
@@ -44,7 +45,7 @@ export default function LandlordLayout() {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator color={LANDLORD_THEME.primary} />
-        <Text style={{ marginTop: 12, color: LANDLORD_THEME.textSecondary }}>
+        <Text style={{ fontFamily: fonts.regular, marginTop: 12, color: LANDLORD_THEME.textSecondary }}>
           Checking landlord verification…
         </Text>
       </View>
@@ -54,11 +55,11 @@ export default function LandlordLayout() {
   if (verification.error) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.background }}>
-        <Text style={{ color: LANDLORD_THEME.textPrimary, textAlign: 'center' }}>
+        <Text style={{ fontFamily: fonts.regular, color: LANDLORD_THEME.textPrimary, textAlign: 'center' }}>
           {verification.error}
         </Text>
         <Pressable onPress={() => void verification.refresh()} style={{ padding: 14 }}>
-          <Text style={{ color: LANDLORD_THEME.primaryDark, fontWeight: '700' }}>
+          <Text style={{ color: LANDLORD_THEME.primaryDark, fontWeight: '700', fontFamily: fonts.bold }}>
             Try again
           </Text>
         </Pressable>
@@ -97,7 +98,7 @@ export default function LandlordLayout() {
             borderBottomColor: LANDLORD_THEME.border,
           }}
         >
-          <Text style={{ color: LANDLORD_THEME.badgePeachText, fontSize: 12, fontWeight: '700' }}>
+          <Text style={{ color: LANDLORD_THEME.badgePeachText, fontSize: 12, fontWeight: '700', fontFamily: fonts.bold }}>
             View-only mode · property and account changes unlock after admin approval.
           </Text>
         </View>
@@ -111,7 +112,7 @@ export default function LandlordLayout() {
             onPress={() => void retryLandlordWorkspace(approved)}
             style={{ paddingHorizontal: 16, paddingVertical: 8 }}
           >
-            <Text style={{ color: LANDLORD_THEME.primaryDark, fontWeight: '700' }}>
+            <Text style={{ color: LANDLORD_THEME.primaryDark, fontWeight: '700', fontFamily: fonts.bold }}>
               Retry data sync
             </Text>
           </Pressable>

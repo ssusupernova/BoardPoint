@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from './styles';
+import { colors, fonts } from '@/theme';
 
 /** Shared styles for the landlord Notifications Center and preferences. */
 export const notificationStyles = StyleSheet.create({
@@ -33,11 +34,11 @@ export const notificationStyles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 21,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     letterSpacing: -0.4,
   },
-  headerSubtitle: {
+  headerSubtitle: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
@@ -54,7 +55,7 @@ export const notificationStyles = StyleSheet.create({
   },
   unreadBadgeText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgePeachText,
   },
   headerActionBtn: {
@@ -72,7 +73,7 @@ export const notificationStyles = StyleSheet.create({
   },
   headerActionText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primary,
   },
 
@@ -96,10 +97,10 @@ export const notificationStyles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textSecondary,
   },
-  filterChipTextActive: {
+  filterChipTextActive: { fontFamily: fonts.regular,
     color: LANDLORD_THEME.badgePeachText,
   },
 
@@ -107,7 +108,7 @@ export const notificationStyles = StyleSheet.create({
   attentionCard: {
     backgroundColor: LANDLORD_THEME.badgeUrgentBg,
     borderWidth: 1,
-    borderColor: '#F6D9C8',
+    borderColor: colors.border,
     borderRadius: 16,
     padding: 12,
     marginTop: 14,
@@ -120,7 +121,7 @@ export const notificationStyles = StyleSheet.create({
   },
   attentionTitle: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
   attentionRow: {
@@ -130,7 +131,7 @@ export const notificationStyles = StyleSheet.create({
     backgroundColor: LANDLORD_THEME.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#F6D9C8',
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 8,
@@ -149,24 +150,24 @@ export const notificationStyles = StyleSheet.create({
   },
   attentionRowTitle: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  attentionRowMeta: {
+  attentionRowMeta: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     marginTop: 2,
   },
   attentionAmount: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.badgeUrgentText,
   },
 
   /* Group labels */
   groupLabel: {
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textMuted,
     letterSpacing: 1,
     textTransform: 'uppercase',
@@ -208,14 +209,14 @@ export const notificationStyles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
     lineHeight: 19,
   },
   cardTitleUnread: {
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
   },
-  cardDetail: {
+  cardDetail: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.textSecondary,
     lineHeight: 17,
@@ -227,7 +228,7 @@ export const notificationStyles = StyleSheet.create({
     gap: 6,
     marginTop: 6,
   },
-  cardTime: {
+  cardTime: { fontFamily: fonts.regular,
     fontSize: 11,
     color: LANDLORD_THEME.textMuted,
   },
@@ -258,10 +259,10 @@ export const notificationStyles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
   },
-  emptyText: {
+  emptyText: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
     textAlign: 'center',
@@ -276,7 +277,7 @@ export const notificationStyles = StyleSheet.create({
     padding: 12,
     marginTop: 16,
   },
-  prefIntroText: {
+  prefIntroText: { fontFamily: fonts.regular,
     fontSize: 12.5,
     color: LANDLORD_THEME.badgePeachText,
     lineHeight: 18,
@@ -306,10 +307,10 @@ export const notificationStyles = StyleSheet.create({
   },
   prefTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.textPrimary,
   },
-  prefDesc: {
+  prefDesc: { fontFamily: fonts.regular,
     fontSize: 11.5,
     color: LANDLORD_THEME.textSecondary,
     lineHeight: 16,
@@ -329,7 +330,7 @@ export const notificationStyles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
   },
-  prefFooterText: {
+  prefFooterText: { fontFamily: fonts.regular,
     flex: 1,
     fontSize: 12,
     color: LANDLORD_THEME.textSecondary,
@@ -343,7 +344,7 @@ export const notificationStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  loadingText: {
+  loadingText: { fontFamily: fonts.regular,
     fontSize: 13,
     color: LANDLORD_THEME.textSecondary,
   },

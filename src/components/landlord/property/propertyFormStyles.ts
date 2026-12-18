@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
+import { colors, fonts } from '@/theme';
 
 /** Shared field + section styles for the landlord property forms. */
 export const propertyFormStyles = StyleSheet.create({
@@ -9,7 +10,7 @@ export const propertyFormStyles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600', fontFamily: fonts.semibold,
     color: LANDLORD_THEME.textPrimary,
   },
   field: {
@@ -26,7 +27,7 @@ export const propertyFormStyles = StyleSheet.create({
     borderColor: LANDLORD_THEME.primary,
   },
   fieldError: {
-    borderColor: '#B0433A',
+    borderColor: colors.error,
   },
   fieldMultiline: {
     alignItems: 'flex-start',
@@ -39,7 +40,7 @@ export const propertyFormStyles = StyleSheet.create({
   fieldIcon: {
     marginRight: 8,
   },
-  input: {
+  input: { fontFamily: fonts.regular,
     flex: 1,
     minHeight: 24,
     fontSize: 14.5,
@@ -47,7 +48,7 @@ export const propertyFormStyles = StyleSheet.create({
     paddingVertical: 0,
     ...webInputReset,
   },
-  inputMultiline: {
+  inputMultiline: { fontFamily: fonts.regular,
     minHeight: 80,
     textAlignVertical: 'top',
   },
@@ -66,17 +67,17 @@ export const propertyFormStyles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '800', fontFamily: fonts.extrabold,
     color: LANDLORD_THEME.textPrimary,
     marginBottom: 12,
   },
-  sectionHint: {
+  sectionHint: { fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 17,
     color: LANDLORD_THEME.textMuted,
     marginTop: 10,
   },
-  helperText: {
+  helperText: { fontFamily: fonts.regular,
     fontSize: 12,
     color: LANDLORD_THEME.textMuted,
   },
@@ -99,7 +100,7 @@ export const propertyFormStyles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.onPrimary,
   },
   secondaryButton: {
@@ -118,7 +119,7 @@ export const propertyFormStyles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '700', fontFamily: fonts.bold,
     color: LANDLORD_THEME.primaryDark,
   },
   dangerButton: {
@@ -126,18 +127,18 @@ export const propertyFormStyles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: LANDLORD_THEME.surface,
     borderWidth: 1.5,
-    borderColor: '#B0433A',
+    borderColor: colors.error,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 6,
   },
   dangerButtonPressed: {
-    backgroundColor: '#FBEEEA',
+    backgroundColor: colors.errorBg,
   },
   dangerButtonText: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#B0433A',
+    fontWeight: '700', fontFamily: fonts.bold,
+    color: colors.error,
   },
 });
