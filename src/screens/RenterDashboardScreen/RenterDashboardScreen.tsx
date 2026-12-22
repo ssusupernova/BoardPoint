@@ -96,7 +96,7 @@ export default function RenterDashboardScreen() {
               {displayName}
             </Text>
             <Text style={styles.greeting} numberOfLines={1}>
-              {tenancy
+              {tenancy?.status === 'Reserved' ? 'Awaiting move-in' : tenancy
                 ? "Welcome back home today"
                 : "Find your next home today"}
             </Text>
@@ -168,7 +168,7 @@ export default function RenterDashboardScreen() {
       ) : (
         <>
           <View style={styles.section}>
-            <SectionHeader title="Your Home" />
+            <SectionHeader title={tenancy.status === 'Reserved' ? 'Your reservation' : 'Your Home'} />
             <PropertyCard
               tenancy={tenancy}
               onViewTenancy={() => router.push(routes.renterTenancy)}
@@ -184,7 +184,7 @@ export default function RenterDashboardScreen() {
               />
             ) : (
               <Text style={styles.emptyText}>
-                You&apos;re all paid up for now.
+                {tenancy.status === 'Reserved' ? 'Awaiting confirmed move-in.' : 'You’re all paid up for now.'}
               </Text>
             )}
           </View>

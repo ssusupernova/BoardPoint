@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { databaseNumber as numberValue, parseMoney } from '@/utils/numeric';
 import { supabase } from '@/backend/config/supabase';
@@ -25,6 +25,7 @@ import { formatDisplayDate, manilaDate, toISODate } from '@/utils/date';
  */
 
 interface DbTenancyRow {
+  occupant_count: number;
   security_deposit?: number | string | null;
   rent_due_day?: number | null;
   id: string;
@@ -100,6 +101,7 @@ interface DbSharedExpenseRow {
 }
 
 export interface RenterTenancy extends Tenancy {
+  occupantCount: number;
   imageUri?: string;
   propertyId: string;
   roomId: string | null;
@@ -159,34 +161,27 @@ function addressOf(property: DbPropertyRow | null | undefined): string {
   return parts.join(', ') || (property.address ?? '').trim();
 }
 
-async function loadActiveTenancy(renterId: string): Promise<DbTenancyRow | null> {
+function currentTenancy(rows: DbTenancyRow[]) {
   const today = manilaDate();
-  const { data, error } = await supabase
-    .from('tenancies')
-    .select('*')
-    .eq('renter_id', renterId)
-    .eq('status', 'active')
-    .lte('lease_start', today)
-    .or(`lease_end.is.null,lease_end.gte.${today}`)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle<DbTenancyRow>();
-  if (error) throw new Error(error.message || 'Could not load your tenancy.');
-  return data ?? null;
+  const current = rows.filter(row => !row.lease_end || row.lease_end >= today);
+  return current.find(row => row.status === 'active' && row.lease_start && row.lease_start <= today)
+    ?? current.filter(row => row.status === 'reserved')
+      .sort((a, b) => (a.lease_start ?? '').localeCompare(b.lease_start ?? ''))[0];
 }
 
-async function loadTenancyRows(renterId: string): Promise<DbTenancyRow[]> {
-  const { data, error } = await supabase
+async function loadTenancyRows(renterId: string, currentOnly = false): Promise<DbTenancyRow[]> {
+  const query = supabase
     .from('tenancies')
     .select('*')
-    .eq('renter_id', renterId)
-    .order('created_at', { ascending: false });
+    .eq('renter_id', renterId);
+  if (currentOnly) query.in('status', ['reserved', 'active']);
+  const { data, error } = await query.order('created_at', { ascending: false });
   if (error) throw new Error(error.message || 'Could not load your tenancies.');
   return (data ?? []) as DbTenancyRow[];
 }
 
 export async function fetchRenterTenancy(renterId: string): Promise<RenterTenancy | null> {
-  const row = await loadActiveTenancy(renterId);
+  const row = currentTenancy(await loadTenancyRows(renterId, true));
   if (!row) return null;
 
   return tenancyFromRow(row);
@@ -213,13 +208,14 @@ async function tenancyFromRow(row: DbTenancyRow): Promise<RenterTenancy> {
     id: row.id,
     propertyId: row.property_id,
     roomId: row.room_id,
-    propertyName: (property?.name ?? 'Your home').trim(),
+    propertyName: (property?.name ?? 'Listing unavailable').trim(),
     unitLabel: (room?.label ?? 'Room').trim(),
     address: addressOf(property),
     monthlyRent: numberValue(row.monthly_rent),
-    leaseStartedAt: row.lease_start ?? toISODate(new Date(row.created_at)),
+    leaseStartedAt: row.lease_start ?? '',
     leaseEndsAt: row.lease_end ?? '',
-    status: 'Active',
+    status: row.status === 'reserved' ? 'Reserved' : 'Active',
+    occupantCount: row.occupant_count,
     rentDueDay: row.rent_due_day ?? undefined,
     depositHeld: row.security_deposit == null ? undefined : numberValue(row.security_deposit),
     imageUri: propertyPhotos(property)[0],
@@ -230,11 +226,12 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
   const tenancies = await loadTenancyRows(renterId);
   if (tenancies.length === 0) return EMPTY_BILLING;
 
-  const tenancyRows = tenancies;
+  const current = currentTenancy(tenancies);
+  const tenancyRows = tenancies.filter(row => row.status !== 'reserved');
+  if (!tenancyRows.length) return { ...EMPTY_BILLING, tenancy: current ? await tenancyFromRow(current) : null };
   const tenancyIds = tenancyRows.map((row) => row.id);
   const currentDay = manilaDate();
-  const activeRow = tenancyRows.find(row => row.status === 'active' && row.lease_start && row.lease_start <= currentDay &&
-    (!row.lease_end || row.lease_end >= currentDay)) ?? null;
+  const activeRow = current?.status === 'active' ? current : null;
 
   const [billsResult, paymentsResult, allocationsResult] = await Promise.all([
     supabase.from('rent_bills').select('*').in('tenancy_id', tenancyIds).order('due_date', { ascending: true }),
@@ -331,7 +328,7 @@ export async function fetchRenterBilling(renterId: string): Promise<RenterBillin
         ? 'Due soon'
         : 'Unpaid';
 
-  const tenancy = activeRow ? await tenancyFromRow(activeRow) : null;
+  const tenancy = current ? await tenancyFromRow(current) : null;
 
   const billById = new Map(bills.map((bill) => [bill.id, bill]));
   const transactions: PaymentTransaction[] = [];
@@ -484,22 +481,18 @@ export function useRenterBillingState(tenancyOnly = false): RenterBillingState {
   }>({ ownerId: null, revision: -1, snapshot: EMPTY_BILLING, error: null });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
-  useFocusEffect(useCallback(() => { if (renterId) reload(); }, [reload, renterId]));
-
-  useEffect(() => {
-    let active = true;
-    if (!renterId) {
-      return () => {
-        active = false;
-      };
-    }
-    void (tenancyOnly ? fetchRenterTenancy(renterId).then(tenancy => ({ ...EMPTY_BILLING, tenancy })) : fetchRenterBilling(renterId))
+  useFocusEffect(useCallback(() => {
+    if (!renterId) return;
+    let sequence = 0;
+    function refresh(id: string) {
+      const request = ++sequence;
+      void (tenancyOnly ? fetchRenterTenancy(id).then(tenancy => ({ ...EMPTY_BILLING, tenancy })) : fetchRenterBilling(id))
       .then((next) => {
-        if (!active) return;
+        if (request !== sequence) return;
         setResult({ ownerId: renterId, revision, snapshot: next, error: null });
       })
       .catch((cause: unknown) => {
-        if (!active) return;
+        if (request !== sequence) return;
         setResult({
           ownerId: renterId,
           revision,
@@ -507,10 +500,15 @@ export function useRenterBillingState(tenancyOnly = false): RenterBillingState {
           error: cause instanceof Error ? cause.message : 'Could not load your billing details.',
         });
       });
+    }
+    refresh(renterId);
+    // Match My Requests polling even when Realtime publication is disabled.
+    const timer = setInterval(() => refresh(renterId), 30000);
     return () => {
-      active = false;
+      sequence++;
+      clearInterval(timer);
     };
-  }, [renterId, revision, tenancyOnly]);
+  }, [renterId, revision, tenancyOnly]));
 
   const fresh = result.ownerId === renterId && result.revision === revision;
 

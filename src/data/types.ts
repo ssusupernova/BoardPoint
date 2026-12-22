@@ -95,7 +95,7 @@ export interface Tenancy {
   monthlyRent: number;
   leaseStartedAt: string;
   leaseEndsAt: string;
-  status: 'Active';
+  status: 'Active' | 'Reserved';
   /** Security deposit held, in PHP. */
   depositHeld?: number;
   /** Day of the month rent is due, e.g. 20 -> "20th of each month". */

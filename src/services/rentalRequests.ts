@@ -85,8 +85,7 @@ export function requestStateFor(list: RentalRequest[], roomId: string): RequestS
   return request ? request.status.toLowerCase() as RequestState : 'none';
 }
 export function useRoomRequestState(roomId: string) { return requestStateFor(useRentalRequests(), roomId); }
-export function isVerifiedRenter(list: RentalRequest[]) { return list.some(r => r.status === 'Confirmed' && !r.released); }
-export function useIsVerifiedRenter() { return isVerifiedRenter(useRentalRequests()); }
+export function hasApprovedRequest(list: RentalRequest[]) { return list.some(r => r.status === 'Confirmed' && !r.released); }
 export function activeRequests(list: RentalRequest[]) { return list.filter(r => r.status !== 'Declined' && !r.released); }
 
 const inFlight = new Set<string>();

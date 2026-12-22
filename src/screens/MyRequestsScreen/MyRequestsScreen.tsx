@@ -9,7 +9,7 @@ import type { RentalRequest } from '@/data/renter';
 import { routes } from '@/routes';
 import {
   cancelRentalRequest,
-  isVerifiedRenter,
+  hasApprovedRequest,
   useRentalRequestsState,
 } from '@/services/rentalRequests';
 import { colors } from '@/theme';
@@ -26,7 +26,7 @@ export default function MyRequestsScreen() {
   const { requestId } = useLocalSearchParams<{ requestId?: string }>();
   const { requests, ready, error, reload } = useRentalRequestsState();
   const list = requestId ? requests.filter(r => r.id === requestId) : requests;
-  const verified = isVerifiedRenter(list);
+  const approved = hasApprovedRequest(list);
 
   async function withdraw(request: RentalRequest): Promise<void> {
     await cancelRentalRequest(request.id);
@@ -91,7 +91,7 @@ export default function MyRequestsScreen() {
             {list.length} {list.length === 1 ? 'request' : 'requests'}
           </Text>
 
-          {verified ? (
+          {approved ? (
             <View style={styles.banner}>
               <Ionicons name="shield-checkmark" size={18} color={colors.successText} />
               <Text style={styles.bannerText}>

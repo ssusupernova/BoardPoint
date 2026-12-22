@@ -15,6 +15,7 @@ export function statusVariant(status: StatusInput | string): StatusVariant {
       return 'success';
     case 'Unpaid':
       return 'warning';
+    case 'Reserved':
     case 'Scheduled':
     case 'Due soon':
     case 'In progress':

@@ -31,7 +31,7 @@ export default function PaymentsScreen() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const pending = outstanding.some(bill => bill.pending);
-  const canPay = Boolean(tenancy && outstanding.length > 0 && !pending && !submitting);
+  const canPay = Boolean(tenancy?.status === 'Active' && outstanding.length > 0 && !pending && !submitting);
   const total = currentBill?.total ?? 0;
   const recent = transactions.slice(0, 3);
 
@@ -103,6 +103,11 @@ export default function PaymentsScreen() {
             <OutlineButton label="Try again" icon="refresh-outline" onPress={reload} />
           </View>
         </View>
+      ) : tenancy?.status === 'Reserved' ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>Reserved</Text>
+          <Text style={styles.emptyText}>Payments for this booking begin after confirmed move-in.</Text>
+        </View>
       ) : !tenancy ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
@@ -110,8 +115,7 @@ export default function PaymentsScreen() {
           </View>
           <Text style={styles.emptyTitle}>No payments yet</Text>
           <Text style={styles.emptyText}>
-            You&apos;ll see your bills and payment options here once your rental request is
-            accepted.
+            You&apos;ll see your bills and payment options here after confirmed move-in.
           </Text>
           <View style={styles.emptyAction}>
             <OutlineButton

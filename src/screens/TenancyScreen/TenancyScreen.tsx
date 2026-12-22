@@ -42,7 +42,7 @@ export default function TenancyScreen() {
           <Text style={styles.rowValue}>
             {error
               ? error
-              : 'No active tenancy yet. Once a landlord confirms your rental request, your agreement will appear here.'}
+              : 'No reservation or active tenancy yet.'}
           </Text>
           {error ? (
             <View style={styles.retry}>
@@ -59,7 +59,8 @@ export default function TenancyScreen() {
     { label: 'Unit', value: tenancy.unitLabel },
     { label: 'Address', value: tenancy.address },
     { label: 'Monthly rent', value: `${formatPeso(tenancy.monthlyRent)} / month` },
-    { label: 'Lease started', value: formatDisplayDate(tenancy.leaseStartedAt) },
+    { label: 'Occupants', value: String(tenancy.occupantCount) },
+    { label: tenancy.status === 'Reserved' ? 'Move-in date' : 'Lease started', value: formatDisplayDate(tenancy.leaseStartedAt) },
     {
       label: 'Lease ends',
       value: tenancy.leaseEndsAt ? formatDisplayDate(tenancy.leaseEndsAt) : 'Open-ended',

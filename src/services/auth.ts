@@ -139,6 +139,13 @@ async function fetchProfileRow(userId: string): Promise<ProfileRow | null> {
   return data ?? null;
 }
 
+export async function fetchRenterIdentity(id: string) {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || data.user?.id !== id) throw new Error('Could not check your email.');
+  const profile = await fetchProfileRow(id);
+  return { id, profile, emailVerified: Boolean(data.user.email_confirmed_at) };
+}
+
 async function ensureProfileExists(): Promise<void> {
   const { error } = await supabase.rpc("ensure_my_profile");
   if (error) {
