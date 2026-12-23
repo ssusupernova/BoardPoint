@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { landlordColors } from '@/theme';
 
@@ -44,7 +45,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
-    boxShadow: '0 6px 12px rgba(124, 78, 35, 0.22)',
+    boxShadow: Platform.OS === 'android' ? undefined : '0 6px 12px rgba(124, 78, 35, 0.22)',
     elevation: 4,
   },
   buttonPressed: {

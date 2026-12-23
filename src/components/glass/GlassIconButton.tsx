@@ -65,7 +65,7 @@ export function GlassIconButton({
         style,
       ]}
     >
-      {Platform.OS !== 'web' ? (
+      {Platform.OS === 'ios' ? (
         <BlurView
           intensity={26}
           tint="light"

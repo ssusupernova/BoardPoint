@@ -63,12 +63,14 @@ export const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   rentRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'flex-end',
     marginTop: spacing.sm,
     marginBottom: spacing.md,
   },
   rent: {
+    flexShrink: 1,
     fontFamily: fonts.extrabold,
     fontSize: 22,
     color: colors.textPrimary,

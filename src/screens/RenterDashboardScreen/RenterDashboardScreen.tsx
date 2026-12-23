@@ -136,7 +136,7 @@ export default function RenterDashboardScreen() {
             ]}
           >
             <View style={styles.shortcutCircle}>
-              {Platform.OS !== "web" ? (
+              {Platform.OS === "ios" ? (
                 <BlurView
                   intensity={24}
                   tint="light"
@@ -171,6 +171,8 @@ export default function RenterDashboardScreen() {
             <SectionHeader title={tenancy.status === 'Reserved' ? 'Your reservation' : 'Your Home'} />
             <PropertyCard
               tenancy={tenancy}
+              key={tenancy.id}
+              photoUris={tenancy.photoUris}
               onViewTenancy={() => router.push(routes.renterTenancy)}
             />
           </View>

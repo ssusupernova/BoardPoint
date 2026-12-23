@@ -1,6 +1,7 @@
 import {
   useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors
 } from '@/theme';
@@ -31,7 +32,7 @@ export function SelectField({ label, value, options, placeholder, onSelect, erro
     <View>
       <Text style={styles.label}>{label}</Text>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => { Keyboard.dismiss(); setOpen(true); }}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
         style={({ pressed }) => [
@@ -53,12 +54,13 @@ export function SelectField({ label, value, options, placeholder, onSelect, erro
       <FieldError error={error} />
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close options">
-          <Pressable style={styles.sheet} onPress={() => {}}>
+        <SafeAreaView style={styles.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close options" accessibilityRole="button" />
+          <View style={styles.sheet} accessibilityViewIsModal>
             <Text style={styles.sheetTitle}>{label}</Text>
             <ScrollView
               style={styles.optionsScroll}
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator
               keyboardShouldPersistTaps="handled"
             >
               {options.map((option) => {
@@ -89,8 +91,9 @@ export function SelectField({ label, value, options, placeholder, onSelect, erro
                 );
               })}
             </ScrollView>
-          </Pressable>
-        </Pressable>
+            <Pressable onPress={close} accessibilityRole="button"><Text style={styles.sheetTitle}>Cancel</Text></Pressable>
+          </View>
+        </SafeAreaView>
       </Modal>
     </View>
   );

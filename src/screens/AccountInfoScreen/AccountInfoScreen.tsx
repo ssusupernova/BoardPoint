@@ -102,7 +102,7 @@ export default function AccountInfoScreen() {
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.inner}>

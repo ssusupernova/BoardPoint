@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { tabClearance } from '@/components/navigation/FloatingBottomNavigation/FloatingBottomNavigation.styles';
 import {
   ActivityIndicator,
   Modal,
@@ -220,7 +221,7 @@ export default function PropertyListScreen() {
           styles.content,
           {
             paddingTop: insets.top + 16,
-            paddingBottom: Math.max(insets.bottom, 12) + 104,
+            paddingBottom: tabClearance(insets.bottom),
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -359,6 +360,7 @@ export default function PropertyListScreen() {
           style={{
             flex: 1,
             backgroundColor: 'rgba(74, 52, 37, 0.38)',
+            paddingVertical: Math.max(insets.top, insets.bottom, 16),
             justifyContent: 'center',
             alignItems: 'center',
             padding: 20,
@@ -382,7 +384,7 @@ export default function PropertyListScreen() {
             <Text style={styles.greetingSubtitle}>
               {roomPickerProperty?.name}
             </Text>
-            <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ maxHeight: 280, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
               {(roomPickerProperty?.rooms ?? []).map((room) => (
                 <Pressable
                   key={room.id}

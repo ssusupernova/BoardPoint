@@ -1,4 +1,5 @@
-import { Platform, StyleSheet, type TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { LANDLORD_THEME } from './styles';
 import { webFieldBorderColor } from '@/styles/webInput';
 

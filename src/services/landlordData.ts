@@ -510,14 +510,17 @@ const listeners = new Set<() => void>();
 let activeLandlordId: string | null = null;
 let hydrationRevision = 0;
 let state = emptyData();
-type Domain = 'properties' | 'tenancies' | 'rent' | 'financial' | 'requests' | 'notifications';
+type Domain = 'properties' | 'tenancies' | 'messages' | 'rent' | 'financial' | 'requests' | 'notifications';
 type DomainStatus = 'loading' | 'ready' | { error: string };
 let domains: Partial<Record<Domain, DomainStatus>> = {};
 let saving = false;
 let propertyVersion = 0;
 let writeVersion = 0;
+// Reuse the UUID after an ambiguous insert failure until the draft changes.
+const messageAttempts = new Map<string, TenantMessage>();
 
 onAccountChange(() => {
+  messageAttempts.clear();
   activeLandlordId = null;
   hydrationRevision++;
   state = emptyData();
@@ -539,6 +542,7 @@ async function hydrateLandlordData(id: string, force = false) {
   const version = propertyVersion;
   const writes = writeVersion;
   activeLandlordId = id;
+  domains = { ...domains, messages: 'loading' };
   const current = () => revision === hydrationRevision && activeLandlordId === id;
   const load = async (domain: Domain, fetch: () => Promise<Partial<LandlordData>>) => {
     if (domains[domain] !== 'ready') domains = { ...domains, [domain]: 'loading' };
@@ -546,7 +550,7 @@ async function hydrateLandlordData(id: string, force = false) {
     try {
       const patch = await fetch();
       if (!current()) return;
-      if ((domain === 'financial' || domain === 'rent' || domain === 'tenancies') && writes !== writeVersion) return;
+      if ((domain === 'financial' || domain === 'rent' || domain === 'tenancies' || domain === 'messages') && writes !== writeVersion) return;
       if (domain !== 'properties' || version === propertyVersion) state = { ...state, ...patch };
       domains = { ...domains, [domain]: 'ready' };
     } catch (cause) {
@@ -556,7 +560,7 @@ async function hydrateLandlordData(id: string, force = false) {
     }
     emit();
   };
-  const properties = load('properties', async () => ({ properties: await listLandlordProperties(id) }));
+  const properties = load('properties', async () => ({ properties: (await listLandlordProperties(id)).filter(p => p.landlordId === id) }));
   const tenants = load('tenancies', async () => ({ tenants: await loadTenants(id) }));
   const notices = load('notifications', async () => {
     const remote = await loadRequestNotices(id);
@@ -566,7 +570,12 @@ async function hydrateLandlordData(id: string, force = false) {
   if (!current() || domains.properties !== 'ready') return;
   const requests = load('requests', async () => ({ requests: await loadOwnerRequests(state.properties, id) }));
   await tenants;
-  if (!current() || domains.tenancies !== 'ready') return;
+  if (!current() || domains.tenancies !== 'ready' || writes !== writeVersion) return;
+  // Optional threads must never gate rent, statements or dashboard readiness.
+  void load('messages', async () => {
+    const threads = await loadMessageThreads(id, state.tenants);
+    return { tenants: state.tenants.map(t => ({ ...t, messages: threads.get(t.id) ?? [] })) };
+  });
   await load('rent', () => loadRent(state.properties, state.tenants));
   if (!current() || domains.rent !== 'ready' || writes !== writeVersion) return;
   await Promise.all([requests, notices, load('financial', () => loadExpensesAndStatements(state.properties, state.tenants, state.bills))]);
@@ -628,7 +637,7 @@ async function persist(next: LandlordData) {
     const changes = Object.fromEntries(Object.entries(next).filter(([k,v]) => previous[k as keyof LandlordData] !== v));
     state = { ...state, ...changes };
     emit();
-    if (domains.financial === 'loading' || domains.rent === 'loading') {
+    if (domains.financial === 'loading' || domains.rent === 'loading' || domains.messages === 'loading') {
       saving = false;
       void hydrateLandlordData(id, true);
     }
@@ -696,6 +705,8 @@ interface DbTenancyRow {
 }
 
 interface DbBillRow {
+  period_start?: string | null;
+  period_end?: string | null;
   room_id: string;
   bill_type: 'rent' | 'utility' | 'other';
   description: string | null;
@@ -712,6 +723,8 @@ interface DbBillRow {
 }
 
 interface DbPaymentRow {
+  rent_bill_id?: string | null;
+  reference?: string | null;
   id: string;
   tenancy_id: string;
   bill_id: string | null;
@@ -802,6 +815,22 @@ function monthBounds(isoDate: string): { start: string; end: string } {
   return { start: toISODate(start), end: toISODate(end) };
 }
 
+async function loadMessageThreads(workspaceKey: string, tenants: LandlordTenant[]) {
+  const threads = new Map<string, TenantMessage[]>();
+  if (!tenants.length) return threads;
+  const { data, error } = await supabase.from('tenant_messages')
+    .select('id,tenancy_id,sender_id,message,created_at')
+    .in('tenancy_id', tenants.map(t => t.id)).order('created_at');
+  if (error) throw new Error(`Could not load tenant messages: ${error.message}`);
+  for (const message of data) {
+    const list = threads.get(message.tenancy_id) ?? [];
+    list.push({ id: message.id, body: message.message, at: message.created_at,
+      from: message.sender_id === workspaceKey ? 'landlord' : 'tenant' });
+    threads.set(message.tenancy_id, list);
+  }
+  return threads;
+}
+
 async function loadTenants(workspaceKey: string): Promise<LandlordTenant[]> {
   const { data: tenantData, error: tenantError } = await supabase
     .from('tenancies')
@@ -811,18 +840,6 @@ async function loadTenants(workspaceKey: string): Promise<LandlordTenant[]> {
   if (tenantError) throw new Error(`Unable to load landlord tenancies: ${tenantError.message}`);
 
   const tenantRows = (tenantData ?? []) as DbTenancyRow[];
-  const threads = new Map<string, TenantMessage[]>();
-  if (tenantRows.length) {
-    const { data, error } = await supabase.from('tenant_messages')
-      .select('id,tenancy_id,sender_id,body,created_at').in('tenancy_id', tenantRows.map(t => t.id)).order('created_at');
-    if (error) throw new Error(`Could not load tenant messages: ${error.message}`);
-    for (const message of data) {
-      const list = threads.get(message.tenancy_id) ?? [];
-      list.push({ id: message.id, body: message.body, at: message.created_at,
-        from: message.sender_id === workspaceKey ? 'landlord' : 'tenant' });
-      threads.set(message.tenancy_id, list);
-    }
-  }
 
   const renterIds = [...new Set(tenantRows.map(row => row.renter_id))];
   let profileRows: DbProfileRow[] = [];
@@ -831,8 +848,8 @@ async function loadTenants(workspaceKey: string): Promise<LandlordTenant[]> {
       .from('profiles')
       .select('id, full_name, username, phone')
       .in('id', renterIds);
-    if (profileError) throw new Error(`Unable to load tenant profiles: ${profileError.message}`);
-    profileRows = (profileData ?? []) as DbProfileRow[];
+    // Contact details are optional; tenancy IDs and counts come from tenancies.
+    if (!profileError) profileRows = (profileData ?? []) as DbProfileRow[];
   }
   const profileById = new Map(profileRows.map((profile) => [profile.id, profile]));
   const displayNameFor = (renterId: string) => {
@@ -849,7 +866,6 @@ async function loadTenants(workspaceKey: string): Promise<LandlordTenant[]> {
       id: row.id,
       renterId: row.renter_id,
       occupantCount: numberValue(row.occupant_count),
-      messages: threads.get(row.id),
       fullName: displayNameFor(row.renter_id),
       email: '',
       phone: profileById.get(row.renter_id)?.phone ?? '',
@@ -887,26 +903,30 @@ async function loadRent(loadedProperties: LandlordProperty[], tenants: LandlordT
         .order('due_date', { ascending: false });
       if (billError) throw new Error(billError.message);
 
-      incompleteRentHistory = billData.some(row => row.status === 'cancelled' && row.bill_type === 'rent');
+      incompleteRentHistory = billData.some(row => row.status === 'cancelled' && (row.bill_type ?? 'rent') === 'rent');
       loadedBills = ((billData ?? []) as DbBillRow[]).filter(row => row.status !== 'cancelled').map((row) => {
-        const period = row.billing_period_start && row.billing_period_end
-          ? `${formatShortDate(row.billing_period_start)} – ${formatShortDate(row.billing_period_end)}`
+        // The original rent-only schema predates bill_type and billing_period_*.
+        const billType = row.bill_type ?? 'rent';
+        const start = row.billing_period_start ?? row.period_start;
+        const end = row.billing_period_end ?? row.period_end;
+        const period = start && end
+          ? `${formatShortDate(start)} – ${formatShortDate(end)}`
           : periodFor(row.due_date);
         return {
           id: row.id,
           tenantId: row.tenancy_id,
           propertyId: row.property_id,
-          roomId: row.room_id,
+          roomId: row.room_id ?? tenantMap.get(row.tenancy_id)?.roomId ?? '',
           amount: numberValue(row.amount),
           dueDate: row.due_date,
-          periodStart: row.billing_period_start ?? undefined,
-          periodEnd: row.billing_period_end ?? undefined,
+          periodStart: start ?? undefined,
+          periodEnd: end ?? undefined,
           period,
-          kind: row.bill_type === 'rent' ? 'rent' : 'expense',
-          billType: row.bill_type,
+          kind: billType === 'rent' ? 'rent' : 'expense',
+          billType,
           createdAt: row.created_at,
           updatedAt: row.updated_at ?? undefined,
-          note: row.bill_type === 'rent' ? undefined : row.description ?? undefined,
+          note: billType === 'rent' ? undefined : row.description ?? undefined,
           paidAt: row.status === 'paid'
             ? (row.updated_at ?? row.created_at ?? '').slice(0, 10)
             : undefined,
@@ -924,7 +944,7 @@ async function loadRent(loadedProperties: LandlordProperty[], tenants: LandlordT
     try {
       const { data: paymentData, error: payError } = await supabase
         .from('payments')
-        .select('id, tenancy_id, bill_id, amount, method, reference_number, status, paid_at, created_at')
+        .select('*')
         .in('tenancy_id', tenancyIds)
         .order('created_at', { ascending: false });
       if (payError) throw new Error(payError.message);
@@ -935,16 +955,17 @@ async function loadRent(loadedProperties: LandlordProperty[], tenants: LandlordT
           const tenant = tenantMap.get(row.tenancy_id);
           if (!tenant) continue;
           const entries = row.status === 'pending' ? pendingPayments : loadedPayments;
+          const billId = row.bill_id ?? row.rent_bill_id ?? '';
           entries.push({
             id: row.id,
-            billId: row.bill_id ?? '',
+            billId,
             tenantId: row.tenancy_id,
             propertyId: tenant?.propertyId ?? '',
-            roomId: loadedBills.find(b => b.id === row.bill_id)?.roomId ?? tenant.roomId ?? '',
+            roomId: loadedBills.find(b => b.id === billId)?.roomId ?? tenant.roomId ?? '',
             amount: numberValue(row.amount),
             paidAt: manilaDate(row.paid_at ?? row.created_at),
             method: paymentMethodFromDb(row.method),
-            reference: row.reference_number ?? '',
+            reference: row.reference_number ?? row.reference ?? '',
             notes: '',
             createdAt: row.created_at,
           });
@@ -1088,11 +1109,15 @@ async function writeChanges(state: LandlordData, previous: LandlordData, userId:
   const tenantPromises = linkedTenants.filter(t => !previous.tenants.includes(t)).map(async (tenant) => {
     const before = previous.tenants.find(t => t.id === tenant.id);
     if (!before) throw new Error('Register this renter before updating their tenancy.');
-    const messages = tenant.messages?.filter(m => !before.messages?.some(old => m.id === old.id)) ?? [];
-    if (messages.length) {
-      const { error } = await supabase.from('tenant_messages').insert(messages.map(m => ({
-        id: m.id, tenancy_id: tenant.id, sender_id: userId, body: m.body,
-      })));
+    if (tenant.messages !== before.messages) {
+      const m = messageAttempts.get(tenant.id);
+      if (!m || !before.messages || tenant.messages?.length !== before.messages.length + 1 ||
+          tenant.messages[before.messages.length] !== m || before.messages.some((old, i) => tenant.messages?.[i] !== old)) {
+        throw new Error('Reload this thread before sending.');
+      }
+      const { error } = await supabase.from('tenant_messages').insert({
+        id: m.id, tenancy_id: tenant.id, sender_id: userId, message: m.body,
+      });
       if (error) throw error;
       return;
     }
@@ -2358,18 +2383,29 @@ export async function sendTenantMessage(
   const { tenant, property } = authorizedTenantOrThrow(tenantId, landlordId);
   const trimmed = body.trim();
   if (!trimmed) return;
+  const thread = tenant.messages;
+  if (domains.messages !== 'ready' || !thread || !tenant.renterId || property.landlordId !== ownerId()) {
+    throw new Error('Reload this tenancy’s messages before sending.');
+  }
 
-  const message: TenantMessage = {
+  if (saving) throw new Error('Another change is being saved. Please retry.');
+  const previous = messageAttempts.get(tenantId);
+  if (previous?.body === trimmed && thread.some(m => m.id === previous.id)) {
+    messageAttempts.delete(tenantId);
+    return;
+  }
+  const message: TenantMessage = previous?.body === trimmed ? previous : {
     id: Crypto.randomUUID(),
     from: 'landlord',
     body: trimmed,
     at: new Date().toISOString(),
   };
+  messageAttempts.set(tenantId, message);
   await persist({
     ...state,
     tenants: state.tenants.map((item) =>
       item.id === tenantId
-        ? { ...item, messages: [...(item.messages ?? []), message] }
+        ? { ...item, messages: [...thread, message] }
         : item
     ),
     activities: [
@@ -2381,6 +2417,7 @@ export async function sendTenantMessage(
       ...state.activities,
     ],
   });
+  if (messageAttempts.get(tenantId) === message) messageAttempts.delete(tenantId);
 }
 
 /** Bill a reserved/active tenant their monthly rent (unpaid until recorded). */
@@ -2930,7 +2967,9 @@ export function summarize(data: LandlordData): LandlordSummary {
   const bills = toBillViews(data);
   const today = new Date();
 
-  const unpaidBills = bills.filter((bill) => !bill.paidAt);
+  const unpaidBills = bills.filter(bill => !bill.paidAt && outstandingOfBill(bill, paidAmountOfBill(data, bill.id)) > 0);
+  const balance = (rows: BillView[]) => roundMoney(rows.reduce((sum, bill) =>
+    sum + outstandingOfBill(bill, paidAmountOfBill(data, bill.id)), 0));
   const overdueBills = unpaidBills.filter((bill) => billStatus(bill, today) === 'Overdue');
   const upcomingBills = unpaidBills.filter(
     (bill) => billStatus(bill, today) !== 'Overdue'
@@ -2938,23 +2977,17 @@ export function summarize(data: LandlordData): LandlordSummary {
 
   const totalRooms = properties.reduce((sum, property) => sum + property.totalRooms, 0);
   const occupiedRooms = properties.reduce((sum, property) => sum + property.occupiedRooms, 0);
+  const active = properties.flatMap(p => p.rooms.flatMap(room => activeOccupantsOf(data, room.id)));
 
   return {
     totalProperties: properties.length,
     totalRooms,
     occupiedRooms,
-    availableRooms: totalRooms - occupiedRooms,
-    activeTenants: data.tenants.filter((tenant) => tenant.status === 'Active').length,
-    monthlyRentRoll: data.properties.reduce(
-      (sum, property) =>
-        sum +
-        property.rooms
-          .filter((room) => room.status === 'Occupied')
-          .reduce((roomSum, room) => roomSum + room.rent, 0),
-      0
-    ),
-    outstandingAmount: unpaidBills.reduce((sum, bill) => sum + bill.amount, 0),
-    overdueAmount: overdueBills.reduce((sum, bill) => sum + bill.amount, 0),
+    availableRooms: properties.reduce((sum, p) => sum + p.availableRooms, 0),
+    activeTenants: active.reduce((sum, t) => sum + (t.occupantCount ?? 0), 0),
+    monthlyRentRoll: active.reduce((sum, t) => sum + t.monthlyRent, 0),
+    outstandingAmount: balance(unpaidBills),
+    overdueAmount: balance(overdueBills),
     overdueCount: overdueBills.length,
     unpaidCount: unpaidBills.length,
     paidCount: bills.length - unpaidBills.length,

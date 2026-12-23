@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -187,7 +187,7 @@ export function ConfirmActionModal({ visible, ...rest }: ConfirmActionModalProps
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={rest.busy ? undefined : rest.onCancel}
+      onRequestClose={() => { if (!rest.busy) rest.onCancel(); }}
       statusBarTranslucent
     >
       <View style={styles.backdrop}>
@@ -242,7 +242,7 @@ export function SecureDocumentModal({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={busy ? undefined : onClose}
+      onRequestClose={() => { if (!busy) onClose(); }}
       statusBarTranslucent
     >
       <View style={styles.backdrop}>

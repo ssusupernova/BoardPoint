@@ -5,7 +5,7 @@ import { BlurView } from 'expo-blur';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme';
-import { styles } from './FloatingBottomNavigation.styles';
+import { CAPSULE_HEIGHT, styles, tabOffset } from './FloatingBottomNavigation.styles';
 
 export type NavTab<K extends string> = {
   key: K;
@@ -59,12 +59,12 @@ export function FloatingBottomNavigation<K extends string>({ tabs, active, landl
 
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, {
-      paddingBottom: Math.max(insets.bottom, 12),
+      paddingBottom: tabOffset(insets.bottom),
       paddingHorizontal: Math.max(16, insets.left, insets.right),
     }]}>
       <View style={[styles.capsule, landlord && { backgroundColor: colors.primary }]}>
-        {!landlord && Platform.OS !== 'web' && (
-          <BlurView intensity={36} tint="dark" experimentalBlurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
+        {!landlord && Platform.OS === 'ios' && (
+          <BlurView intensity={36} tint="dark" style={[StyleSheet.absoluteFill, { borderRadius: CAPSULE_HEIGHT / 2, overflow: 'hidden' }]} />
         )}
         <View style={styles.track} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
           {width > 0 && (
@@ -88,7 +88,7 @@ export function FloatingBottomNavigation<K extends string>({ tabs, active, landl
                   </View>}
                 </View>
                 <Text style={[styles.label, selected && styles.labelActive, landlord && { color: colors.ivory },
-                  step < 64 && styles.compactLabel]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+                  step < 64 && styles.compactLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.1}>
                   {tab.label}
                 </Text>
               </Pressable>

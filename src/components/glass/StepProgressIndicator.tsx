@@ -63,7 +63,7 @@ export function StepProgressIndicator({ steps, currentStep }: Props) {
           return (
             <Text
               key={label}
-              numberOfLines={1}
+              numberOfLines={2}
               style={[
                 styles.label,
                 (isActive || isCompleted) && styles.labelActive,

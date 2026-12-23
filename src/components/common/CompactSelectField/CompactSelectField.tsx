@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
@@ -46,7 +47,7 @@ export function CompactSelectField({
       </Text>
       <Pressable
         onPress={() => {
-          if (!disabled) setOpen(true);
+          if (!disabled) { Keyboard.dismiss(); setOpen(true); }
         }}
         disabled={disabled}
         accessibilityRole="button"
@@ -76,7 +77,7 @@ export function CompactSelectField({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <View style={styles.backdrop}>
+        <SafeAreaView style={styles.backdrop}>
           <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
@@ -85,7 +86,7 @@ export function CompactSelectField({
           />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{label}</Text>
-            <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+            <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
               {options.map((option) => {
                 const isSelected = option.value === value;
                 return (
@@ -108,7 +109,6 @@ export function CompactSelectField({
                         styles.optionText,
                         isSelected && styles.optionTextSelected,
                       ]}
-                      numberOfLines={1}
                     >
                       {option.label}
                     </Text>
@@ -119,8 +119,9 @@ export function CompactSelectField({
                 );
               })}
             </ScrollView>
+            <Pressable onPress={() => setOpen(false)} accessibilityRole="button"><Text style={styles.sheetTitle}>Cancel</Text></Pressable>
           </View>
-        </View>
+        </SafeAreaView>
       </Modal>
     </View>
   );
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     marginHorizontal: spacing.lg,
-    marginBottom: 40,
+    marginBottom: spacing.md,
     maxHeight: '68%',
     padding: spacing.sm,
     backgroundColor: colors.ivory,
@@ -214,6 +215,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   scroll: {
+    flexShrink: 1,
     maxHeight: 340,
   },
   option: {

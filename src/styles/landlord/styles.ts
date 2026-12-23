@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 
 export const LANDLORD_THEME = {
   background: '#F8F3EB',

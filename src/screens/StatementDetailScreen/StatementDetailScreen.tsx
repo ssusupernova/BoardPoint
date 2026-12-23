@@ -188,7 +188,7 @@ export default function StatementDetailScreen() {
         <StatusBar style="dark" />
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.inner}>
@@ -214,7 +214,7 @@ export default function StatementDetailScreen() {
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >

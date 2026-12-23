@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   AccessDenied,

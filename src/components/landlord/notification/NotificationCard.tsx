@@ -8,6 +8,7 @@ import {
 import { notificationStyles as styles } from '@/styles/landlord/notifications.styles';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 import { formatRelativeTime } from '@/utils/date';
+import { notificationText } from '@/utils/notificationText';
 
 interface NotificationCardProps {
   notification: NotificationRecord;
@@ -30,7 +31,7 @@ export function NotificationCard({ notification, onPress }: NotificationCardProp
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Notification: ${notification.title}`}
+      accessibilityLabel={`Notification: ${notificationText(notification.title)}`}
       style={({ pressed }) => [
         styles.card,
         notification.read ? null : styles.cardUnread,
@@ -46,9 +47,9 @@ export function NotificationCard({ notification, onPress }: NotificationCardProp
       </View>
       <View style={styles.cardBody}>
         <Text style={[styles.cardTitle, notification.read ? null : styles.cardTitleUnread]}>
-          {notification.title}
+          {notificationText(notification.title)}
         </Text>
-        <Text style={styles.cardDetail}>{notification.detail}</Text>
+        <Text style={styles.cardDetail}>{notificationText(notification.detail)}</Text>
         <View style={styles.cardFooter}>
           {!notification.read ? <View style={styles.unreadDot} /> : null}
           <Text style={styles.cardTime}>{formatRelativeTime(notification.at)}</Text>

@@ -114,7 +114,7 @@ export default function SharedExpensesScreen() {
         <StatusBar style="dark" />
         <View style={exp.loadingBox}>
           <ActivityIndicator size="large" color={LANDLORD_THEME.primary} />
-          <Text style={exp.loadingText}>Loadingâ€¦</Text>
+          <Text style={exp.loadingText}>Loading…</Text>
         </View>
       </View>
     );
@@ -126,7 +126,7 @@ export default function SharedExpensesScreen() {
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -173,8 +173,8 @@ export default function SharedExpensesScreen() {
             <Text style={exp.totalCardLabel}>TOTAL THIS PERIOD</Text>
             <Text style={exp.totalCardValue}>{formatPeso(summary.total)}</Text>
             <Text style={exp.totalCardCaption}>
-              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} Â·{' '}
-              {summary.tenantCount} {summary.tenantCount === 1 ? 'tenant' : 'tenants'} Â·{' '}
+              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} ·{' '}
+              {summary.tenantCount} {summary.tenantCount === 1 ? 'tenant' : 'tenants'} ·{' '}
               {summary.periodLabel}
             </Text>
           </View>
@@ -246,7 +246,7 @@ export default function SharedExpensesScreen() {
               <Ionicons name="receipt-outline" size={26} color={LANDLORD_THEME.primary} />
               <Text style={exp.emptyTitle}>No shared expenses here yet</Text>
               <Text style={exp.emptyBody}>
-                Record water, electricity, internet, or repairs once â€” BoardPoint splits the
+                Record water, electricity, internet, or repairs once — BoardPoint splits the
                 cost across your tenants and turns it into itemised bills.
               </Text>
             </View>
@@ -271,9 +271,9 @@ export default function SharedExpensesScreen() {
                 </View>
 
                 <Text style={exp.expenseMeta}>
-                  {expense.propertyName} Â· {expense.periodLabel}
+                  {expense.propertyName} · {expense.periodLabel}
                   {'\n'}
-                  Due {formatShortDate(expense.dueDate)} Â· {expense.tenantCount}{' '}
+                  Due {formatShortDate(expense.dueDate)} · {expense.tenantCount}{' '}
                   {expense.tenantCount === 1 ? 'tenant' : 'tenants'}
                 </Text>
 

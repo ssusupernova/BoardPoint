@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FieldError } from '@/components/renter/FieldError/FieldError';

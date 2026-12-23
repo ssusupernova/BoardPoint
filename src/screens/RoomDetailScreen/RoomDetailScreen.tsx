@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -72,6 +73,7 @@ export default function RoomDetailScreen() {
   const [originLabel, setOriginLabel] = useState('your saved area');
   const [activeSlide, setActiveSlide] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [actionHeight, setActionHeight] = useState(0);
 
   const slideWidth = Math.min(width - 40, 520);
 
@@ -223,7 +225,7 @@ export default function RoomDetailScreen() {
         style={styles.flex}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + 104 },
+          { paddingTop: insets.top + 12, paddingBottom: actionHeight + 20 },
         ]}
         showsVerticalScrollIndicator={false}
         bounces={false}
@@ -406,12 +408,13 @@ export default function RoomDetailScreen() {
       </ScrollView>
 
       <View
+        onLayout={({ nativeEvent }) => setActionHeight(nativeEvent.layout.height)}
         style={[
           styles.stickyOuter,
-          { paddingBottom: Math.max(insets.bottom, 14) },
+          { paddingBottom: insets.bottom + 14 },
         ]}
       >
-        {!stillAvailable ? (
+        {!stillAvailable && Platform.OS !== 'android' ? (
           <BlurView
             intensity={28}
             tint="light"

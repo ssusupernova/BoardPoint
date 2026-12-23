@@ -13,7 +13,7 @@ export const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 1,
     overflow: 'hidden',
-    boxShadow: '0 4px 16px rgba(80, 58, 45, 0.05)',
+    boxShadow: Platform.OS === 'android' ? undefined : '0 4px 16px rgba(80, 58, 45, 0.05)',
     elevation: 2,
   },
   webGlass: {

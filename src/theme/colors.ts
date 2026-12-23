@@ -1,3 +1,9 @@
+import { Platform } from 'react-native';
+
+// Elevated Android surfaces use one solid rounded drawable. Keep translucent
+// overlays, badges and decorative shapes independent of these card tokens.
+const android = Platform.OS === 'android';
+
 /**
  * Official BoardPoint palette & glassmorphism tokens.
  *
@@ -19,7 +25,7 @@ export const colors = {
   // Semantic & UI surface tokens derived strictly from the official palette
   background: '#FFFDF9',
   surface: '#FFFDF9',
-  card: 'rgba(255, 253, 249, 0.78)',
+  card: android ? '#FFFDF9' : 'rgba(255, 253, 249, 0.78)',
   surfacePressed: 'rgba(253, 236, 216, 0.72)',
   peach: '#FDECD8',
   beige: 'rgba(253, 236, 216, 0.56)',
@@ -36,9 +42,9 @@ export const colors = {
   decorativeCircle: 'rgba(152, 197, 226, 0.24)',
 
   // Frosted glass tokens
-  glass: 'rgba(255, 253, 249, 0.68)',
-  glassStrong: 'rgba(255, 253, 249, 0.84)',
-  glassCream: 'rgba(253, 236, 216, 0.45)',
+  glass: android ? '#FFFDF9' : 'rgba(255, 253, 249, 0.68)',
+  glassStrong: android ? '#FFFDF9' : 'rgba(255, 253, 249, 0.84)',
+  glassCream: android ? '#FDECD8' : 'rgba(253, 236, 216, 0.45)',
   glassSky: 'rgba(152, 197, 226, 0.18)',
   glassBorder: 'rgba(255, 255, 255, 0.82)',
   glassBorderWarm: 'rgba(253, 236, 216, 0.90)',

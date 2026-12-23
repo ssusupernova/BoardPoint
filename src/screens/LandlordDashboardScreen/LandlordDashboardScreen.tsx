@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar/ProfileAvatar';
 import { tabClearance } from '@/components/navigation/FloatingBottomNavigation/FloatingBottomNavigation.styles';
 import { href, landlordPaymentDetails, landlordPropertyDetails, routes } from '@/routes';
@@ -81,7 +81,7 @@ function Selector({label, value, options, onChange}: {
       <Text style={s.small}>{value}</Text><Ionicons name="chevron-down" size={14} color={colors.darkBrown} />
     </Pressable>
     <Modal visible={open} animationType="fade" transparent onRequestClose={() => setOpen(false)}>
-      <View style={s.backdrop}>
+      <SafeAreaView style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityLabel="Dismiss" />
         <View style={s.menu}>
           <Text style={s.heading}>{label}</Text>
@@ -91,7 +91,7 @@ function Selector({label, value, options, onChange}: {
           </Pressable>)}</ScrollView>
           <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={s.option}><Text style={s.link}>Cancel</Text></Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   </>;
 }
@@ -150,7 +150,8 @@ export default function LandlordDashboardScreen() {
   const ready = useLandlordDataReady('properties');
   const tenants = useLandlordDataReady('tenancies');
   const rent = useLandlordDataReady('rent');
-  const rentStatus = useDomainStatus('rent');
+  const rentLoading = [useDomainStatus('properties'), useDomainStatus('tenancies'), useDomainStatus('rent')]
+    .every(status => status !== 'error') && !rent;
   const requests = useLandlordDataReady('requests');
   const notices = useLandlordDataReady('notifications');
   const maintenance = useLandlordMaintenanceState();
@@ -206,7 +207,7 @@ export default function LandlordDashboardScreen() {
         <View style={s.row}>
           <View style={s.copy}>
             <Text style={s.heroTitle}>Monthly Revenue ({stats.month.title})</Text>
-            <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit>{rent ? formatPeso(stats.revenue) : rentStatus==='loading' ? '…' : '—'}</Text>
+            <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit>{rent ? formatPeso(stats.revenue) : rentLoading ? '…' : 'Unavailable'}</Text>
           </View>
           <Ionicons name="wallet-outline" size={40} color={colors.ivory} />
         </View>

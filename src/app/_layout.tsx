@@ -25,7 +25,7 @@ export default function RootLayout() {
   return (
     <>
       <SplashScreenController fontsReady={fontsLoaded || !!fontError} />
-      <RootNavigator />
+      {(fontsLoaded || fontError) && <RootNavigator />}
     </>
   );
 }

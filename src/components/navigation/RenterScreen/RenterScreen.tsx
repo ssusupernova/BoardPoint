@@ -35,15 +35,16 @@ export function RenterScreen({
   contentContainerStyle,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const bottomClearance = tabClearance(insets.bottom);
+  const requestedBottom = StyleSheet.flatten(contentContainerStyle)?.paddingBottom;
+  const bottomClearance = Math.max(tabClearance(insets.bottom), typeof requestedBottom === 'number' ? requestedBottom : 0);
 
   return (
     <View style={styles.root}>
       <ScreenContainer
         scroll={scroll}
         contentContainerStyle={[
-          { paddingBottom: bottomClearance },
           contentContainerStyle,
+          { paddingBottom: bottomClearance },
         ]}
       >
         {title ? (

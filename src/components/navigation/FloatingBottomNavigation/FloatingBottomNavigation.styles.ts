@@ -20,7 +20,8 @@ export const INDICATOR_SIZE = 40;
 export const ICON_SLOT_HEIGHT = 44;
 export const CAPSULE_HEIGHT = 74;
 const ICON_TOP = 6;
-export const tabClearance = (bottom: number) => Math.max(bottom, 12) + CAPSULE_HEIGHT + 22;
+export const tabOffset = (bottom: number) => Platform.OS === 'android' ? bottom + 12 : Math.max(bottom, 12);
+export const tabClearance = (bottom: number) => tabOffset(bottom) + CAPSULE_HEIGHT + 22;
 
 export const styles = StyleSheet.create({
   wrapper: {
@@ -36,7 +37,7 @@ export const styles = StyleSheet.create({
     maxWidth: 460,
     height: CAPSULE_HEIGHT,
     borderRadius: radii.full,
-    backgroundColor: 'rgba(74, 52, 37, 0.78)',
+    backgroundColor: Platform.OS === 'android' ? colors.darkBrown : 'rgba(74, 52, 37, 0.78)',
     borderWidth: 1,
     borderColor: 'rgba(255, 253, 249, 0.22)',
     flexDirection: 'row',
@@ -66,7 +67,7 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 253, 249, 0.96)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.9)',
-    boxShadow: '0 4px 12px rgba(34, 21, 13, 0.22)',
+    boxShadow: Platform.OS === 'android' ? undefined : '0 4px 12px rgba(34, 21, 13, 0.22)',
   },
   item: {
     flex: 1,

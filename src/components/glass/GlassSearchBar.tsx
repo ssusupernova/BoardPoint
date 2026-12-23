@@ -36,7 +36,7 @@ export function GlassSearchBar({
 }: Props) {
   return (
     <View style={[styles.container, webBlurStyle, style]}>
-      {Platform.OS !== 'web' ? (
+      {Platform.OS === 'ios' ? (
         <BlurView
           intensity={24}
           tint="light"

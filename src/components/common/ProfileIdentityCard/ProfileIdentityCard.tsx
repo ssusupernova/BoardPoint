@@ -110,7 +110,7 @@ export function ProfileIdentityCard({
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name}>
           {fullName}
         </Text>
         {cleanUsername ? (
@@ -130,7 +130,7 @@ export function ProfileIdentityCard({
                   index < visibleInfo.length - 1 && styles.infoColDivider,
                 ]}
               >
-                <Text style={styles.infoValue} numberOfLines={1}>
+                <Text style={styles.infoValue} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {item.value}
                 </Text>
                 <Text style={styles.infoLabel} numberOfLines={1}>

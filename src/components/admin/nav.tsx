@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Animated, BackHandler, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { boardStyles } from '@/theme/boardStyles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BackButton } from '@/components/common/BackButton/BackButton';
 import { router, usePathname, type Href } from 'expo-router';
@@ -352,7 +353,7 @@ function SignedInAdmin() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = boardStyles.create({
   shell: {
     flex: 1,
     backgroundColor: adminColors.background,

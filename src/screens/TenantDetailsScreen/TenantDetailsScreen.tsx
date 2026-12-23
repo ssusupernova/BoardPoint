@@ -30,6 +30,8 @@ import {
   roomAvailability,
   claimedSlotsOf,
   sendTenantMessage,
+  retryLandlordWorkspace,
+  useDomainStatus,
   tenantActivitiesOf,
   toTenantViews,
   useLandlordData,
@@ -85,6 +87,7 @@ export default function TenantDetailsScreen() {
   const tenantId = Array.isArray(params.tenantId) ? params.tenantId[0] : params.tenantId;
 
   const ready = useLandlordDataReady('tenancies');
+  const messageStatus = useDomainStatus('messages');
   const financial = useLandlordDataReady('rent');
   const data = useLandlordData();
 
@@ -153,7 +156,8 @@ export default function TenantDetailsScreen() {
     .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
   const unpaidBills = tenantBills.filter((bill) => !bill.paidAt);
   const paidBills = tenantBills.filter((bill) => bill.paidAt);
-  const messages = tenant.messages ?? [];
+  const messages = messageStatus === 'ready' ? tenant.messages : undefined;
+  const sendDisabled = busy || !messages || !messageDraft.trim();
   const activities = tenantActivitiesOf(data, tenant.id);
   const maskedPhone = maskPhone(tenant.phone);
   const maskedEmail = maskEmail(tenant.email);
@@ -331,7 +335,7 @@ export default function TenantDetailsScreen() {
       <StatusBar style="dark" />
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -1012,7 +1016,13 @@ export default function TenantDetailsScreen() {
           {tab === 'Messages' ? (
             <View style={form.sectionCard}>
               <Text style={form.sectionTitle}>Messages</Text>
-              {messages.length === 0 ? (
+              {messageStatus === 'error' ? (
+                <Pressable accessibilityRole="button" onPress={() => void retryLandlordWorkspace(true)}>
+                  <Text style={st.mutedText}>Messages unavailable · Retry</Text>
+                </Pressable>
+              ) : !messages ? (
+                <Text style={st.mutedText}>Loading messages…</Text>
+              ) : messages.length === 0 ? (
                 <Text style={st.mutedText}>No messages on this tenancy yet.</Text>
               ) : (
                 messages.map((message) => (
@@ -1043,11 +1053,11 @@ export default function TenantDetailsScreen() {
                 />
                 <Pressable
                   onPress={() => void onSend()}
-                  disabled={busy || !messageDraft.trim()}
+                  disabled={sendDisabled}
                   style={({ pressed }) => [
                     st.sendButton,
                     pressed && { opacity: 0.8 },
-                    (busy || !messageDraft.trim()) && { opacity: 0.5 },
+                    sendDisabled && { opacity: 0.5 },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Send message"

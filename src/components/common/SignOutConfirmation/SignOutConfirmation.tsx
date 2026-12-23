@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DialogBackdrop } from '@/components/common/DialogBackdrop';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { authService } from '@/services/auth';
@@ -72,7 +73,7 @@ export function SignOutConfirmation({
           if (!signingOut) setOpen(false);
         }}
       >
-        <View style={styles.backdrop}>
+        <DialogBackdrop style={styles.backdrop} onDismiss={signingOut ? undefined : () => setOpen(false)}>
           <View style={styles.card}>
             <View style={styles.iconCircle}>
               <Ionicons name="log-out-outline" size={24} color={colors.error} />
@@ -138,7 +139,7 @@ export function SignOutConfirmation({
               </Pressable>
             </View>
           </View>
-        </View>
+        </DialogBackdrop>
       </Modal>
     </>
   );

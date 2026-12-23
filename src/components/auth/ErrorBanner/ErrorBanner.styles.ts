@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { colors, spacing, radii } from '@/theme';
 
 export const styles = StyleSheet.create({

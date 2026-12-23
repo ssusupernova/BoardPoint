@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { router } from 'expo-router';
 import {
   EmptyState,

@@ -1,4 +1,4 @@
-﻿{
+{
   "expo": {
     "name": "BoardPoint",
     "slug": "BoardPoint",
@@ -10,7 +10,7 @@
     "ios": {
       "icon": "./assets/images/icon.png",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "BoardPoint uses your location only to drop the map pin you ask for — when searching rooms or confirming a property location. It is never shared with other users."
+        "NSLocationWhenInUseUsageDescription": "BoardPoint uses your location only to drop the map pin you ask for when searching rooms or confirming a property location. It is never shared with other users."
       }
     },
     "android": {
@@ -21,10 +21,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "permissions": [
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.boardpoint.app"
     },
     "web": {
       "output": "single",
@@ -53,7 +54,26 @@
         }
       ],
       "expo-secure-store",
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "3e81ba2d-38f2-40a0-8ca6-85910586f2ba"
+      }
+    }
   }
 }

@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from './GetStartedScreen.styles';
 
@@ -39,6 +39,7 @@ export default function GetStartedScreen() {
           pointerEvents="none"
         />
 
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.topBar, { paddingTop: insets.top + 14 }]}>
           <View style={styles.brandPill}>
             <BoardPointLogo size={30} />
@@ -50,7 +51,7 @@ export default function GetStartedScreen() {
 
         <View style={styles.overlayOuter}>
           <View style={styles.overlayGlass}>
-            {Platform.OS !== 'web' ? (
+            {Platform.OS === 'ios' ? (
               <BlurView
                 intensity={42}
                 tint="dark"
@@ -94,6 +95,7 @@ export default function GetStartedScreen() {
             </View>
           </View>
         </View>
+        </ScrollView>
       </View>
     </View>
   );

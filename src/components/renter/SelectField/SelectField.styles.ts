@@ -59,16 +59,17 @@ export const styles = StyleSheet.create({
   },
   sheet: {
     marginHorizontal: spacing.lg,
-    marginBottom: 44,
+    marginBottom: spacing.md,
     maxHeight: '72%',
     padding: spacing.sm,
-    backgroundColor: colors.glassStrong,
+    backgroundColor: colors.ivory,
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.glassBorder,
     ...shadows.floating,
   },
   optionsScroll: {
+    flexShrink: 1,
     maxHeight: 360,
   },
   sheetTitle: {
@@ -94,6 +95,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surfacePressed,
   },
   optionLabel: {
+    flexShrink: 1,
     fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { PROPERTY_AMENITIES } from '@/services/landlordData';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 

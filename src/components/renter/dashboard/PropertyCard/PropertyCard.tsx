@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,22 +12,24 @@ import { styles } from './PropertyCard.styles';
 
 type Props = {
   tenancy: Tenancy;
-  /** Optional photo; a token-based placeholder renders when omitted. */
-  imageUri?: string;
+  photoUris: string[];
   onViewTenancy: () => void;
 };
 
 /** "Your Home" card: the renter's current unit with its photo and status. */
-export function PropertyCard({ tenancy, imageUri, onViewTenancy }: Props) {
+export function PropertyCard({ tenancy, photoUris, onViewTenancy }: Props) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const imageUri = photoUris.find(uri => !failed.includes(uri));
   return (
     <View style={styles.card}>
       <View style={styles.media}>
         {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" transition={200} />
+          <Image key={imageUri} source={{ uri: imageUri }} style={styles.image} contentFit="cover" transition={200}
+            onError={() => setFailed(previous => [...previous, imageUri])} />
         ) : (
           <View style={styles.placeholder} accessibilityLabel="Property photo placeholder">
             <Ionicons name="bed-outline" size={40} color={colors.primary} />
-            <Text style={styles.placeholderText}>No photo yet</Text>
+            <Text style={styles.placeholderText}>{photoUris.length ? 'Photo unavailable' : 'No photo yet'}</Text>
           </View>
         )}
         <View style={styles.badgeWrap}>
@@ -35,16 +38,16 @@ export function PropertyCard({ tenancy, imageUri, onViewTenancy }: Props) {
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.property} numberOfLines={1}>
+        <Text style={styles.property}>
           {tenancy.propertyName}
         </Text>
-        <Text style={styles.unit} numberOfLines={1}>
+        <Text style={styles.unit}>
           {tenancy.unitLabel}
         </Text>
 
         <View style={styles.addressRow}>
           <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
-          <Text style={styles.address} numberOfLines={2}>
+          <Text style={styles.address}>
             {tenancy.address}
           </Text>
         </View>

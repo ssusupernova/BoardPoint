@@ -1,6 +1,7 @@
 import { Redirect, Stack, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { routes } from '@/routes';
 import { useAuthSession } from '@/services/auth';
 import { useLandlordVerification } from '@/services/landlordVerification';
@@ -44,7 +45,7 @@ export default function LandlordLayout() {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator color={LANDLORD_THEME.primary} />
-        <Text style={{ marginTop: 12, color: LANDLORD_THEME.textSecondary }}>
+        <Text style={{ marginTop: 12, color: LANDLORD_THEME.textSecondary, fontFamily: fonts.regular }}>
           Checking landlord verification…
         </Text>
       </View>
@@ -54,11 +55,11 @@ export default function LandlordLayout() {
   if (verification.error) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.background }}>
-        <Text style={{ color: LANDLORD_THEME.textPrimary, textAlign: 'center' }}>
+        <Text style={{ color: LANDLORD_THEME.textPrimary, textAlign: 'center', fontFamily: fonts.regular }}>
           {verification.error}
         </Text>
         <Pressable onPress={() => void verification.refresh()} style={{ padding: 14 }}>
-          <Text style={{ color: LANDLORD_THEME.primaryDark, fontWeight: '700' }}>
+          <Text style={{ color: LANDLORD_THEME.primaryDark, fontFamily: fonts.bold }}>
             Try again
           </Text>
         </Pressable>
@@ -87,8 +88,7 @@ export default function LandlordLayout() {
   return (
     <View style={{ flex: 1 }}>
       {!approved ? (
-        <View
-          accessibilityRole="alert"
+        <SafeAreaView edges={['top']} accessibilityRole="alert"
           style={{
             paddingHorizontal: 16,
             paddingVertical: 10,
@@ -97,13 +97,13 @@ export default function LandlordLayout() {
             borderBottomColor: LANDLORD_THEME.border,
           }}
         >
-          <Text style={{ color: LANDLORD_THEME.badgePeachText, fontSize: 12, fontWeight: '700' }}>
+          <Text style={{ color: LANDLORD_THEME.badgePeachText, fontSize: 12, fontFamily: fonts.bold }}>
             View-only mode · property and account changes unlock after admin approval.
           </Text>
-        </View>
+        </SafeAreaView>
       ) : null}
       {dataError && page !== 'bills' ? (
-        <View>
+        <SafeAreaView edges={approved ? ['top'] : []}>
           <ErrorBanner message={dataError} />
           {page ? <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace(routes.landlordDashboard)} style={{ padding: 8 }}><Text>Back</Text></Pressable> : null}
           <Pressable
@@ -111,11 +111,11 @@ export default function LandlordLayout() {
             onPress={() => void retryLandlordWorkspace(approved)}
             style={{ paddingHorizontal: 16, paddingVertical: 8 }}
           >
-            <Text style={{ color: LANDLORD_THEME.primaryDark, fontWeight: '700' }}>
+            <Text style={{ color: LANDLORD_THEME.primaryDark, fontFamily: fonts.bold }}>
               Retry data sync
             </Text>
           </Pressable>
-        </View>
+        </SafeAreaView>
       ) : null}
       <Stack
         key={session?.user.id}

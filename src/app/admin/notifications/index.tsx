@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
+import { notificationText } from '@/utils/notificationText';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -206,7 +208,7 @@ export default function AdminNotificationsScreen() {
               key={notification.id}
               onPress={() => void openNotification(notification)}
               accessibilityRole="button"
-              accessibilityLabel={`${notification.title}. ${notification.read ? 'Read' : 'Unread'}. ${relativeTime(notification.at)}.`}
+              accessibilityLabel={`${notificationText(notification.title)}. ${notification.read ? 'Read' : 'Unread'}. ${relativeTime(notification.at)}.`}
               style={({ pressed }) => [
                 styles.row,
                 { backgroundColor: notification.read ? adminColors.surface : adminColors.cream },
@@ -222,9 +224,9 @@ export default function AdminNotificationsScreen() {
                   <Text style={styles.rowType}>{TYPE_LABELS[notification.type]}</Text>
                   {!notification.read ? <View style={styles.unreadDot} accessibilityLabel="Unread" /> : null}
                 </View>
-                <Text style={styles.rowTitle}>{notification.title}</Text>
-                <Text style={styles.rowBody} numberOfLines={3}>
-                  {notification.body}
+                <Text style={styles.rowTitle}>{notificationText(notification.title)}</Text>
+                <Text style={styles.rowBody}>
+                  {notificationText(notification.body)}
                 </Text>
                 <Text style={styles.rowMeta}>{formatDateTime(notification.at)}</Text>
               </View>

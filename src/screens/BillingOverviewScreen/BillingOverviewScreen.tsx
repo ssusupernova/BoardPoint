@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { tabClearance } from '@/components/navigation/FloatingBottomNavigation/FloatingBottomNavigation.styles';
+import { fonts } from '@/theme';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
@@ -151,7 +153,7 @@ export default function BillingOverviewScreen() {
           styles.content,
           {
             paddingTop: insets.top + 16,
-            paddingBottom: Math.max(insets.bottom, 12) + 104,
+            paddingBottom: tabClearance(insets.bottom),
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -201,7 +203,7 @@ export default function BillingOverviewScreen() {
                   <Text
                     style={{
                       fontSize: 13,
-                      fontWeight: '600',
+                      fontFamily: fonts.semibold,
                       color: active ? LANDLORD_THEME.onPrimary : LANDLORD_THEME.textSecondary,
                     }}
                   >

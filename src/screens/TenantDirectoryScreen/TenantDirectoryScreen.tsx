@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tabClearance } from '@/components/navigation/FloatingBottomNavigation/FloatingBottomNavigation.styles';
 import {
   ActivityIndicator,
   Pressable,
@@ -162,7 +163,7 @@ export default function TenantDirectoryScreen() {
           styles.content,
           {
             paddingTop: insets.top + 16,
-            paddingBottom: Math.max(insets.bottom, 12) + 104,
+            paddingBottom: tabClearance(insets.bottom),
           },
         ]}
         showsVerticalScrollIndicator={false}

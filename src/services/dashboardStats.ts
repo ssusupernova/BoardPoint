@@ -19,6 +19,7 @@ const empty = (): Capacity => ({ total: 0, occupied: 0, available: 0, reserved: 
 function snapshot(property: LandlordProperty, tenants: LandlordTenant[], today: string) {
   const result = empty();
   for (const room of property.rooms) {
+    if (!Number.isInteger(room.maxCapacity) || room.maxCapacity < 1) return null;
     const commitments = tenants.filter(t => t.propertyId === property.id && t.roomId === room.id &&
       (t.status === 'Active' || t.status === 'Reserved'));
     let occupied = 0, reserved = 0;
@@ -31,7 +32,8 @@ function snapshot(property: LandlordProperty, tenants: LandlordTenant[], today: 
     const free = room.maxCapacity - occupied - reserved;
     if (free < 0) return null;
     const open = property.listingStatus === 'Published' && moderationAllowsDiscovery(property.moderationStatus) &&
-      room.availability !== 'Maintenance' && (room.availability === 'Available' || commitments.length > 0) &&
+      (room.availability === 'Available' ||
+        ((room.availability === 'Occupied' || room.availability === 'Reserved') && commitments.length > 0)) &&
       (room.roomType !== 'Private Room' || occupied + reserved === 0);
     result.total += room.maxCapacity;
     result.occupied += occupied;

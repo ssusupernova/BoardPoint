@@ -1,6 +1,7 @@
 import { getLiveVerificationApplication, openLiveVerificationDocument, decideLiveVerificationApplication, type LiveVerificationApplication } from '@/services/admin/verificationBackend';
 import { useAdminActor } from '@/services/admin/actor';
 import { adminColors, adminType } from '@/theme/admin';
+import { fonts } from '@/theme';
 import { useLocalSearchParams } from 'expo-router';
 import { BackButton } from '@/components/common/BackButton/BackButton';
 import { Image } from 'expo-image';
@@ -266,7 +267,7 @@ function ActionButton({
         opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
       })}
     >
-      <Text style={{ color: variant === 'secondary' ? adminColors.primary : '#FFFFFF', fontSize: adminType.small, fontWeight: '700' }}>
+      <Text style={{ color: variant === 'secondary' ? adminColors.primary : '#FFFFFF', fontSize: adminType.small, fontFamily: fonts.bold }}>
         {label}
       </Text>
     </Pressable>
@@ -285,7 +286,7 @@ const cardStyle = {
 const titleStyle = {
   color: adminColors.textPrimary,
   fontSize: adminType.title,
-  fontWeight: '800' as const,
+  fontFamily: fonts.extrabold,
 };
 
 const bodyStyle = {

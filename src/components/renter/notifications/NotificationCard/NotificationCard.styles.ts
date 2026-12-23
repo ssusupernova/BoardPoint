@@ -1,10 +1,10 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
   card: {
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(255, 253, 249, 0.82)',
+    backgroundColor: Platform.OS === 'android' ? colors.ivory : 'rgba(255, 253, 249, 0.82)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.72)',
     padding: spacing.md,
@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
   },
   cardUnread: {
     borderColor: 'rgba(191, 126, 70, 0.5)',
-    backgroundColor: 'rgba(255, 253, 249, 0.94)',
+    backgroundColor: Platform.OS === 'android' ? colors.ivory : 'rgba(255, 253, 249, 0.94)',
   },
   main: {
     flexDirection: 'row',

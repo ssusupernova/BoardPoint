@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { LANDLORD_THEME } from './styles';
 import { webFieldBorderColor, webInputReset } from '@/styles/webInput';
 

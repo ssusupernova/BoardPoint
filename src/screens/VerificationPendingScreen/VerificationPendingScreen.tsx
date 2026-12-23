@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fonts } from '@/theme';
 
 export default function VerificationPendingScreen() {
   const insets = useSafeAreaInsets();
@@ -44,7 +45,7 @@ export default function VerificationPendingScreen() {
       <StatusBar style="dark" />
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.inner, { paddingTop: 48 }]}>
@@ -72,7 +73,7 @@ export default function VerificationPendingScreen() {
           <Text
             style={{
               fontSize: 22,
-              fontWeight: '800',
+              fontFamily: fonts.extrabold,
               color: LANDLORD_THEME.textPrimary,
               textAlign: 'center',
               marginTop: 20,
@@ -95,7 +96,7 @@ export default function VerificationPendingScreen() {
               }}
             >
               <Ionicons name="ellipse-outline" size={12} color={LANDLORD_THEME.badgePeachText} />
-              <Text style={{ fontSize: 12, fontWeight: '800', color: LANDLORD_THEME.badgePeachText }}>
+              <Text style={{ fontSize: 12, fontFamily: fonts.extrabold, color: LANDLORD_THEME.badgePeachText }}>
                 {verification.loading ? 'Checking status…' : statusLabel}
               </Text>
             </View>

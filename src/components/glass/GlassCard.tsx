@@ -41,9 +41,8 @@ function getWebBlurStyle(intensity: number): ViewStyle | undefined {
 
 /**
  * Reusable frosted glass container. Uses real backdrop blur (`GlassView` on
- * supported iOS, `BlurView` on native, CSS `backdropFilter` on web) when
- * `blur` is enabled, and lightweight translucent ivory surfaces for scrolling
- * cards so feed scrolling stays smooth.
+ * supported iOS, `BlurView` on older iOS, CSS `backdropFilter` on web).
+ * Android paints the fallback tint directly on the rounded card.
  */
 export function GlassCard({
   children,
@@ -67,7 +66,7 @@ export function GlassCard({
     );
   }
 
-  if (blur && Platform.OS !== 'web') {
+  if (blur && Platform.OS === 'ios') {
     return (
       <View style={[styles.base, { borderRadius: radius, backgroundColor: tintBg }, style]}>
         <BlurView

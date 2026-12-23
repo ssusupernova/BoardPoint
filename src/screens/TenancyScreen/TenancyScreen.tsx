@@ -77,7 +77,7 @@ export default function TenancyScreen() {
 
       <View style={styles.card}>
         <View style={styles.headRow}>
-          <Text style={styles.property} numberOfLines={1}>
+          <Text style={styles.property}>
             {tenancy.propertyName}
           </Text>
           <StatusBadge

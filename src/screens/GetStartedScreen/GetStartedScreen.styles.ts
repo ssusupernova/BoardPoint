@@ -117,7 +117,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 8px 22px rgba(38, 22, 12, 0.28)',
+    boxShadow: Platform.OS === 'android' ? undefined : '0 8px 22px rgba(38, 22, 12, 0.28)',
     elevation: 4,
   },
   ctaPressed: {
@@ -131,6 +131,7 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   signInRow: {
+    flexWrap: 'wrap',
     marginTop: 18,
     flexDirection: 'row',
     alignItems: 'center',

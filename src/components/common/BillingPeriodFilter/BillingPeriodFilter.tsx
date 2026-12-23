@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
@@ -93,10 +94,10 @@ export function BillingPeriodFilter({ value, onChange }: Props) {
             selectionMode="range" rangeStart={draftRange.start} rangeEnd={draftRange.end}
             onSelectRange={applyRange} />
         ) : (
-        <View style={styles.backdrop}>
+        <SafeAreaView style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSheetOpen(false)}
             accessibilityLabel="Close billing period filter" />
-          <ScrollView style={styles.sheet} contentContainerStyle={{ padding: spacing.md }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.sheet} contentContainerStyle={{ padding: spacing.md }}>
             <Text style={styles.sheetTitle}>Billing period</Text>
 
             <Pressable
@@ -194,7 +195,7 @@ export function BillingPeriodFilter({ value, onChange }: Props) {
               </Pressable>
             ) : null}
           </ScrollView>
-        </View>
+        </SafeAreaView>
         )}
       </Modal>
     </View>
@@ -238,7 +239,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     marginHorizontal: spacing.lg,
-    marginBottom: 40,
+    marginBottom: spacing.md,
     flexGrow: 0,
     backgroundColor: colors.ivory,
     borderRadius: radii.xl,

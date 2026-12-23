@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { fonts } from '@/theme/typography';
 import { colors, spacing } from '@/theme';
 
 export const styles = StyleSheet.create({
@@ -14,6 +15,7 @@ export const styles = StyleSheet.create({
   label: {
     marginHorizontal: spacing.md,
     fontSize: 13,
+    fontFamily: fonts.regular,
     color: colors.textSecondary,
   },
 });

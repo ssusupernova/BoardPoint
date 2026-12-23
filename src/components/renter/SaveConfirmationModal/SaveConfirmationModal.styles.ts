@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
   card: {
     width: 340,
     maxWidth: '100%',
-    backgroundColor: colors.glassStrong,
+    backgroundColor: colors.ivory,
     borderRadius: radii.xxl,
     borderWidth: 1,
     borderColor: colors.glassBorder,

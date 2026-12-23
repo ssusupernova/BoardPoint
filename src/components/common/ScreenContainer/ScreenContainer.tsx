@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  Platform,
   ScrollView,
   View,
   type StyleProp,
@@ -31,7 +32,12 @@ export function ScreenContainer({
   style,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const padding = { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 };
+  const padding = {
+    paddingTop: insets.top + 16,
+    paddingBottom: insets.bottom + 32,
+    paddingLeft: insets.left + 16,
+    paddingRight: insets.right + 16,
+  };
   const innerStyle = maxWidth ? [styles.inner, { maxWidth }] : styles.inner;
 
   return (
@@ -44,6 +50,9 @@ export function ScreenContainer({
           bounces={false}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          removeClippedSubviews={false}
         >
           <View style={innerStyle}>{children}</View>
         </ScrollView>

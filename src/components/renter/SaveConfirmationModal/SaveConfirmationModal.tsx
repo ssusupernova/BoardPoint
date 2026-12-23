@@ -1,3 +1,4 @@
+import { DialogBackdrop } from '@/components/common/DialogBackdrop';
 import {
   Modal,
   Text,
@@ -22,7 +23,7 @@ export function SaveConfirmationModal({ visible, onClose, actionLabel, onAction 
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <DialogBackdrop style={styles.backdrop} onDismiss={onClose}>
         <View style={styles.card} accessibilityViewIsModal>
           <View style={styles.iconCircle}>
             <Ionicons name="checkmark" size={30} color={colors.onPrimary} />
@@ -53,7 +54,7 @@ export function SaveConfirmationModal({ visible, onClose, actionLabel, onAction 
             )}
           </View>
         </View>
-      </View>
+      </DialogBackdrop>
     </Modal>
   );
 }

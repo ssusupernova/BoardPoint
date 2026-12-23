@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import { LANDLORD_THEME } from '@/styles/landlord/styles';
 
 /** Light blue (#93C5E2) — map/property accents. */

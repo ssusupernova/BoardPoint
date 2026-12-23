@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
+import { boardStyles as StyleSheet } from '@/theme/boardStyles';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   type StyleProp,

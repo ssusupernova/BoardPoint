@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '@/theme';
@@ -153,9 +154,9 @@ export function CalendarBody({
   })();
 
   return (
-      <View style={styles.backdrop}>
+      <SafeAreaView style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close calendar" />
-        <ScrollView style={styles.card} contentContainerStyle={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.card} contentContainerStyle={styles.content}>
           <View style={styles.header}>
             <View style={styles.navGroup}>
               <Pressable
@@ -284,6 +285,6 @@ export function CalendarBody({
             </View>
           ) : null}
         </ScrollView>
-      </View>
+      </SafeAreaView>
   );
 }

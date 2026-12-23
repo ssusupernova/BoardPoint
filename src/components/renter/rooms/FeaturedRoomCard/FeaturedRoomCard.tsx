@@ -52,7 +52,7 @@ export function FeaturedRoomCard({
 
         {showDistanceBadge && room.distanceKnown !== false ? (
           <View style={styles.distanceTag}>
-            {Platform.OS !== 'web' ? (
+            {Platform.OS === 'ios' ? (
               <BlurView
                 intensity={22}
                 tint="dark"
@@ -92,7 +92,7 @@ export function FeaturedRoomCard({
           </View>
 
           <View style={styles.actionStrip}>
-            {Platform.OS !== 'web' ? (
+            {Platform.OS === 'ios' ? (
               <BlurView
                 intensity={26}
                 tint="light"
@@ -115,7 +115,7 @@ export function FeaturedRoomCard({
         }
         style={({ pressed }) => [styles.favoriteButton, pressed && styles.favoritePressed]}
       >
-        {Platform.OS !== 'web' ? (
+        {Platform.OS === 'ios' ? (
           <BlurView
             intensity={24}
             tint="light"

@@ -2,6 +2,7 @@ import { StatusBadge } from '@/components/renter/StatusBadge/StatusBadge';
 import type { AppNotification, NotificationCategory } from '@/data/mock';
 import { colors } from '@/theme';
 import { statusVariant } from '@/utils/status';
+import { notificationText } from '@/utils/notificationText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -32,7 +33,7 @@ export function NotificationCard({ notification, onPress, onAction }: Props) {
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityLabel={notification.title}
+        accessibilityLabel={notificationText(notification.title)}
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
       >
         <View style={[styles.iconWrap, !notification.read && styles.iconWrapUnread]}>
@@ -44,11 +45,11 @@ export function NotificationCard({ notification, onPress, onAction }: Props) {
         </View>
 
         <View style={styles.copy}>
-          <Text style={styles.title} numberOfLines={1}>
-            {notification.title}
+          <Text style={styles.title}>
+            {notificationText(notification.title)}
           </Text>
-          <Text style={styles.description} numberOfLines={2}>
-            {notification.description}
+          <Text style={styles.description}>
+            {notificationText(notification.description)}
           </Text>
         </View>
 

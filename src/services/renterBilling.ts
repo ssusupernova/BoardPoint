@@ -55,6 +55,7 @@ interface DbPropertyRow {
 interface DbRoomRow {
   id: string;
   label: string | null;
+  photo_paths: string[] | null;
 }
 
 interface DbBillRow {
@@ -103,6 +104,7 @@ interface DbSharedExpenseRow {
 export interface RenterTenancy extends Tenancy {
   occupantCount: number;
   imageUri?: string;
+  photoUris: string[];
   propertyId: string;
   roomId: string | null;
 }
@@ -197,12 +199,16 @@ async function tenancyFromRow(row: DbTenancyRow): Promise<RenterTenancy> {
     row.room_id
       ? supabase
           .from('rooms')
-          .select('id, label')
+          .select('id, label, photo_paths')
           .eq('id', row.room_id)
           .maybeSingle<DbRoomRow>()
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (propertyError || roomError) throw new Error(propertyError?.message || roomError?.message);
+
+  const roomPhotos = (room?.photo_paths ?? []).map(path => listingPhotoPublicUrl(path))
+    .filter((uri): uri is string => Boolean(uri));
+  const photoUris = [...new Set([...roomPhotos, ...propertyPhotos(property)])];
 
   return {
     id: row.id,
@@ -218,7 +224,8 @@ async function tenancyFromRow(row: DbTenancyRow): Promise<RenterTenancy> {
     occupantCount: row.occupant_count,
     rentDueDay: row.rent_due_day ?? undefined,
     depositHeld: row.security_deposit == null ? undefined : numberValue(row.security_deposit),
-    imageUri: propertyPhotos(property)[0],
+    photoUris,
+    imageUri: photoUris[0],
   };
 }
 

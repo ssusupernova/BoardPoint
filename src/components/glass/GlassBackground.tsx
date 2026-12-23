@@ -23,20 +23,20 @@ export function GlassBackground({ children, style }: Props) {
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
-      <LinearGradient
-        colors={['rgba(152, 197, 226, 0.28)', 'rgba(152, 197, 226, 0.08)', 'rgba(152, 197, 226, 0)']}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0.2, y: 0.7 }}
-        style={styles.topRightGlow}
-        pointerEvents="none"
-      />
-      <LinearGradient
-        colors={['rgba(253, 236, 216, 0)', 'rgba(253, 236, 216, 0.55)', 'rgba(191, 126, 70, 0.08)']}
-        start={{ x: 0.8, y: 0.2 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.bottomLeftGlow}
-        pointerEvents="none"
-      />
+      <View style={styles.glows} pointerEvents="none">
+        <LinearGradient
+          colors={['rgba(152, 197, 226, 0.28)', 'rgba(152, 197, 226, 0.08)', 'rgba(152, 197, 226, 0)']}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0.2, y: 0.7 }}
+          style={styles.topRightGlow}
+        />
+        <LinearGradient
+          colors={['rgba(253, 236, 216, 0)', 'rgba(253, 236, 216, 0.55)', 'rgba(191, 126, 70, 0.08)']}
+          start={{ x: 0.8, y: 0.2 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.bottomLeftGlow}
+        />
+      </View>
       {children}
     </View>
   );
@@ -46,6 +46,10 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.ivory,
+  },
+  glows: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
   },
   topRightGlow: {
     position: 'absolute',
